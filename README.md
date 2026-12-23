@@ -6,7 +6,7 @@ A hook'n'loot action RPG in the Greek underworld. Runs in the browser on phone a
 
 ## Play
 
-https://educkman.github.io/hook-of-tartarus/
+https://educkman.github.io/Hook-of-Tartarus/
 
 For full screen on a phone:
 
