@@ -475,7 +475,8 @@ const EN={
 };
 const BAG=30, BOSS_EVERY=10, MAXSOCK=6;let SAVEKEY='uwhook_v1';
 const SOCKCOST=[[80,0],[160,0],[320,1],[640,2],[1200,3],[2000,5]], SOCKFAIL=[0,0,0,.25,.35,.45];
-const BOSSES=[{n:'Charon, the Ferryman',col:'#5fd1c0',dk:'#1f6d63',el:'cold'},{n:'The Minotaur, Labyrinth Butcher',col:'#8a523a',dk:'#4d2b1f',el:'light',kind:'mino'},{n:'Medusa, the Gorgon Queen',col:'#4b7a3c',dk:'#2a4a28',el:'poison',kind:'medusa'},{n:'Cerberus, Hound of Hades',col:'#3a2d44',dk:'#1c1424',el:'fire',kind:'cerb'},{n:'Kronos, the Titan King',col:'#e8c24a',dk:'#8a6a12',el:'light'}];
+const BOSSES=[{n:'Charon, the Ferryman',col:'#5fd1c0',dk:'#1f6d63',el:'cold'},{n:'The Minotaur, Labyrinth Butcher',col:'#8a523a',dk:'#4d2b1f',el:'light',kind:'mino'},{n:'Medusa, the Gorgon Queen',col:'#4b7a3c',dk:'#2a4a28',el:'poison',kind:'medusa'},{hpMin:1.25,n:'Cerberus, Hound of Hades',col:'#3a2d44',dk:'#1c1424',el:'fire',kind:'cerb'},{n:'Kronos, the Titan King',col:'#e8c24a',dk:'#8a6a12',el:'light'}];
+/* hpMin = lowest health multiplier for that boss: Cerberus is boss 4, where the cycle starts over at 1; 1.25 puts him level with Medusa at their first meeting */
 /* boss strength follows the position in a 3-boss cycle (same curve as before), whatever boss shows up; BCYC = bosses per endless step */
 const BCYC=3,BMUL=[{hpm:1,spm:1,dm:1},{hpm:1.7,spm:1.2,dm:1.2},{hpm:2.6,spm:1.3,dm:1.4}];
 
@@ -611,7 +612,7 @@ function loadProfile(){
  return defaultProfile();
 }
 function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(P))}catch(e){}}
-const BUILD='v18 alpha - 26 Dec 2026';
+const BUILD='v18.1 alpha - 26 Dec 2026';
 function logRun(win){const l=P.log||(P.log=[]);l.push({dp:(P.depth||0)-(win?1:0),w:run.wave,win:win?1:0,lv:P.lvl,k:run.kills,t:Math.round(run.time||0)});while(l.length>15)l.shift()}
 const ERRS=[];addEventListener('error',e=>{ERRS.push(String(e.message||'').slice(0,80)+' @'+(e.lineno||''));if(ERRS.length>3)ERRS.shift()});
 function xpNeed(l){return Math.round(36*Math.pow(l,1.45))}
@@ -820,7 +821,7 @@ function spawnEnemy(type){
  let x,y,tries=0;
  do{const a=rand(0,TAU),rr=rand(320,470);x=pl.x+Math.cos(a)*rr;y=pl.y+Math.sin(a)*rr;tries++}while(Math.hypot(x,y)>R_ARENA-45&&tries<40);
  if(Math.hypot(x,y)>R_ARENA-45){const a=Math.atan2(y,x);x=Math.cos(a)*(R_ARENA-70);y=Math.sin(a)*(R_ARENA-70)}
- const bs=type==='boss'?{...BOSSES[curBi()],...BMUL[dp%BCYC]}:null,hp=d.hp*sc*(bs?(1+.25*(run.wave/5-1))*bs.hpm:1);
+ const bs=type==='boss'?{...BOSSES[curBi()],...BMUL[dp%BCYC]}:null,hp=d.hp*sc*(bs?(1+.25*(run.wave/5-1))*Math.max(bs.hpm,bs.hpMin||0):1);
  const e={type,def:bs?{...d,...bs,spd:d.spd*bs.spm}:d,x,y,r:d.r,hp,mhp:hp,dmg:d.dmg*dsc*(bs?bs.dm:1),mass:d.mass,kx:0,ky:0,flash:0,atkT:rand(.3,1),shootT:rand(1,2.2),t:rand(0,10),slow:0,frozen:0,stun:0,cold:0,pulled:null,burn:null,poison:null,bleed:null,weak:0,dead:false,dotT:0,acc:{},boss:type==='boss',slamT:4,sumT:9,ringT:6,tier:dp,chgT:6,chgW:0,chgD:0,chgA:0,chgHit:false,ring2:0,enr:false,spawn:.35,elem:null,res:null};
  if(xm>0&&(type==='brute'||type==='boss'))eliteMods(e,xm+1);
  enemies.push(e);puff(x,y,d.col,8,80,.5,3);
@@ -1872,8 +1873,9 @@ function cerbBody(c){
  c.restore()}
 /* ---- Medusa: tune here. gaze = cone, standing in it when it fires turns you to stone (roll through it, or hide behind a pillar or gravestone) ---- */
 const MEDU={gazeW:1.25,gazeArc:1.15,gazeR:540,stone:1.5,stoneDmg:.5,gazeCd:7.5,gaze2:.9,spitCd:2.8,spitN:3,spitDm:.55,spitSp:210,tailR:80,tailDm:1.3,tailCd:3,sumCd:11};
-/* ---- Cerberus: tune here. bite = red zone, then 3 bites (poison, fire, cold); hook him to muzzle the head on your side; breath = fire line under 25% hp ---- */
-const CERB={slowT:1.1,slowF:.6,coldT:1.6,coldF:.5,biteW:.9,biteGap:.36,biteGap2:.28,biteR:100,biteDm:.75,biteCd:4.4,muzzle:4,breathW:.9,breathL:480,breathWd:34,breathDm:1.6,breathCd:6.5,sumCd:13};
+/* ---- Cerberus: tune here. bite = red zone, then 3 bites (poison, fire, cold); hook him to muzzle the head on your side; breath = fire line under 25% hp.
+   tri = triple breath: he stands still and charges (triW s, follows you until triLock s), then all three heads breathe in a fan; under 50% hp a second volley fills the gaps after triGap s. triS = angle between beams, triWd = half width. Columns block it, a muzzled head stays silent ---- */
+const CERB={slowT:1.1,slowF:.6,coldT:1.6,coldF:.5,biteW:1,biteGap:.36,biteGap2:.28,biteR:140,biteR2:155,triW:1.7,triLock:1,triGap:.75,triS:.62,triL:560,triWd:34,triDm:1.25,triCd:9,biteDm:.75,biteCd:4.4,muzzle:4,breathW:.9,breathL:480,breathWd:34,breathDm:1.6,breathCd:6.5,sumCd:13};
 const CHEAD=[{el:'poison',x:24,y:38,s:.95,rot:-.28,glow:'#7ee84a',eye:'#b8ff5a'},{el:'fire',x:55,y:30,s:1.22,rot:0,glow:'#ff7a1a',eye:'#ffb347'},{el:'cold',x:86,y:38,s:.95,rot:.28,glow:'#5ac8ff',eye:'#aee8ff'}];
 const CHORD=[0,1,2];
 const BSP=new Map();
@@ -1923,31 +1925,52 @@ function cerbAI(e,dt,d,ux,uy,sp,dm,tr,rate){
  if(e.tb){const B=e.tb;B.t+=dt;const gap=ph2?CERB.biteGap2:CERB.biteGap;
   while(B.k<3&&B.t>=CERB.biteW+B.k*gap){const hi=CHORD[B.k],H=CHEAD[hi];B.k++;e.lng[hi]=.22;
    if(e.mz[hi]>0){ftext(B.x,B.y-20,'MUZZLED','#cfd2dc',14);continue}
-   slashes.push({x:B.x,y:B.y,ring:true,r:CERB.biteR,t:0,life:.28,col:ELEM[H.el].c});puff(B.x,B.y,ELEM[H.el].c,10,160,.4,4);shake(7,.18);
-   if(Math.hypot(pl.x-B.x,pl.y-B.y)<CERB.biteR+pl.r*.5&&hurtPlayer(dm*CERB.biteDm,null,H.el)){vib(30);if(H.el==='cold')applySlow(CERB.coldT,CERB.coldF);else applySlow(CERB.slowT,CERB.slowF)}}
+   slashes.push({x:B.x,y:B.y,ring:true,r:B.r,t:0,life:.28,col:ELEM[H.el].c});puff(B.x,B.y,ELEM[H.el].c,14,230,.4,4.5);shake(7,.18);
+   if(Math.hypot(pl.x-B.x,pl.y-B.y)<B.r+pl.r*.5&&hurtPlayer(dm*CERB.biteDm,null,H.el)){vib(30);if(H.el==='cold')applySlow(CERB.coldT,CERB.coldF);else applySlow(CERB.slowT,CERB.slowF)}}
   if(B.k>=3&&B.t>=CERB.biteW+3*gap)e.tb=null}
  if(e.br){e.br.t+=dt;if(e.br.t>=CERB.breathW){const A=e.br.a;e.br=null;
    if(e.mz[1]>0){ftext(e.x,e.y-e.r*1.6,'MUZZLED','#cfd2dc',16)}
    else{for(let i=1;i<=8;i++){const q=CERB.breathL*i/8;puff(e.x+Math.cos(A)*q,e.y+Math.sin(A)*q,'#ff9a2a',4,90,.5,5)}shake(9,.3);e.lng[1]=.35;
     const px=pl.x-e.x,py=pl.y-e.y,al=px*Math.cos(A)+py*Math.sin(A),pr=Math.abs(-px*Math.sin(A)+py*Math.cos(A));
-    if(al>0&&al<CERB.breathL&&pr<CERB.breathWd+pl.r*.6&&hurtPlayer(dm*CERB.breathDm,null,'fire')){vib(50);applySlow(CERB.slowT,CERB.slowF)}}}}
- const busy=e.br;
+    if(al>0&&al<CERB.breathL&&pr<CERB.breathWd+pl.r*.6&&!cerbCover(e)&&hurtPlayer(dm*CERB.breathDm,null,'fire')){vib(50);applySlow(CERB.slowT,CERB.slowF)}}}}
+ if(e.tri){const Q=e.tri;Q.t+=dt;if(Q.t<CERB.triLock)Q.a=Math.atan2(uy,ux);
+  if(Math.random()<dt*30){const a=rand(0,TAU),q=rand(50,80),i=ri(0,2);if(!(e.mz[i]>0))parts.push({x:e.x+Math.cos(a)*q,y:e.y-e.r*.6+Math.sin(a)*q,vx:-Math.cos(a)*q*2.4,vy:-Math.sin(a)*q*2.4,life:.4,max:.4,col:ELEM[CHEAD[i].el].c,size:4,g:0})}
+  if(!Q.n&&Q.t>=CERB.triW){Q.n=1;cerbTri(e,dm,cerbLanes(Q,1));if(!ph2)e.tri=null}
+  else if(Q.n&&Q.t>=CERB.triW+CERB.triGap){cerbTri(e,dm,cerbLanes(Q,2));e.tri=null}}
+ e.trT=(e.trT==null?5.5:e.trT)-dt*rate;
+ if(!e.tri&&!e.br&&!e.tb&&e.trT<=0&&d<CERB.triL*.9){e.trT=Math.max(6.5,CERB.triCd-.3*tr);e.bT=Math.max(e.bT||0,CERB.triW+(ph2?CERB.triGap:0)+.5);e.tri={t:0,a:Math.atan2(uy,ux),n:0};sfx('roar');ftext(e.x,e.y-e.r*2,'TRIPLE BREATH','#ff9a2a',20)}
+ const busy=e.br||e.tri;
  if(!busy){if(d>e.r+pl.r+20){e.x+=ux*sp*rate*dt;e.y+=uy*sp*rate*dt}
   if(d<e.r+pl.r+8&&e.atkT<=0){if(hurtPlayer(dm,e))applySlow(CERB.slowT,CERB.slowF);e.atkT=1.2/rate;e.lng[1]=.2}}
  e.bT=(e.bT==null?2.5:e.bT)-dt*rate;e.brT=(e.brT==null?3:e.brT)-dt*rate;e.sumT-=dt;
- if(!e.tb&&e.bT<=0){e.bT=Math.max(3,CERB.biteCd-.25*tr-(ph2?.8:0));e.tb={x:pl.x,y:pl.y,t:0,k:0}}
- if(low&&!e.br&&e.brT<=0){e.brT=CERB.breathCd;e.br={t:0,a:Math.atan2(uy,ux)}}
+ if(!e.tb&&!e.tri&&e.bT<=0){e.bT=Math.max(3,CERB.biteCd-.25*tr-(ph2?.8:0));e.tb={x:pl.x,y:pl.y,t:0,k:0,r:ph2?CERB.biteR2:CERB.biteR}}
+ if(low&&!e.br&&!e.tri&&e.brT<=0){e.brT=CERB.breathCd;e.br={t:0,a:Math.atan2(uy,ux)}}
  if(e.sumT<=0){e.sumT=Math.max(9,CERB.sumCd-1.5*tr);for(let i=0;i<3+Math.min(tr,4)&&enemies.length<40;i++)spawnEnemy(tr>=2&&i===0?'brute':'shade')}
+}
+/* lanes of the triple breath: [angle, head]. Volley 2 fills the gaps of volley 1 */
+const cerbLanes=(Q,v)=>{const f=i=>Math.sin(Q.a)>0?2-i:i;return v===1?[0,1,2].map(i=>[Q.a+(i-1)*CERB.triS,f(i)]):[[Q.a-CERB.triS/2,f(0)],[Q.a+CERB.triS/2,f(2)]]}; /* each beam comes from the head on its side of the screen */
+function cerbCover(e){const b=losBlocked(e.x,e.y,pl.x,pl.y);if(!b)return false;ftext(b.x,b.y-(b.k==='col'?95:30),'BLOCKED','#ffb347',16);if(b.k==='col')hitCol(b,COLS_.gaze);return true}
+function cerbTri(e,dm,L){
+ let hit=null,any=false;const px=pl.x-e.x,py=pl.y-e.y;
+ for(const [A,i] of L){if(e.mz[i]>0){ftext(e.x+Math.cos(A)*90,e.y+Math.sin(A)*90,'MUZZLED','#cfd2dc',14);continue}any=true;e.lng[i]=.35;const col=ELEM[CHEAD[i].el].c;
+  for(let q=1;q<=6;q++)puff(e.x+Math.cos(A)*CERB.triL*q/6,e.y+Math.sin(A)*CERB.triL*q/6,col,3,90,.45,5);
+  const al=px*Math.cos(A)+py*Math.sin(A),pr=Math.abs(-px*Math.sin(A)+py*Math.cos(A));if(al>0&&al<CERB.triL&&pr<CERB.triWd+pl.r*.5&&(!hit||pr<hit.pr))hit={pr,i}}
+ e.trFx={L:L.filter(q=>!(e.mz[q[1]]>0)),t:.32};if(any){sfx('boom');shake(12,.35);vib(45)}
+ if(hit&&!cerbCover(e)){const el=CHEAD[hit.i].el;if(pl.roll)ftext(pl.x,pl.y-pl.r-14,'DODGED','#7fe8d8',16);else if(hurtPlayer(dm*CERB.triDm,null,el)){vib(60);if(el==='cold')applySlow(CERB.coldT,CERB.coldF);else applySlow(CERB.slowT,CERB.slowF)}}
 }
 function cerbMuzzle(e){e.mz=e.mz||[0,0,0];const dx=pl.x-e.x;let want=dx<-e.r*.4?0:dx>e.r*.4?2:1;
  if(e.mz[want]>0){const f=[0,1,2].filter(i=>e.mz[i]<=0);if(!f.length)return;want=f[0]}
  e.mz[want]=CERB.muzzle;ftext(e.x,e.y-e.r*1.9,'MUZZLED '+CHEAD[want].el.toUpperCase()+' HEAD','#ffe94d',17);puff(e.x,e.y-e.r,'#cfd2dc',10,120,.4,3)}
 function drawCerb(e,fx,fl,sc){
  const x=e.x,y=e.y,r=e.r,U=r/46*1.08*sc;
- if(e.tb&&e.tb.k<3){const B=e.tb,k=Math.min(1,B.t/CERB.biteW);ctx.fillStyle='rgba(255,60,40,'+(.12+.2*k+.08*Math.sin(T*30))+')';ctx.beginPath();ctx.arc(B.x,B.y,CERB.biteR,0,TAU);ctx.fill();
-  ctx.strokeStyle='rgba(255,90,60,.85)';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(B.x,B.y,CERB.biteR*k,0,TAU);ctx.stroke();
-  for(let j=B.k;j<3;j++){const hi=CHORD[j],c=ELEM[CHEAD[hi].el].c,px=B.x+(j-1)*18,py=B.y-CERB.biteR-10;ctx.fillStyle=e.mz&&e.mz[hi]>0?'#55536a':c;ctx.beginPath();ctx.arc(px,py,6,0,TAU);ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=INK;ctx.stroke()}}
+ if(e.tb&&e.tb.k<3){const B=e.tb,k=Math.min(1,B.t/CERB.biteW);ctx.fillStyle='rgba(255,60,40,'+(.12+.2*k+.08*Math.sin(T*30))+')';ctx.beginPath();ctx.arc(B.x,B.y,B.r,0,TAU);ctx.fill();
+  ctx.strokeStyle='rgba(255,90,60,.85)';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(B.x,B.y,B.r*k,0,TAU);ctx.stroke();
+  for(let j=B.k;j<3;j++){const hi=CHORD[j],c=ELEM[CHEAD[hi].el].c,px=B.x+(j-1)*18,py=B.y-B.r-10;ctx.fillStyle=e.mz&&e.mz[hi]>0?'#55536a':c;ctx.beginPath();ctx.arc(px,py,6,0,TAU);ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=INK;ctx.stroke()}}
  if(e.br){const A=e.br.a,k=e.br.t/CERB.breathW;ctx.save();ctx.translate(x,y);ctx.rotate(A);ctx.fillStyle='rgba(255,90,30,'+(.14+.26*k+.08*Math.sin(T*30))+')';ctx.fillRect(0,-CERB.breathWd,CERB.breathL,CERB.breathWd*2);ctx.restore()}
+ if(e.tri){const Q=e.tri,v=Q.n?2:1,k=Q.n?Math.min(1,(Q.t-CERB.triW)/CERB.triGap):Math.min(1,Q.t/CERB.triW),lock=Q.n||Q.t>=CERB.triLock;
+  for(const [A,i] of cerbLanes(Q,v)){const mz=e.mz&&e.mz[i]>0;ctx.save();ctx.translate(x,y);ctx.rotate(A);ctx.fillStyle=mz?'rgba(120,118,140,.12)':'rgba(255,60,40,'+(lock?.2+.18*k+.07*Math.sin(T*30):.1+.08*k)+')';ctx.fillRect(0,-CERB.triWd,CERB.triL,CERB.triWd*2);
+   if(!mz){ctx.fillStyle=ELEM[CHEAD[i].el].c;ctx.globalAlpha=.5;ctx.fillRect(0,-CERB.triWd,CERB.triL*k,4);ctx.fillRect(0,CERB.triWd-4,CERB.triL*k,4);ctx.globalAlpha=1}ctx.restore()}}
+ if(e.trFx&&e.trFx.t>0){e.trFx.t-=1/60;const f=Math.max(0,e.trFx.t/.32);for(const [A,i] of e.trFx.L){ctx.save();ctx.translate(x,y-r*.3);ctx.rotate(A);for(const [w,c,al] of[[1,ELEM[CHEAD[i].el].c,.55],[.55,ELEM[CHEAD[i].el].c,.9],[.22,'#fff',.95]]){ctx.globalAlpha=al*f;ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(20,-6*w);ctx.lineTo(CERB.triL*.94,-CERB.triWd*w);ctx.quadraticCurveTo(CERB.triL*1.03,0,CERB.triL*.94,CERB.triWd*w);ctx.lineTo(20,6*w);ctx.closePath();ctx.fill()}ctx.restore()}ctx.globalAlpha=1}
  shadowAt(x,y+r*.5,r*1.3);
  const kk=Math.round(Math.abs(ctx.getTransform().a||1)*U*4)/4,bob=Math.sin(e.t*3)*1.2;
  const body=bossSpr('cerb',124,112,6,4,fl>0,kk,cerbBody);
@@ -1955,7 +1978,7 @@ function drawCerb(e,fx,fl,sc){
  const ax=pl.x-x,ay=pl.y-y,al=Math.hypot(ax,ay)||1;
  for(const i of[0,2,1]){const H=CHEAD[i],mz=e.mz&&e.mz[i]>0,ln=e.lng&&e.lng[i]>0?Math.sin(e.lng[i]/.22*Math.PI)*7:0;
   const hs=bossSpr('ch'+i+(mz?'m':''),48,56,24,22,fl>0,Math.round(kk*H.s*4)/4,g=>{mHound(g,0,0,1,0,mz?'#55536a':H.glow,mz?'#6a687a':H.eye,'#3a2d44','#1c1424');if(mz){g.strokeStyle=INK;g.lineWidth=3.4;g.beginPath();g.moveTo(-9,9);g.lineTo(9,13);g.moveTo(-9,13);g.lineTo(9,9);g.stroke();g.strokeStyle='#aeb2c0';g.lineWidth=1.8;g.stroke()}});
-  ctx.save();ctx.translate(H.x+ax/al*ln,H.y+ay/al*ln*.6+(mz?3:0));ctx.rotate(H.rot+(mz?(i===0?-.25:i===2?.25:0):0));ctx.scale(H.s,H.s);ctx.drawImage(hs,-24,-22,48,56);ctx.restore()}
+  ctx.save();ctx.translate(H.x+ax/al*ln,H.y+ay/al*ln*.6+(mz?3:0));if(e.tri&&!mz&&(e.tri.n||e.tri.t>i*.45)){const R=(20+12*Math.min(1,(e.tri.t-i*.45)/.8)+2*Math.sin(T*28+i))*H.s;ctx.drawImage(glowSpr(ELEM[H.el].c+'dd',.1),-R,-R,R*2,R*2);ctx.translate(Math.sin(T*50+i*2)*.9,0)}ctx.rotate(H.rot+(mz?(i===0?-.25:i===2?.25:0):0));ctx.scale(H.s,H.s);ctx.drawImage(hs,-24,-22,48,56);ctx.restore()}
  ctx.restore();
 }
 function drawEnemy(e){
