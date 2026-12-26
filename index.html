@@ -625,7 +625,7 @@ function loadProfile(){
  return defaultProfile();
 }
 function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(P))}catch(e){}}
-const BUILD='v18.2 alpha - 26 Dec 2026';
+const BUILD='v18.3 alpha - 26 Dec 2026';
 function logRun(win){const l=P.log||(P.log=[]);l.push({dp:(P.depth||0)-(win?1:0),w:run.wave,win:win?1:0,lv:P.lvl,k:run.kills,t:Math.round(run.time||0)});while(l.length>15)l.shift()}
 const ERRS=[];addEventListener('error',e=>{ERRS.push(String(e.message||'').slice(0,80)+' @'+(e.lineno||''));if(ERRS.length>3)ERRS.shift()});
 function xpNeed(l){return Math.round(36*Math.pow(l,1.45))}
@@ -2928,15 +2928,7 @@ function renderMenu(){
  }else{
   const hk=P.eq.hook,ns=hk?hk.sockets:0,cost=SOCKCOST[Math.min(ns,MAXSOCK-1)];
   h+='<div class="sec"><h3>SCRAP</h3><p>Sells Common and Magic gear in your bag. Never sells favourites, upgraded or socketed gear you have worked on, forged weapons, relics, gems, skulls or Lithos souls.</p><div class="rowb"><span>Value: '+P.bag.filter(isJunk).reduce((s,i)=>s+sellVal(i),0)+'👻</span><button class="btn sm alt" data-a="scrap">SELL JUNK</button></div></div>';
-  h+=recipeSection();h+=nectarSection();h+=upgradeSection();h+=relicSection();
-  h+='<div class="sec"><h3>ADD HOOK SOCKET</h3>';
-  if(!unl('gem'))h+=lockTxt('gem');
-  else if(!hk)h+='<p>Equip a hook first.</p>';
-  else if(ns>=MAXSOCK)h+='<p>Your hook is fully socketed ('+MAXSOCK+'/'+MAXSOCK+').</p>';
-  else{h+='<p>'+hk.name+' has <b>'+ns+'</b> socket'+(ns===1?'':'s')+'. Hephaestus can forge another.</p>'+(SOCKFAIL[ns]?'<p style="color:#ff8a8a">Socket '+(ns+1)+' has a '+Math.round(SOCKFAIL[ns]*100)+'% chance to fail (costs are lost).</p>':'');
-   h+='<div class="rowb"><span>Cost: '+cost[0]+'👻'+(cost[1]?' + '+cost[1]+'🪙':'')+'</span><button class="btn sm" data-a="addsock" '+(P.souls>=cost[0]&&P.obols>=cost[1]?'':'disabled')+'>FORGE</button></div>';
-   h+='<div class="rowb"><span>Titan\'s Chisel x'+P.chisels+' (free, never fails)</span><button class="btn sm alt" data-a="chisel" '+(P.chisels>0?'':'disabled')+'>USE</button></div>'}
-  h+='</div><div class="sec"><h3>MERGE GEMS</h3><p>3 gems of the same element and tier combine into 1 of the next tier. Gems in sockets count too, and the better gem stays in the socket.</p>';
+  h+='<div class="sec"><h3>MERGE GEMS</h3><p>3 gems of the same element and tier combine into 1 of the next tier. Gems in sockets count too, and the better gem stays in the socket.</p>';
   let any=false;
   if(unl('gem'))for(const el in ELEM)for(const tr of[1,2]){const sf=stoneFind('gem',el,tr),c=sf.n;if(c>0){any=true;h+='<div class="rowb"><span>'+ELEM[el].i+' '+TIERN[tr-1]+' '+ELEM[el].n+' '+stoneCnt(sf)+'</span><button class="btn sm" data-a="merge" data-el="'+el+'" data-t="'+tr+'" '+(c>=3?'':'disabled')+'>MERGE</button></div>'}}
   if(!unl('gem'))h+=lockTxt('gem');else if(!any)h+='<p style="color:#7a7298">No gems in the bag.</p>';
@@ -2945,6 +2937,15 @@ function renderMenu(){
   if(unl('lith'))for(let tr=1;tr<LMAX;tr++){const sf=stoneFind('lith',null,tr),c=sf.n;if(c){any2=true;const f=LFUSE(tr);h+='<div class="rowb"><span><img class="ic" alt="" src="'+lithIcon(tr).url+'" style="width:24px;height:24px;vertical-align:middle"> '+LITH[tr].n+' '+stoneCnt(sf)+' → <span style="color:'+LITH[tr+1].c+'">'+LITH[tr+1].n+'</span><br><small>'+f.s+'👻'+(f.o?' + '+f.o+'🪙':'')+'</small></span><button class="btn sm" data-a="fuseL" data-ty="lith" data-t="'+tr+'" '+(c>=3&&P.souls>=f.s&&P.obols>=f.o?'':'disabled')+'>FUSE</button></div>'}}
   if(unl('skull'))for(let tr=1;tr<3;tr++){const sf=stoneFind('skull',null,tr),c=sf.n;if(c){any2=true;const f=SKFUSE(tr);h+='<div class="rowb"><span>💀 '+SKULLN[tr]+' '+stoneCnt(sf)+' → '+SKULLN[tr+1]+'<br><small>'+f.s+'👻</small></span><button class="btn sm" data-a="fuseL" data-ty="skull" data-t="'+tr+'" '+(c>=3&&P.souls>=f.s?'':'disabled')+'>FUSE</button></div>'}}
   if(!unl('skull'))h+=lockTxt('skull')+(unl('lith')?'':lockTxt('lith'));else if(!unl('lith'))h+=lockTxt('lith');else if(!any2)h+='<p style="color:#7a7298">No Lithos souls or skulls in the bag.</p>';
+  h+='</div>';
+  h+=recipeSection();h+=nectarSection();h+=upgradeSection();h+=relicSection();
+  h+='<div class="sec"><h3>ADD HOOK SOCKET</h3>';
+  if(!unl('gem'))h+=lockTxt('gem');
+  else if(!hk)h+='<p>Equip a hook first.</p>';
+  else if(ns>=MAXSOCK)h+='<p>Your hook is fully socketed ('+MAXSOCK+'/'+MAXSOCK+').</p>';
+  else{h+='<p>'+hk.name+' has <b>'+ns+'</b> socket'+(ns===1?'':'s')+'. Hephaestus can forge another.</p>'+(SOCKFAIL[ns]?'<p style="color:#ff8a8a">Socket '+(ns+1)+' has a '+Math.round(SOCKFAIL[ns]*100)+'% chance to fail (costs are lost).</p>':'');
+   h+='<div class="rowb"><span>Cost: '+cost[0]+'👻'+(cost[1]?' + '+cost[1]+'🪙':'')+'</span><button class="btn sm" data-a="addsock" '+(P.souls>=cost[0]&&P.obols>=cost[1]?'':'disabled')+'>FORGE</button></div>';
+   h+='<div class="rowb"><span>Titan\'s Chisel x'+P.chisels+' (free, never fails)</span><button class="btn sm alt" data-a="chisel" '+(P.chisels>0?'':'disabled')+'>USE</button></div>'}
   h+='</div><div class="sec"><h3>LITHOS SOULS</h3><p>Souls turned to stone. Socket them into gear. Colour and Greek letter show the tier.</p>';
   if(!unl('lith'))h+=lockTxt('lith');else for(let tr=1;tr<=LMAX;tr++){const L=LITH[tr];h+='<div class="lrow"><img alt="" src="'+lithIcon(tr).url+'"><div><b style="color:'+L.c+'">'+tr+'. '+L.n+'</b><br><small>Weapon: '+fxText(L.w)+'<br>Armour / jewellery: '+fxText(L.a)+'</small></div></div>'}
   if(unl('skull'))h+='<p style="margin-top:6px">💀 Skulls: weapon +'+SKW.slice(1).join('/')+'% attack speed, other gear +'+SKA.slice(1).join('/')+'%.</p>';
