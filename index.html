@@ -239,6 +239,7 @@ body.pad #hookBtn{opacity:.28}
 #oMus{border:2px solid #4a4068;border-radius:10px;padding:8px 10px 10px;max-width:340px;text-align:center}#oMus .ln{font-size:13px;color:#a89cc8;margin:0 0 6px}#oTrk{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-bottom:9px}#oNow{margin:8px 0 0!important}
 .stk{position:absolute;right:3px;bottom:1px;font-size:12px;color:#fff;text-shadow:1px 1px 0 #000,-1px 1px 0 #000,1px -1px 0 #000,-1px -1px 0 #000}
 .recipe{border-top:1px dashed #4a4068;padding:10px 0 8px}.rchd{display:flex;gap:10px;align-items:center}.rchd img{width:84px;height:84px;flex:none}.rchd b{font:400 21px/1.1 Bangers,Impact,sans-serif;letter-spacing:.04em}
+.rcs{display:flex;gap:10px;align-items:center;cursor:pointer}.rcs>img{width:52px;height:52px;flex:none}.rcs>div{flex:1}.rcs b{font:400 20px/1.1 Bangers,Impact,sans-serif;letter-spacing:.04em}.rcs small img{width:21px;height:21px;vertical-align:-5px;margin:0 2px 0 5px}.rcs>i{font-style:normal;font-size:26px;color:#8a7fb0;padding:0 6px}.rchd{cursor:pointer}
 .rcp{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}.rcp>div{display:flex;gap:7px;align-items:center;flex:1 1 140px;border:2px solid #4a4068;border-radius:6px;padding:4px 7px;font-size:12px;line-height:1.25}.rcp>div.ok{border-color:#5fd43a}.rcp img{width:34px;height:34px;flex:none}.rcb{display:flex;gap:6px;overflow-x:auto;padding:4px}.rcb .cell{width:52px;flex:none}
 .relrow img{width:52px;height:52px}.relb{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 4px}
 .shareMsg{font-size:13px;line-height:1.4;color:#ffd84a;text-align:center;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}.shareMsg:not(:empty){margin:8px auto 0;max-width:320px}
@@ -435,11 +436,16 @@ const SHIELD_BIG=1.5,BIGK={thorns:1,armor:1,block:1,resFire:1,resCold:1,resLight
 const AFFD={};AFF.forEach(a=>AFFD[a.k]=a);
 RAR.myth={n:'Forged',c:'#c78bff',aff:[4,4],m:1.1,v:140}; /* m 1.1 + the special (about +20%) = the damage of a legendary (1.3) */
 /* ---- monster parts: each enemy type drops one kind. ch = chance per kill. Kept as counters in P.parts ---- */
-const PARTS={bone:{n:'Shade Bone',pl:'Shade Bones',from:'Shades',e:'shade',ch:.1,c:'#f1e6cc'},eye:{n:'Wailing Eye',pl:'Wailing Eyes',from:'Wailing Souls',e:'spitter',ch:.13,c:'#c78bff'},tooth:{n:'Kobalos Tooth',pl:'Kobalos Teeth',from:'Kobaloi',e:'brute',ch:.22,c:'#ff9a7a'}};
+const PARTS={bone:{n:'Shade Bone',pl:'Shade Bones',from:'Shades',e:'shade',ch:.1,c:'#f1e6cc'},eye:{n:'Wailing Eye',pl:'Wailing Eyes',from:'Wailing Souls',e:'spitter',ch:.13,c:'#c78bff'},tooth:{n:'Kobalos Tooth',pl:'Kobalos Teeth',from:'Kobaloi',e:'brute',ch:.22,c:'#ff9a7a'},
+ fang:{n:'Hellhound Fang',pl:'Hellhound Fangs',from:'Hellhounds (x2)',e:'hound',ch:.24,c:'#ff9a3a'},tip:{n:'Golden Arrowhead',pl:'Golden Arrowheads',from:'Toxotes (x3)',e:'toxo',ch:.26,c:'#ffd84a'},rune:{n:'Rune Shard',pl:'Rune Shards',from:'Magos (x4)',e:'mage',ch:.3,c:'#b48aff'}};
 /* ---- recipe weapons: base weapon type + parts. every = swings between specials, k = special damage as a share of the swing: tune here ---- */
 const RECIPES={
- scythe:{n:'The Wailing Reaper',wt:'scythe',base:'Scythe',need:{bone:20,eye:10},s:4000,o:3,every:5,k:.5,p:'Every 5th swing throws a ghost blade that flies out and comes back, cutting everything twice for 50% damage'},
- axe:{n:'Maw of the Kobaloi',wt:'greataxe',base:'Greataxe',need:{tooth:12,bone:10},s:4000,o:3,every:4,k:.8,p:'Every 4th swing cracks the ground in front of you: 80% damage and a 0.9 second stun'}};
+ scythe:{n:'The Wailing Reaper',wt:'scythe',base:'Scythe',need:{bone:20,eye:10},s:4000,o:3,every:5,k:.5,hits:2,p:'Every 5th swing throws a ghost blade that flies out and comes back, cutting everything twice for 50% damage'},
+ axe:{n:'Maw of the Kobaloi',wt:'greataxe',base:'Greataxe',need:{tooth:12,bone:10},s:4000,o:3,every:4,k:.8,p:'Every 4th swing cracks the ground in front of you: 80% damage and a 0.9 second stun'},
+ bell:{n:'The Funeral Bell',wt:'mace',base:'Mace',need:{eye:12,tooth:8},s:4000,o:3,every:6,k:1.2,p:'Every 6th swing rings the bell: 120% damage to everything around you, and it slows them for 2 seconds'},
+ hound:{n:'Fang of the Hellhound',wt:'sword',base:'Xiphos',need:{fang:10,bone:10},s:4000,o:3,every:6,k:1.2,p:'Every 6th swing sends a ghost hound pouncing forward: 120% damage to everything in its way'},
+ hatch:{n:"The Archer's Regret",wt:'axe',base:'Hatchet',need:{tip:10,tooth:8},s:4000,o:3,every:5,k:1,p:'Every 5th swing throws a hatchet that jumps between up to 4 enemies for 100% damage each'},
+ moon:{n:'Moonblade of Hekate',wt:'greatsword',base:'Greatsword',need:{rune:10,fang:8},s:6000,o:5,every:4,k:.8,p:'Every 4th swing puts a magic circle under your target. It bursts for 80% damage, and the element changes each time'}};
 RAR.relic={n:'Relic',c:'#ff6a8a',aff:[3,3],m:1,v:400};
 /* ---- relics: one per boss, same order as BOSSES. st = [stat, lowest, highest] at item level 1. RELIC = drop chance, chance that a drop is flawless, forge price: tune here ---- */
 const RELIC={drop:.15,flaw:.02,need:3,s:10000,o:10},FLAWC='#fff0a8';
@@ -657,7 +663,7 @@ function loadProfile(){
  return defaultProfile();
 }
 function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(P))}catch(e){}}
-const BUILD='v19 alpha - 26 Dec 2026';
+const BUILD='v19.1 alpha - 26 Dec 2026';
 function logRun(win){const l=P.log||(P.log=[]);l.push({dp:(P.depth||0)-(win?1:0),w:run.wave,win:win?1:0,lv:P.lvl,k:run.kills,t:Math.round(run.time||0)});while(l.length>15)l.shift()}
 const ERRS=[];addEventListener('error',e=>{ERRS.push(String(e.message||'').slice(0,80)+' @'+(e.lineno||''));if(ERRS.length>3)ERRS.shift()});
 function xpNeed(l){return Math.round(36*Math.pow(l,1.45))}
@@ -712,7 +718,7 @@ function nectarTick(dt){
 function newRun(){
  resetCols();
  dpsBuf.length=0;
- run={wave:0,kills:0,souls:0,queue:[],spawnT:0,rest:1.2,active:false,time:0,boss:null,victoryT:0,dmg:mkDmg(),M:mult(),blades:[],cracks:[],spc:0,hunt:P.hunt!=null&&huntOk(P.hunt)?P.hunt:null,coin:0,gazeT:3,slowT:0,slowCd:0,bite:0,sips:maxSips(),nect:0};
+ run={wave:0,kills:0,souls:0,queue:[],spawnT:0,rest:1.2,active:false,time:0,boss:null,victoryT:0,dmg:mkDmg(),M:mult(),blades:[],cracks:[],spc:0,sp:[],spn:{},rel:0,hunt:P.hunt!=null&&huntOk(P.hunt)?P.hunt:null,coin:0,gazeT:3,slowT:0,slowCd:0,bite:0,sips:maxSips(),nect:0};
  enemies=[];projs=[];drops=[];orbs=[];parts=[];texts=[];slashes=[];bolts=[];allies=[];tels=[];zones=[];
  compile();
  swapT=0;pl={x:0,y:0,r:15,hp:S.maxHp,face:0,inv:0,atkT:0,hand:0,flash:0,swing:0,swingSide:1,yank:null,regenAcc:0,slow:0,slowF:1,roll:null,rc:ROLL.CH,blk:0,trail:[]};
@@ -1106,7 +1112,39 @@ function relicTick(dt){
  if(run.slowCd>0)run.slowCd-=dt;if(run.slowT>0)run.slowT-=dt;
  if(F.rel4&&run.slowCd<=0&&pl.hp>0&&pl.hp<S.maxHp*.35){run.slowT=4;run.slowCd=25;slashes.push({x:pl.x,y:pl.y,ring:true,r:260,t:0,life:.6,col:'#ffd84a'});ftext(pl.x,pl.y-pl.r-16,'TIME SLOWS','#ffd84a',20);sfx('relic')}
 }
-function recSpecial(w,ang,dm){
+/* the four recipes of v19.1. Everything they throw lives in run.sp */
+const MOONEL=['fire','cold','light','poison'];
+function recSpecial2(w,ang,dm,tgt){
+ const Q=RECIPES[w.rec],n=run.spn[w.rec]=(run.spn[w.rec]||0)+1;if(n<Q.every)return;run.spn[w.rec]=0;const d=dm*Q.k,x=pl.x,y=pl.y;
+ if(w.rec==='bell'){const R=135;sfx('clank');shake(6,.2);vib(30);run.sp.push({k:'bell',x,y,t:0,life:.5,R});
+  for(const e of enemies)if(!e.dead&&Math.hypot(e.x-x,e.y-y)<R+e.r){hurt(e,d,'phys',{canCrit:true,melee:true});if(!e.dead)e.slow=Math.max(e.slow,2)}}
+ else if(w.rec==='hound'){sfx('hook');run.sp.push({k:'hound',x,y,dx:Math.cos(ang),dy:Math.sin(ang),t:0,life:.42,d,hit:new Set()})}
+ else if(w.rec==='hatch'){sfx('hook');run.sp.push({k:'hatch',x,y,a:ang,t:0,life:4,n:4,d,hit:new Set(),e:tgt&&!tgt.dead?tgt:null})}
+ else if(w.rec==='moon'){const el=MOONEL[run.rel++%4];run.sp.push({k:'moon',x:tgt?tgt.x:x+Math.cos(ang)*60,y:tgt?tgt.y:y+Math.sin(ang)*60,t:0,life:.5,R:74,d,el})}
+}
+function updSp2(dt){
+ for(const q of run.sp){q.t+=dt;
+  if(q.k==='hound'){q.x+=q.dx*620*dt;q.y+=q.dy*620*dt;if(Math.random()<dt*50)parts.push({x:q.x+rand(-14,14),y:q.y+rand(-8,10),vx:0,vy:-40,life:.4,max:.4,col:'#ff9a3a',size:4,g:0});
+   for(const e of enemies)if(!e.dead&&!q.hit.has(e)&&Math.hypot(e.x-q.x,e.y-q.y)<e.r+30){q.hit.add(e);hurt(e,q.d,'phys',{canCrit:true,melee:true});puff(e.x,e.y,'#ff9a3a',6,110,.3,3)}}
+  else if(q.k==='hatch'){
+   if(!q.e||q.e.dead){q.e=null;let b=230;if(q.n>0)for(const e of enemies){const l=Math.hypot(e.x-q.x,e.y-q.y);if(!e.dead&&!q.hit.has(e)&&l<b){b=l;q.e=e}}if(!q.e){q.dead=true;puff(q.x,q.y,'#ffd84a',5,80,.25,3);continue}}
+   const dx=q.e.x-q.x,dy=q.e.y-q.y,l=Math.hypot(dx,dy)||1,v=640*dt;if(l<=v+q.e.r*.6){const e=q.e;q.x=e.x;q.y=e.y;q.hit.add(e);q.n--;q.e=null;hurt(e,q.d,'phys',{canCrit:true,melee:true});puff(e.x,e.y,'#ffd84a',5,110,.3,3)}else{q.x+=dx/l*v;q.y+=dy/l*v}}
+  else if(q.k==='moon'&&q.t>=q.life){const c=ELEM[q.el].c;puff(q.x,q.y,c,22,240,.5,5);shake(5,.15);sfx('boom');slashes.push({x:q.x,y:q.y,ring:true,r:q.R,t:0,life:.3,col:c});
+   for(const e of enemies)if(!e.dead&&Math.hypot(e.x-q.x,e.y-q.y)<q.R+e.r){hurt(e,q.d*(1+elemPct(q.el)),q.el,{noShatter:true});if(!e.dead&&q.el==='cold')e.slow=Math.max(e.slow,2)}}
+  if(q.t>=q.life)q.dead=true}
+ run.sp=run.sp.filter(q=>!q.dead);
+}
+function drawSp2(q){
+ if(q.k==='hound'){const kk=Math.round((ctx.getTransform().a||1)*.62*4)/4,b=bossSpr('ghound',170,134,24,24,false,kk,g=>{FOEART.hound(g,'leap');g.globalCompositeOperation='source-atop';g.fillStyle='rgba(255,140,40,.42)';g.fillRect(-60,-60,300,300)}),al=Math.min(1,(q.life-q.t)/.14);
+  ctx.save();ctx.globalAlpha=al*.35;ctx.translate(q.x-q.dx*26,q.y-q.dy*26);ctx.scale((q.dx<0?-1:1)*.62,.62);ctx.drawImage(b,-24-56,-24-50,170,134);ctx.restore();ctx.save();ctx.globalAlpha=al*.92;ctx.translate(q.x,q.y);ctx.scale((q.dx<0?-1:1)*.62,.62);ctx.drawImage(b,-24-56,-24-50,170,134);ctx.restore()}
+ else if(q.k==='hatch'){const i=icon({slot:'weapon',wt:'axe',v:3,rar:'myth',aff:[]}).cv;ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.t*22);ctx.drawImage(glowSpr('#ffd84a88',.1),-26,-26,52,52);ctx.drawImage(i,-21,-21,42,42);ctx.restore()}
+}
+function drawSp2G(q){
+ if(q.k==='moon')FOEART.rune(ctx,q.x,q.y,q.R,Math.min(1,q.t/q.life),q.el);
+ if(q.k==='bell'){const f=q.t/q.life;for(const [d,c] of[[0,'#c78bff'],[.16,'#ffe0a0'],[.32,'#c78bff']]){const k=(f-d)/(1-d);if(k<=0)continue;ctx.globalAlpha=1-k;ctx.lineWidth=9*(1-k)+3;ctx.strokeStyle=INK;ctx.beginPath();ctx.arc(q.x,q.y,q.R*Math.sqrt(k),0,TAU);ctx.stroke();ctx.lineWidth=6*(1-k)+1;ctx.strokeStyle=c;ctx.stroke()}ctx.globalAlpha=1}
+}
+function recSpecial(w,ang,dm,tgt){
+ if(w.rec!=='scythe'&&w.rec!=='axe'){if(RECIPES[w.rec])recSpecial2(w,ang,dm,tgt);return}
  const Q=RECIPES[w.rec];if(!Q||++run.spc<Q.every)return;run.spc=0;
  if(w.rec==='scythe'){sfx('hook');run.blades.push({x:pl.x,y:pl.y,dx:Math.cos(ang),dy:Math.sin(ang),t:0,back:false,dmg:dm*Q.k,hit:new Set()})}
  else{const L=250,wd=38;sfx('boom');shake(9,.25);vib(35);run.cracks.push({x:pl.x+Math.cos(ang)*20,y:pl.y+Math.sin(ang)*20,a:ang,L,t:0,life:.9,sd:Math.random()*9});
@@ -1154,7 +1192,7 @@ function doSwing(tgt){
   if(stun&&!e.boss&&Math.random()<.25){e.stun=Math.max(e.stun,.7);puff(e.x,e.y-e.r,'#ffe94d',3,40,.5,2.5)}
   puff(e.x,e.y,'#fff',3,90,.25,2.5);
  }
- if(w.rec)recSpecial(w,ang,dm);
+ if(w.rec)recSpecial(w,ang,dm,tgt);
  if(F.rel3&&++run.bite>=4){run.bite=0;fangBite(ang,dm)}
  if(W.kb>=100)shake(2.5,.08);
 }
@@ -1526,7 +1564,7 @@ function update(dt){
  if(pl.stone>0)pl.stone-=dt;pl.inv-=dt;pl.flash-=dt;pl.atkT-=dt;if(pl.blkFx>0)pl.blkFx-=dt;if(pl.slow>0){pl.slow-=dt;if(pl.slow<=0)pl.slowF=1}pl.swing=Math.max(0,pl.swing-dt*6);
  pl.hp=Math.min(S.maxHp,pl.hp+(1.5+S.regen)*dt);tickHero(dt);
  {const f=pl.hp/S.maxHp;if(!pl.lowHp&&f<LOWHP.on&&pl.hp>0){pl.lowHp=1;sfx('low');vib([90,60,90]);if(run.lowW!==run.wave){run.lowW=run.wave;ftext(pl.x,pl.y-pl.r-36,'LOW HEALTH','#ff4a3a',24)}}else if(pl.lowHp&&f>LOWHP.off)pl.lowHp=0}
- nectarTick(dt);relicTick(dt);if(run.blades)updSpecials(dt);
+ nectarTick(dt);relicTick(dt);if(run.blades)updSpecials(dt);if(run.sp.length)updSp2(dt);
  // facing + auto attack
  let near=null,nd=1e9;
  for(const e of enemies){if(e.dead)continue;const d=Math.hypot(e.x-pl.x,e.y-pl.y)-e.r;if(d<nd){nd=d;near=e}}
@@ -2614,6 +2652,13 @@ function drawWpn(c,wt,v,x,y,a,L,m,glow,ow){
   if(v===2){c.fillStyle=INK;for(const xx of[25,29]){c.beginPath();c.arc(xx,0,1,0,TAU);c.fill()}}
   edge(()=>{c.moveTo(24,13.5);c.lineTo(v===2?39:41,13.5)});break;
  case 'greatsword':{
+  if(v===3){ // Hekate's moon holds a night blade with four runes
+   grip(11,3.4,0);circ(-8,0,3.2,'#c78bff');const M=['#f2c14a','#94600f'];
+   c.beginPath();c.moveTo(9,-4);c.lineTo(38,-5.4);c.lineTo(48,0);c.lineTo(38,5.4);c.lineTo(9,4);c.closePath();fs(g2(-5.4,5.4,['#6a4ab8','#2c1a5e']));
+   edge(()=>{c.moveTo(12,-3.2);c.lineTo(37.6,-4.4);c.lineTo(45.6,-.4)});c.beginPath();c.moveTo(12,3.4);c.lineTo(37.6,4.5);c.lineTo(45.4,.5);c.strokeStyle='#a98af0';c.lineWidth=lw*.45;c.stroke();
+   MOONEL.forEach((e,i)=>{const x=17.4+i*6.4;c.save();c.translate(x,0);c.rotate(.785);c.beginPath();c.rect(-1.75,-1.75,3.5,3.5);fs(ELEM[e].c,lw*.55);c.restore()});
+   c.beginPath();c.arc(2.4,0,11.4,-1.22,1.22);c.quadraticCurveTo(10.4,0,2.4+11.4*Math.cos(1.22),-11.4*Math.sin(1.22));c.closePath();c.save();c.translate(2,0);fs(g2(-11,11,M));c.restore();
+   circ(9.4,0,2.9,'#fbf6ff');c.beginPath();c.arc(8.6,-.9,.95,0,TAU);c.fillStyle='#c78bff';c.fill();break}
   grip(3.5,3.2,2.6);const gw=v===2?9:7;rect(3.5,-gw,3,gw*2,g2(-gw,gw));
   c.beginPath();c.moveTo(6.5,-3.4);
   if(v===1){for(let xx=6.5;xx<36;xx+=5)c.quadraticCurveTo(xx+2.5,-5.4,xx+5,-3.4)}else c.lineTo(38,-3.4);
@@ -2661,6 +2706,15 @@ function drawWpn(c,wt,v,x,y,a,L,m,glow,ow){
    rect(28,-9,11.5,18,g2(-9,9));rect(28,-9,11.5,3,m[1]);rect(28,6,11.5,3,m[1])}
   break;
  case 'sword':
+  if(v===3){ // the hound's jaws bite a blade of fire
+   grip(3,3,0);circ(-7,0,2.7,'#8a3a3a');
+   c.beginPath();c.moveTo(12,-3.4);c.quadraticCurveTo(17,-8,21,-6.6);c.quadraticCurveTo(24,-10,29,-7.4);c.quadraticCurveTo(33,-9,36,-5);c.quadraticCurveTo(41,-4,44,1);c.quadraticCurveTo(30,7.4,12,4);c.closePath();fs(g2(-8,6,['#ff8a1e','#c9341a']));
+   c.beginPath();c.moveTo(13,-1.2);c.quadraticCurveTo(26,-6,39,.4);c.quadraticCurveTo(26,3.4,13,2);c.closePath();c.fillStyle='#ffd95a';c.fill();
+   const H=['#6a5078','#33223f'];poly([5,-5,1,-11,10,-6.4]);fs(H[1]);
+   c.beginPath();c.moveTo(3,1);c.lineTo(13,2.2);c.lineTo(19,5);c.quadraticCurveTo(12,9.6,4,6.4);c.closePath();fs(H[1]);
+   c.beginPath();c.moveTo(3,2);c.quadraticCurveTo(1,-6,7,-7);c.quadraticCurveTo(14,-7,22,-3.6);c.quadraticCurveTo(22.6,-1.4,20,-1);c.lineTo(9,1.4);c.closePath();fs(g2(-7,2,H));
+   for(const x of[12.6,16.2,19.4]){poly([x-1.2,-.4,x+1.2,-.8,x+.2,2.6]);fs('#fff6e0',lw*.5)}poly([14,3.4,16.6,4.2,15.6,.8]);fs('#fff6e0',lw*.5);
+   poly([8.2,-4.8,13,-3.6,9.6,-2.2]);fs('#ff3a2a',lw*.5);break}
   grip(3,2.8,2.3);rect(3,-4.2,2.4,8.4,g2(-4.2,4.2));
   if(v===1)poly([5.4,-2.8,34,-2.8,40,0,34,2.8,5.4,2.8]);else{c.beginPath();c.moveTo(5.4,-2.4);c.quadraticCurveTo(28,-7,41,0);c.quadraticCurveTo(28,7,5.4,2.4);c.closePath()}
   fs(g2(-4,4));
@@ -2674,6 +2728,13 @@ function drawWpn(c,wt,v,x,y,a,L,m,glow,ow){
   c.quadraticCurveTo(12,6.5,5,2.4);c.closePath();fs(g2(-4,dp+1));
   edge(()=>{c.moveTo(37.5,4.5);c.quadraticCurveTo(33,dp,25,dp-1.2)});break}
  case 'axe':
+  if(v===3){ // the archer's helmet: crest behind, blade in front, eyes still glowing
+   boneHaft(28,2.6);const M=['#e0a74e','#87551c'];
+   for(let i=0;i<5;i++){const x=24+i*3;poly([x-1.8,-6.6,x-1.6+(i-2)*.9,-12.6+Math.abs(i-2)*.8,x+1.8,-6.6]);fs(i%2?'#a82c34':'#e04a4a',lw*.6)}
+   c.beginPath();c.moveTo(23,4);c.lineTo(39,4);c.quadraticCurveTo(43.4,10.6,38,16.4);c.quadraticCurveTo(31,12.6,22,15.6);c.quadraticCurveTo(25.4,9,23,4);c.closePath();fs(g2(3,16,['#eef0fa','#8d92b2']));edge(()=>{c.moveTo(39.6,6);c.quadraticCurveTo(41,10.6,37.4,14.6)});
+   c.beginPath();c.moveTo(21.6,4.6);c.lineTo(21.6,-3);c.quadraticCurveTo(23,-8,30,-8);c.quadraticCurveTo(39.4,-7.6,40.6,0);c.lineTo(39,5.4);c.closePath();fs(g2(-8,5.4,M));
+   poly([29,-3.4,38,-3,37.6,.6,34,.2,33.4,4,31.4,4,31,.2,28.6,.4]);fs('#120a16',lw*.6);c.fillStyle='#ffd23a';for(const x of[31.2,36]){c.beginPath();c.arc(x,-1.5,1.05,0,TAU);c.fill()}
+   c.strokeStyle='#ffe6a8';c.lineWidth=lw*.5;c.beginPath();c.moveTo(24,-3.6);c.quadraticCurveTo(26,-6.4,30,-6.6);c.stroke();break}
   haft(36,2.6);if(v===2){poly([30,-1.8,34,-1.8,32,-7.5]);fs(g2(-7.5,0))}
   rect(28,-2.2,6.5,4.4,m[1]);
   c.beginPath();if(v===1){c.moveTo(30,-1.8);c.lineTo(35,-1.8);c.quadraticCurveTo(42,8,35,14.5);c.quadraticCurveTo(28,13,23,14.5);c.quadraticCurveTo(28,7,30,-1.8)}else{c.moveTo(29,-1.8);c.lineTo(35,-1.8);c.quadraticCurveTo(41,6,37.5,13);c.quadraticCurveTo(32.5,10,28,12.5);c.quadraticCurveTo(30.5,6,29,-1.8)}c.closePath();fs(g2(-2,14));
@@ -2687,6 +2748,13 @@ function drawWpn(c,wt,v,x,y,a,L,m,glow,ow){
   if(v===0)hole(31.5,1,1.9);
   edge(()=>{c.moveTo(6,11.6);c.lineTo(33,11.6)});break;
  case 'mace':{
+  if(v===3){ // a bell with a wailing soul inside
+   boneHaft(20,3);const M=['#e0a74e','#7a4a16'];
+   for(const sg of[-1,1])for(const x of[27,33.5]){poly([x-2,sg*7,x+.6,sg*12.4,x+2.6,sg*7]);fs('#f6ecd4',lw*.7)}
+   c.beginPath();c.moveTo(17.6,-3);c.quadraticCurveTo(21,-7,27,-7.4);c.quadraticCurveTo(34,-8,39,-11.4);c.quadraticCurveTo(42.4,-10.6,42,-8);c.lineTo(42,8);c.quadraticCurveTo(42.4,10.6,39,11.4);c.quadraticCurveTo(34,8,27,7.4);c.quadraticCurveTo(21,7,17.6,3);c.closePath();fs(g2(-11,11,M));
+   c.beginPath();c.moveTo(38,-10.4);c.quadraticCurveTo(35.4,0,38,10.4);c.strokeStyle=INK;c.lineWidth=lw*.7;c.stroke();c.beginPath();c.moveTo(22,-5);c.quadraticCurveTo(28,-6.4,34,-7);c.strokeStyle='#ffe6a8';c.lineWidth=lw*.6;c.stroke();
+   for(const sg of[-1,1]){c.beginPath();c.ellipse(26.4,sg*2.9,2.5,1.8,0,0,TAU);fs('#2a0f3e',lw*.5);c.beginPath();c.arc(26.8,sg*2.9,1,0,TAU);c.fillStyle='#d79aff';c.fill()}c.beginPath();c.ellipse(32.4,0,2.6,3,0,0,TAU);fs('#2a0f3e',lw*.5);
+   circ(43,0,3,'#c78bff');break}
   rect(-6,-1.5,34,3,g2(-1.5,1.5,['#a3a8b4','#4a4f5c']));rect(-6,-1.9,9,3.8,LTH);
   if(v===1){poly([27,-5,29.5,-10,37,-10,39.5,-5,39.5,5,37,10,29.5,10,27,5]);fs(g2(-10,10));c.strokeStyle=INK;c.lineWidth=lw*.6;for(const yy of[-5,0,5]){c.beginPath();c.moveTo(28,yy);c.lineTo(39,yy);c.stroke()}poly([39.5,-2,43,0,39.5,2]);fs(m[0])}
   else{const n=v===2?8:6,R=v===2?11:9.5;for(let i=0;i<n;i++){const an=i*TAU/n+.3,ca=Math.cos(an),sa=Math.sin(an);poly([33+Math.cos(an-.35)*5.6,Math.sin(an-.35)*5.6,33+ca*R,sa*R,33+Math.cos(an+.35)*5.6,Math.sin(an+.35)*5.6]);fs(m[0],lw*.8)}circ(33,0,6.5,g2(-6.5,6.5))}
@@ -2719,7 +2787,7 @@ function icon(it){
  if(gl||RANK[it.rar]>=3){const g=c.createRadialGradient(S/2,S/2,4,S/2,S/2,S/2);g.addColorStop(0,RCOL[it.rar][0]+'70');g.addColorStop(1,RCOL[it.rar][0]+'00');c.fillStyle=g;c.fillRect(0,0,S,S)}
  if(sh){const sc=it.st==='tower'?S*.36:it.st==='kite'?S*.38:S*.4;drawShield(c,it.st,it.v||0,S/2,S/2+(it.st==='buckler'?0:-S*.03),0,sc,MCOL[it.rar],th,gl,3.4)}
  else if(hk)drawHookIcon(c,S,it);
- else{const b=it.v===3?(it.wt==='scythe'?[-9,46,-11,23]:[-9,54,-12,23]):WBB[it.wt]||[-7,45,-8,8],th=-Math.PI/4,co=Math.cos(th),si=Math.sin(th);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+ else{const b=it.v===3?({scythe:[-9,46,-11,23],greataxe:[-9,54,-12,23],sword:[-10,44,-11,9],axe:[-9,43,-14,17],mace:[-9,45,-13,13],greatsword:[-12,48,-14,14]}[it.wt]):WBB[it.wt]||[-7,45,-8,8],th=-Math.PI/4,co=Math.cos(th),si=Math.sin(th);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   for(const [px,py] of[[b[0],b[2]],[b[1],b[2]],[b[0],b[3]],[b[1],b[3]]]){const rx=px*co-py*si,ry=px*si+py*co;x0=Math.min(x0,rx);x1=Math.max(x1,rx);y0=Math.min(y0,ry);y1=Math.max(y1,ry)}
   let sc=Math.min((S-12)/(x1-x0),(S-12)/(y1-y0));const W=WEAP[it.wt];if(W&&W.h===1)sc*=.9;
   drawWpn(c,it.wt,it.v,S/2-sc*(x0+x1)/2,S/2-sc*(y0+y1)/2,th,40*sc,MCOL[it.rar],gl,3.6)}
@@ -2728,6 +2796,9 @@ function icon(it){
 const PICONS={};
 function partIcon(k){let o=PICONS[k];if(o)return o;const S=96,cv2=document.createElement('canvas');cv2.width=cv2.height=S;const c=cv2.getContext('2d');c.lineJoin=c.lineCap='round';
  const P2=(f,col,w)=>{c.beginPath();f();c.fillStyle=col;c.fill();if(w!==0){c.lineWidth=w||6;c.strokeStyle=INK;c.stroke()}};
+ if(k==='fang'){P2(()=>{c.moveTo(24,34);c.quadraticCurveTo(26,8,48,20);c.quadraticCurveTo(52,8,64,6);c.quadraticCurveTo(62,18,74,24);c.quadraticCurveTo(80,34,70,42);c.closePath()},'#ff7a1e');P2(()=>{c.moveTo(38,34);c.quadraticCurveTo(46,20,58,24);c.quadraticCurveTo(66,30,62,40);c.closePath()},'#ffd95a',0);P2(()=>{c.moveTo(24,34);c.quadraticCurveTo(48,46,74,36);c.quadraticCurveTo(72,68,40,90);c.quadraticCurveTo(44,66,24,34)},'#fff0d2');P2(()=>{c.moveTo(70,42);c.quadraticCurveTo(66,66,46,82);c.quadraticCurveTo(58,62,58,44);c.closePath()},'#cba877',0)}
+ if(k==='tip'){c.translate(48,48);c.rotate(.6);P2(()=>c.rect(-5,14,10,30),'#8a5a2e',5);P2(()=>{c.moveTo(0,-42);c.lineTo(24,14);c.lineTo(8,10);c.lineTo(0,20);c.lineTo(-8,10);c.lineTo(-24,14);c.closePath()},'#ffd84a');P2(()=>{c.moveTo(0,-32);c.lineTo(17,9);c.lineTo(7,6);c.lineTo(0,14);c.closePath()},'#b87a12',0);c.strokeStyle='#fff6c8';c.lineWidth=4;c.beginPath();c.moveTo(-3,-24);c.lineTo(-14,4);c.stroke()}
+ if(k==='rune'){P2(()=>{c.moveTo(50,6);c.lineTo(74,30);c.lineTo(66,76);c.lineTo(42,90);c.lineTo(22,62);c.lineTo(28,24);c.closePath()},'#8a5ae0');P2(()=>{c.moveTo(50,11);c.lineTo(70,32);c.lineTo(62,73);c.lineTo(46,82);c.closePath()},'#4a2a94',0);P2(()=>{c.moveTo(47,12);c.lineTo(32,27);c.lineTo(28,50);c.lineTo(40,36);c.closePath()},'#c9b0ff',0);c.beginPath();c.arc(47,50,13,.75,TAU-.75);c.arc(54.5,50,9,-1.7,1.7,true);c.closePath();c.fillStyle='#ffe9a0';c.fill();c.lineWidth=3;c.strokeStyle=INK;c.stroke()}
  if(k==='bone'){c.translate(48,48);c.rotate(-.78);const sh=()=>{c.moveTo(-22,-7);c.lineTo(22,-7);c.arc(27,-11,10,2.6,.9);c.arc(27,11,10,-.9,-2.6);c.lineTo(-22,7);c.arc(-27,11,10,-.5,-2.2+TAU);c.arc(-27,-11,10,2.2,.5+TAU);c.closePath()};P2(sh,'#f6ecd4');c.save();c.beginPath();sh();c.clip();c.fillStyle='#bda67e';c.fillRect(-48,3,96,30);c.restore();c.beginPath();sh();c.lineWidth=6;c.strokeStyle=INK;c.stroke()}
  if(k==='eye'){for(const [a,b,d,e] of[[30,66,20,84],[46,72,44,90],[64,68,74,84]]){c.beginPath();c.moveTo(a,b);c.quadraticCurveTo((a+d)/2+5,(b+e)/2,d,e);c.lineWidth=13;c.strokeStyle=INK;c.stroke();c.lineWidth=6;c.strokeStyle='#d8486a';c.stroke()}
   P2(()=>c.arc(48,42,31,0,TAU),'#fbf6ff');c.save();c.beginPath();c.arc(48,42,28,0,TAU);c.clip();c.fillStyle='rgba(150,110,200,.35)';c.beginPath();c.arc(58,56,30,0,TAU);c.arc(44,36,30,0,TAU,true);c.fill();c.restore();P2(()=>c.arc(46,41,16,0,TAU),'#a03aff',4);P2(()=>c.arc(46,41,7.5,0,TAU),INK,0);P2(()=>c.arc(38,33,5,0,TAU),'#fff',0)}
@@ -3098,6 +3169,7 @@ function render(){
  for(const t of tels){const k=t.t/t.max;if(t.own){FOEART.rune(ctx,t.x,t.y,t.r,k,t.el);continue}ctx.fillStyle='rgba(255,60,40,'+(.12+.2*k)+')';ctx.beginPath();ctx.arc(t.x,t.y,t.r,0,TAU);ctx.fill();ctx.strokeStyle='rgba(255,80,50,.9)';ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.beginPath();ctx.arc(t.x,t.y,t.r,0,TAU);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='rgba(255,60,40,.55)';ctx.beginPath();ctx.arc(t.x,t.y,t.r*k,0,TAU);ctx.fill()}
  for(const z of zones){const al=Math.min(1,(z.life-z.t)/.7);ctx.fillStyle='rgba(110,60,190,'+(.22*al)+')';ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,TAU);ctx.fill();ctx.strokeStyle='rgba(185,150,255,'+(.8*al)+')';ctx.lineWidth=3;ctx.setLineDash([6,6]);ctx.lineDashOffset=-T*20;ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0}
  if(run&&run.cracks)for(const c of run.cracks)drawCrack(c);
+ if(run&&run.sp)for(const q of run.sp)drawSp2G(q);
  // orbs
  for(const o of orbs){ctx.fillStyle='rgba(127,232,216,.28)';ctx.beginPath();ctx.arc(o.x,o.y,10,0,TAU);ctx.fill();ctx.fillStyle='#bff8ee';ctx.beginPath();ctx.arc(o.x,o.y,4.6,0,TAU);ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=INK;ctx.stroke()}
  // sortable entities
@@ -3111,6 +3183,7 @@ function render(){
  for(const [,k,o] of list){ if(k===0)drawDecor(o);else if(k===1)drawEnemy(o);else if(k===2)drawAlly(o);else if(k===3)drawDrop(o);else drawPlayer()}
  for(const s of slashes)drawSlash(s);
  if(run&&run.blades)for(const b of run.blades)drawBlade(b);
+ if(run&&run.sp)for(const q of run.sp)drawSp2(q);
  drawHook();
  for(const p of projs){if(p.arrow){drawArrow(p);continue}if(p.mage){drawMagic(p);continue}ctx.fillStyle='rgba(255,255,255,.25)';ctx.beginPath();ctx.arc(p.x,p.y,p.r+4,0,TAU);ctx.fill();ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,TAU);ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=INK;ctx.stroke()}
  for(const b of bolts){const al=1-b.t/b.life;ctx.globalAlpha=al;for(const[w,c]of[[7,INK],[3,b.col]]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(b.pts[0][0],b.pts[0][1]);for(let i=1;i<b.pts.length;i++)ctx.lineTo(b.pts[i][0],b.pts[i][1]);ctx.stroke()}ctx.globalAlpha=1}
@@ -3149,7 +3222,7 @@ function liveDps(){
  return Math.round(t/Math.min(5,Math.max(1,run.time)));
 }
 /* average share the special adds against one target (the ghost blade hits twice) */
-const recPct=w=>{const Q=w.rec&&RECIPES[w.rec];return Q?Q.k*(w.rec==='scythe'?2:1)/Q.every:0};
+const recPct=w=>{const Q=w.rec&&RECIPES[w.rec];return Q?Q.k*(Q.hits||1)/Q.every:0};
 function calcDps(){
  const ws=weaponsEq(),dual=ws.length===2;let melee=10;
  if(ws.length){let sd=0,sc=0;for(const w of ws){const W=WEAP[w.wt],cc=clamp(S.crit+(W.crit||0),0,100)/100;sd+=w.dmg*dmgMulMelee(w)*(1+cc*(.5+S.critDmg/100))*(1+wGemPct(w)+recPct(w));sc+=W.cd/(1+S.atkSpeed/100)*(dual?.62:1)}melee=(sd/ws.length)/(sc/ws.length)}
@@ -3328,11 +3401,13 @@ function nectarSection(){
  if(!nectOk())return'<div class="sec"><h3>NECTAR</h3><p style="color:#7a7298">Locked. Beat the boss once to get a flask.</p></div>';
  const lock=(P.depth||0)<NECTAR.from2,ok=P.souls>=NECTAR.s&&P.obols>=NECTAR.o;
  return'<div class="sec"><h3>NECTAR</h3><p>Your flask holds '+maxSips()+' sip'+(maxSips()>1?'s':'')+' per run. A sip heals '+Math.round(NECTAR.heal*100)+'% of your health over '+NECTAR.t+' seconds.</p>'+(P.flask2?'<p style="color:#8fe86a">The flask is fully upgraded.</p>':lock?'<p style="color:#7a7298">Second sip: beat the boss '+NECTAR.from2+' times to unlock.</p>':'<div class="rowb"><span>Second sip: '+NECTAR.s+'👻 + '+NECTAR.o+'🪙</span><button class="btn sm" data-a="flask" '+(ok?'':'disabled')+'>UPGRADE</button></div>')+'</div>'}
+let rcOpen={};
 function recipeSection(){
  let h='<div class="sec"><h3>RECIPES</h3>';if(!unl('recipe'))return h+lockTxt('recipe')+'</div>';
- h+='<p>Monster parts + a weapon you own = a special weapon, as strong as a legendary and with its own attack. It comes out at your highest item level, with upgrades '+RECUP+' steps below your best weapon. The stats and gems of the weapon you put in stay, every stat is raised to at least '+Math.round(RECQ*100)+'% quality, and empty places get damage stats.</p>';
- for(const r in RECIPES){const f=recInfo(r),Q=f.Q;
-  h+='<div class="recipe"><div class="rchd"><img alt="" src="'+icon({slot:'weapon',wt:Q.wt,v:3,rar:'myth'}).url+'"><div><b style="color:'+RAR.myth.c+'">'+Q.n+'</b><br><small>'+Q.p+'.</small></div></div><div class="rcp">'+
+ h+='<p>Monster parts + a weapon you own = a special weapon, as strong as a legendary and with its own attack. It comes out at your highest item level, with upgrades '+RECUP+' steps below your best weapon. The stats and gems of the weapon you put in stay, every stat is raised to at least '+Math.round(RECQ*100)+'% quality, and empty places get damage stats.<br>Tap a recipe to open it.</p>';
+ for(const r in RECIPES){const f=recInfo(r),Q=f.Q,op=rcOpen[r]==null?f.ok:rcOpen[r],own=[P.eq.weapon,P.eq.offhand,...storedGear(),...P.bag].some(i=>i&&i.rec===r);
+  if(!op){h+='<div class="recipe rcs" data-a="rcO" data-r="'+r+'"><img alt="" src="'+icon({slot:'weapon',wt:Q.wt,v:3,rar:'myth'}).url+'"><div><b style="color:'+RAR.myth.c+'">'+Q.n+'</b>'+(own?' <small style="color:#8fe86a">owned</small>':'')+'<br><small>'+Q.base+' - '+Object.entries(Q.need).map(([k,n])=>{const c=(P.parts||{})[k]||0;return'<img alt="'+PARTS[k].pl+'" src="'+partIcon(k).url+'"><span style="color:'+(c>=n?'#8fe86a':'#b9aedb')+'">'+c+'/'+n+'</span>'}).join(' ')+'</small></div><i>+</i></div>';continue}
+  h+='<div class="recipe"><div class="rchd" data-a="rcO" data-r="'+r+'"><img alt="" src="'+icon({slot:'weapon',wt:Q.wt,v:3,rar:'myth'}).url+'"><div><b style="color:'+RAR.myth.c+'">'+Q.n+'</b><br><small>'+Q.p+'.</small></div></div><div class="rcp">'+
    Object.entries(Q.need).map(([k,n])=>{const c=(P.parts||{})[k]||0;return'<div class="'+(c>=n?'ok':'')+'"><img alt="" src="'+partIcon(k).url+'"><span><b>'+c+'/'+n+'</b> '+PARTS[k].pl+'<br><small>from '+PARTS[k].from+'</small></span></div>'}).join('')+'</div>'+
    (f.bs.length?'<div class="ln dim" style="margin:6px 0 4px">'+(f.bs.length>1?'Choose the '+Q.base+' to use:':Q.base+' to use:')+'</div><div class="rcb">'+f.bs.slice(0,10).map(i=>'<div class="cell'+(i===f.b?' sel':'')+'" style="--c:'+itCol(i)+'" data-a="recB" data-r="'+r+'" data-k="'+i.id+'">'+iconOf(i)+(i.up?'<i>+'+i.up+'</i>':'')+'<span class="bdg eq">'+weaponSolo(i)+'</span></div>').join('')+'</div><div class="ln">'+tn(f.b)+', level '+f.b.ilvl+(n=>' → level '+n.ilvl+(n.up?' +'+n.up:'')+', DPS <b style="color:#7fe87f">about '+weaponSolo(n)+'</b>')(catchUp(recMake(r,f.b)))+(f.b.power?'. <span style="color:#ff8a8a">Its legendary power is replaced</span>':'')+'</div>':'<div class="ln" style="color:#ff8a8a;margin-top:6px">You need a '+Q.base+'. Any rarity works except set pieces.</div>')+
    '<div class="rowb"><span>Cost '+Q.s+'👻 + '+Q.o+'🪙</span><button class="btn sm" data-a="recF" data-r="'+r+'" '+(f.ok?'':'disabled')+'>'+(rcArm===r?'TAP AGAIN TO FORGE':'FORGE')+'</button></div></div>'}
@@ -3508,6 +3583,7 @@ $('#menu').addEventListener('click',e=>{
  else if(a==='reforge'){const it=getSel();if(it){const nl=bestIl(),c=rfCost(it,nl);if(nl>it.ilvl&&P.souls>=c.s&&P.obols>=c.o){P.souls-=c.s;P.obols-=c.o;reforge(it,nl);it.spent=(it.spent||0)+c.s;compile();toast(it.name+' reforged to item level '+nl,'#ffd84a')}}}
  else if(a==='fav'){const it=getSel();if(it){it.fav=!it.fav;delete it.junk;sel.conf=false}}
  else if(a==='fuseL'){const ty=t.dataset.ty,tr=+t.dataset.t,c=ty==='lith'?LFUSE(tr):SKFUSE(tr);if(P.souls>=c.s&&P.obols>=c.o){const nw=ty==='lith'?mkLith(tr+1):mkSkull(tr+1),w=stoneMerge(ty,null,tr,nw);if(w){P.souls-=c.s;P.obols-=c.o;sel=w==='Materials'?{src:'bag',k:nw.id}:null;toast(sockName(nw)+' is now in: '+w,sockCol(nw))}}}
+ else if(a==='rcO'){const r=t.dataset.r,f=recInfo(r);rcOpen[r]=!(rcOpen[r]==null?f.ok:rcOpen[r]);renderMenu()}
  else if(a==='part'){const q=PARTS[t.dataset.k];toast(q.n+': dropped by '+q.from+', used for recipes in the Forge',q.c)}
  else if(a==='flask'){if(!P.flask2&&(P.depth||0)>=NECTAR.from2&&P.souls>=NECTAR.s&&P.obols>=NECTAR.o){P.souls-=NECTAR.s;P.obols-=NECTAR.o;P.flask2=1;if(run)run.sips++;sfx('nectar');toast('Your flask now holds 2 sips','#ffc85a')}}
  else if(a==='recB')recPick[t.dataset.r]=t.dataset.k;
