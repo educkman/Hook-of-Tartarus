@@ -13,7 +13,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="claude:search" content="Hook of Tartarus, a browser action RPG (hack and slash, Diablo-like ARPG) set in the Greek underworld with a cel-shaded comic look. The player drags to move, throws a chained hook to pull enemies in, survives waves, fights bosses such as the Minotaur, Medusa and Cerberus, collects loot, gems and relics, and upgrades gear in a forge. Has music, sound, gamepad and gyro aim.">
-<link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">
+<style>@font-face{font-family:Bangers;font-weight:400;font-display:swap;src:url(fonts/bangers.woff2) format('woff2')}</style>
 <style>
 :root{--y:#ffd84a;--ink:#07060c;--pn:#231c38;--t:#f4efe4}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -3141,6 +3141,13 @@ window.__dbg={MEDU,CERB,cerbMuzzle,get decor(){return decor},drawHero,MINO,BOSSE
  genItem,genGem,mkGem,compile,spawnEnemy,startRun,throwHook,update,render,equipItem,hurt,drops:()=>drops,orbs:()=>orbs,aimHook,startWave,parts:()=>parts,icon,drawWpn,armoryHtml,pad,padPoll,upgrade,upCost,upgradeSection,snapGear,weaponSolo,gemBreak,eqWith,cmpHtml,gemPanel,renderMenu,zones:()=>zones,applySlow,texts:()=>texts,save,switchProf,addProf,curProf,get PROF(){return PROF},get SAVEKEY(){return SAVEKEY},OPT,gy,gyroEv,gyroTick,gyroCenter,aimHit,sfx,sCount,SFX,get AC(){return AC},RELICS,RELIC,mkRelic,relQ,affQ,relicForge,forgeRelic,relicIcon,relicSection,dropRelic,curBi,TRK,mWant,get mCur(){return mCur},get mBuf(){return mBuf},get mFail(){return mFail},get gTrk(){return gTrk},music,openMenu,setTab(t){tab=t;renderMenu()},setSel(s){sel=s;renderMenu()},RECIPES,PARTS,recInfo,recMake,forgeRecipe,recipeSection,stacks,bagN,partIcon,calcDps,set eyeA(v){weyeA=v},NECTAR,drinkNectar,nectarSection,maxSips,pad,setPrompts,projs:()=>projs,joy,colList,hitCol,colSpr,catchAim,losBlocked,carryGems,COLS_,CATCH,coverR,get hook(){return hook}};
 requestAnimationFrame(frame);
 })();
+</script>
+<script>
+/* offline: save the game on the phone. The build line on the first screen shows when it is ready */
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+  navigator.serviceWorker.ready.then(() => { const b = document.getElementById('buildTxt'); if (b) b.textContent += ' - works offline'; });
+}
 </script>
 </body>
 </html>
