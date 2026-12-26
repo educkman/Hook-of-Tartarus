@@ -626,7 +626,7 @@ function loadProfile(){
  return defaultProfile();
 }
 function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(P))}catch(e){}}
-const BUILD='v18.4 alpha - 26 Dec 2026';
+const BUILD='v18.5 alpha - 26 Dec 2026';
 function logRun(win){const l=P.log||(P.log=[]);l.push({dp:(P.depth||0)-(win?1:0),w:run.wave,win:win?1:0,lv:P.lvl,k:run.kills,t:Math.round(run.time||0)});while(l.length>15)l.shift()}
 const ERRS=[];addEventListener('error',e=>{ERRS.push(String(e.message||'').slice(0,80)+' @'+(e.lineno||''));if(ERRS.length>3)ERRS.shift()});
 function xpNeed(l){return Math.round(36*Math.pow(l,1.45))}
@@ -2821,10 +2821,16 @@ function recBases(r){const Q=RECIPES[r];return[P.eq.weapon,P.alt&&P.alt.weapon,.
 function recMake(r,b){ /* legendary strength at the base's own level; keeps its affixes, upgrades, sockets and gems */
  const Q=RECIPES[r],it=JSON.parse(JSON.stringify(b));it.rec=r;it.rar='myth';it.v=3;it.name=Q.n;it.fav=true;delete it.power;delete it.junk;
  const d=Math.round(WEAP[Q.wt].dmg*(1+.14*(it.ilvl-1))*RAR.myth.m);it.d0=d;it.dmg=Math.round(d*(1+.1*(it.up||0)));
- const miss=RAR.myth.aff[0]-it.aff.length;if(miss>0)it.aff.push(...rollAff(poolFor('weapon').filter(k=>!it.aff.some(a=>a.k===k)),miss,it.ilvl,'weapon'));
+ const miss=RAR.myth.aff[0]-it.aff.length;if(miss>0)it.aff.push(...rollAff(['critDmg','atkSpeed','dmg','crit'].filter(k=>!it.aff.some(a=>a.k===k)).slice(0,miss),miss,it.ilvl,'weapon')); /* empty places are filled with damage stats */
  it.sockets=Math.max(it.sockets||0,1);it.gems=it.gems||[];return it}
+/* a forged weapon starts where the player is: highest item level found, upgrades 2 steps below the best weapon owned, at least 2 sockets */
+const RECUP=2,RECQ=.85; /* RECQ = every stat is at least this good */
+function bestUp(){let m=0;for(const i of[...P.bag,...Object.values(P.eq),...Object.values(P.alt||{})])if(i&&i.slot==='weapon'&&!i.rec&&(i.up||0)>m)m=i.up;return m}
+function catchUp(it){const nl=bestIl();if(nl>it.ilvl)reforge(it,nl);if(!it.d0)it.d0=it.dmg;it.up=Math.max(it.up||0,Math.min(MAXUP,bestUp()-RECUP));it.dmg=Math.round(it.d0*(1+.1*it.up));it.sockets=Math.max(it.sockets||0,2);
+ for(const a of it.aff){const d=AFFD[a.k];if(!d)continue;const m=(d.min+(d.max-d.min)*RECQ)*affSc(d,it.ilvl);if(a.v<m)a.v=d.dec?Math.round(m*10)/10:Math.round(m)}
+ it.cu=1;return it}
 function recInfo(r){const Q=RECIPES[r],bs=recBases(r),b=bs.find(i=>i.id===recPick[r])||bs[0]||null,parts=Object.entries(Q.need).every(([k,n])=>((P.parts||{})[k]||0)>=n);return{Q,bs,b,parts,pay:P.souls>=Q.s&&P.obols>=Q.o,ok:!!b&&parts&&P.souls>=Q.s&&P.obols>=Q.o}}
-function forgeRecipe(r){const f=recInfo(r);if(!f.ok)return null;const n=recMake(r,f.b);
+function forgeRecipe(r){const f=recInfo(r);if(!f.ok)return null;const n=catchUp(recMake(r,f.b));
  for(const k in f.Q.need)P.parts[k]-=f.Q.need[k];P.souls-=f.Q.s;P.obols-=f.Q.o;
  for(const k in f.b)delete f.b[k];Object.assign(f.b,n);compile();return f.b}
 function nectarSection(){
@@ -2833,11 +2839,11 @@ function nectarSection(){
  return'<div class="sec"><h3>NECTAR</h3><p>Your flask holds '+maxSips()+' sip'+(maxSips()>1?'s':'')+' per run. A sip heals '+Math.round(NECTAR.heal*100)+'% of your health over '+NECTAR.t+' seconds.</p>'+(P.flask2?'<p style="color:#8fe86a">The flask is fully upgraded.</p>':lock?'<p style="color:#7a7298">Second sip: beat the boss '+NECTAR.from2+' times to unlock.</p>':'<div class="rowb"><span>Second sip: '+NECTAR.s+'👻 + '+NECTAR.o+'🪙</span><button class="btn sm" data-a="flask" '+(ok?'':'disabled')+'>UPGRADE</button></div>')+'</div>'}
 function recipeSection(){
  let h='<div class="sec"><h3>RECIPES</h3>';if(!unl('recipe'))return h+lockTxt('recipe')+'</div>';
- h+='<p>Monster parts + a weapon you own = a special weapon, as strong as a legendary and with its own attack. It keeps the level, stats, upgrades and gems of the weapon you put in, so a better one gives a better result.</p>';
+ h+='<p>Monster parts + a weapon you own = a special weapon, as strong as a legendary and with its own attack. It comes out at your highest item level, with upgrades '+RECUP+' steps below your best weapon. The stats and gems of the weapon you put in stay, every stat is raised to at least '+Math.round(RECQ*100)+'% quality, and empty places get damage stats.</p>';
  for(const r in RECIPES){const f=recInfo(r),Q=f.Q;
   h+='<div class="recipe"><div class="rchd"><img alt="" src="'+icon({slot:'weapon',wt:Q.wt,v:3,rar:'myth'}).url+'"><div><b style="color:'+RAR.myth.c+'">'+Q.n+'</b><br><small>'+Q.p+'.</small></div></div><div class="rcp">'+
    Object.entries(Q.need).map(([k,n])=>{const c=(P.parts||{})[k]||0;return'<div class="'+(c>=n?'ok':'')+'"><img alt="" src="'+partIcon(k).url+'"><span><b>'+c+'/'+n+'</b> '+PARTS[k].pl+'<br><small>from '+PARTS[k].from+'</small></span></div>'}).join('')+'</div>'+
-   (f.bs.length?'<div class="ln dim" style="margin:6px 0 4px">'+(f.bs.length>1?'Choose the '+Q.base+' to use:':Q.base+' to use:')+'</div><div class="rcb">'+f.bs.slice(0,10).map(i=>'<div class="cell'+(i===f.b?' sel':'')+'" style="--c:'+itCol(i)+'" data-a="recB" data-r="'+r+'" data-k="'+i.id+'">'+iconOf(i)+(i.up?'<i>+'+i.up+'</i>':'')+'<span class="bdg eq">'+weaponSolo(i)+'</span></div>').join('')+'</div><div class="ln">'+tn(f.b)+', level '+f.b.ilvl+(f.b.power?'. <span style="color:#ff8a8a">Its legendary power is replaced</span>':'')+'</div>':'<div class="ln" style="color:#ff8a8a;margin-top:6px">You need a '+Q.base+'. Any rarity works except set pieces.</div>')+
+   (f.bs.length?'<div class="ln dim" style="margin:6px 0 4px">'+(f.bs.length>1?'Choose the '+Q.base+' to use:':Q.base+' to use:')+'</div><div class="rcb">'+f.bs.slice(0,10).map(i=>'<div class="cell'+(i===f.b?' sel':'')+'" style="--c:'+itCol(i)+'" data-a="recB" data-r="'+r+'" data-k="'+i.id+'">'+iconOf(i)+(i.up?'<i>+'+i.up+'</i>':'')+'<span class="bdg eq">'+weaponSolo(i)+'</span></div>').join('')+'</div><div class="ln">'+tn(f.b)+', level '+f.b.ilvl+(n=>' → level '+n.ilvl+(n.up?' +'+n.up:'')+', DPS <b style="color:#7fe87f">about '+weaponSolo(n)+'</b>')(catchUp(recMake(r,f.b)))+(f.b.power?'. <span style="color:#ff8a8a">Its legendary power is replaced</span>':'')+'</div>':'<div class="ln" style="color:#ff8a8a;margin-top:6px">You need a '+Q.base+'. Any rarity works except set pieces.</div>')+
    '<div class="rowb"><span>Cost '+Q.s+'👻 + '+Q.o+'🪙</span><button class="btn sm" data-a="recF" data-r="'+r+'" '+(f.ok?'':'disabled')+'>'+(rcArm===r?'TAP AGAIN TO FORGE':'FORGE')+'</button></div></div>'}
  return h+'</div>'}
 function getSel(){if(!sel)return null;if(sel.src==='eq')return P.eq[sel.k]||null;return P.bag.find(i=>i.id===sel.k)||null}
@@ -2849,7 +2855,7 @@ function reforge(it,nl){const ol=it.ilvl,f=a=>(1+a*(nl-1))/(1+a*(ol-1));
  for(const a of it.aff){const d=AFFD[a.k];const v=a.v*(d.soft?f(.03):f(.1));a.v=d.dec?Math.round(v*10)/10:Math.round(v)}
  it.ilvl=nl;if(isRelic(it))relSet(it)}
 const rrCost=it=>({s:Math.round(80*UPMUL[it.rar]*(1+.05*it.ilvl)*(1+.5*(it.rr||0))),o:(it.rr||0)>=3?1:0});
-function reforgeHtml(it){const nl=bestIl();if(it.ilvl>=nl)return'';const c=rfCost(it,nl),ok=P.souls>=c.s&&P.obols>=c.o;
+function reforgeHtml(it){const nl=bestIl();if(it.ilvl>=nl)return'<div class="ln dim">Item level '+it.ilvl+' is the highest you have found, so there is nothing to reforge yet.'+(canUp(it)&&(it.up||0)<MAXUP?' Upgrades still make it stronger.':'')+'</div>';const c=rfCost(it,nl),ok=P.souls>=c.s&&P.obols>=c.o;
  let pv='';if(it.slot==='weapon'){const cl=JSON.parse(JSON.stringify(it));reforge(cl,nl);pv=' - DPS '+weaponSolo(it)+' → <b style="color:#7fe87f">'+weaponSolo(cl)+'</b>'}
  return'<div class="rowb"><span>Reforge to item level <b>'+nl+'</b>'+pv+'<br><small>'+c.s+'👻'+(c.o?' + '+c.o+'🪙':'')+' - raises base stats and affixes, keeps upgrades and sockets</small></span><button class="btn sm" data-a="reforge" '+(ok?'':'disabled')+'>REFORGE</button></div>'}
 function gearSockHtml(it){
@@ -3146,6 +3152,7 @@ P.ulSeen=P.ulSeen||{};for(const k in UNL)if((P.depth||0)>UNL[k])P.ulSeen[k]=1;
 if(!P.gift1){P.gift1=1;for(const wt of[pick(['labrys','cleaver2','broadsword','maul']),pick(['kopis','cleaver','dagger'])])if(bagN()<BAG)P.bag.push(genItem(Math.max(2,P.best||1),{rar:'magic',slot:'weapon',wt}));save()}
 if(!P.gift2){P.gift2=1;if(bagN()<BAG){const sh=genItem(Math.max(2,P.best||1),{rar:'magic',slot:'shield',st:'kite'});if(!sh.aff.some(a=>a.k==='thorns'))sh.aff[0]={k:'thorns',v:Math.round(rand(3,10)*SHIELD_BIG)};P.bag.push(sh)}if(bagN()<BAG)P.bag.push(genItem(Math.max(2,P.best||1),{rar:'magic',slot:'shield',st:'buckler'}));save()}
 if(!P.gift3){P.gift3=1;if(unl('lith')||P.best>0||P.lvl>1)P.bag.push(mkLith(1),mkLith(1),mkLith(1),mkLith(2),mkSkull(1));save()}
+{let n=0;for(const i of[...P.bag,...Object.values(P.eq),...Object.values(P.alt||{})])if(i&&i.rec&&!i.cu){catchUp(i);n++}if(n)P.welcome=(P.welcome?P.welcome+'. ':'')+'Your forged weapon has been raised to your level'} /* forged before v18.5 */
 for(const i of P.bag.slice())if(!isSock(i))retSock(i); /* gems left inside gear in the bag go to Materials */
 P.have=P.have||{};for(const i of P.bag)if(i&&UNL[i.type]&&!i.gift)P.have[i.type]=1;
 if(!P.gift4&&(P.best>0||P.lvl>1)){P.gift4=1;const g=mkGem(pick(Object.keys(ELEM)),1);g.gift=1;let msg=ELEM[g.el].i+' Welcome back! A free '+ELEM[g.el].n+' gem is in your bag';if(bagN()<BAG){P.bag.push(g);const h=P.eq.hook;if(h&&(h.gems||[]).length>=h.sockets&&h.sockets<MAXSOCK){h.sockets++;msg+=' + a free hook socket'}}else msg='Welcome back!';P.welcome=msg;save()}
@@ -3157,7 +3164,7 @@ if(P.welcome){const w=$('#welcomeTxt');w.textContent=P.welcome;w.classList.remov
 enemies=[];texts=[];parts=[];slashes=[];bolts=[];drops=[];orbs=[];projs=[];allies=[];tels=[];zones=[];
 pl={x:0,y:0,face:0,r:15,hp:1,inv:0,flash:0,swing:0,hand:0,swingSide:1,roll:null,rc:ROLL.CH,blk:0,trail:[]};hook={st:'idle',pulled:[],cd:0,cdMax:3};
 run={wave:0,kills:0,souls:0,queue:[],active:false,boss:null,time:0,rest:1,dmg:mkDmg()};
-window.__dbg={stoneFind,MEDU,CERB,cerbMuzzle,get decor(){return decor},drawHero,MINO,BOSSES,get enemies(){return enemies},spawnEnemy,get run(){return run},get pl(){return pl},dropLoot,showVictory,unl,UNL,packSave,unpackSave,fbText,logRun,get dprCap(){return dprCap},get DPR(){return DPR},set adaptOn(v){adaptOn=v},ENDLESS,mult,curM,setTint,setBadge,eliteMods,mkLith,mkSkull,lithIcon,reforge,bestIl,sockFx,hurtPlayer,shieldEq,doRoll,get P(){return P},get S(){return S},get F(){return F},get run(){return run},get pl(){return pl},get hook(){return hook},get enemies(){return enemies},get state(){return state},set state(v){state=v},
+window.__dbg={stoneFind,catchUp,bestIl,MEDU,CERB,cerbMuzzle,get decor(){return decor},drawHero,MINO,BOSSES,get enemies(){return enemies},spawnEnemy,get run(){return run},get pl(){return pl},dropLoot,showVictory,unl,UNL,packSave,unpackSave,fbText,logRun,get dprCap(){return dprCap},get DPR(){return DPR},set adaptOn(v){adaptOn=v},ENDLESS,mult,curM,setTint,setBadge,eliteMods,mkLith,mkSkull,lithIcon,reforge,bestIl,sockFx,hurtPlayer,shieldEq,doRoll,get P(){return P},get S(){return S},get F(){return F},get run(){return run},get pl(){return pl},get hook(){return hook},get enemies(){return enemies},get state(){return state},set state(v){state=v},
  genItem,genGem,mkGem,compile,spawnEnemy,startRun,throwHook,update,render,equipItem,hurt,drops:()=>drops,orbs:()=>orbs,aimHook,startWave,parts:()=>parts,icon,drawWpn,armoryHtml,pad,padPoll,upgrade,upCost,upgradeSection,snapGear,weaponSolo,gemBreak,eqWith,cmpHtml,gemPanel,renderMenu,zones:()=>zones,applySlow,texts:()=>texts,save,switchProf,addProf,curProf,get PROF(){return PROF},get SAVEKEY(){return SAVEKEY},OPT,gy,gyroEv,gyroTick,gyroCenter,aimHit,sfx,sCount,SFX,get AC(){return AC},RELICS,RELIC,mkRelic,relQ,affQ,relicForge,forgeRelic,relicIcon,relicSection,dropRelic,curBi,TRK,mWant,get mCur(){return mCur},get mBuf(){return mBuf},get mFail(){return mFail},get gTrk(){return gTrk},music,openMenu,setTab(t){tab=t;renderMenu()},setSel(s){sel=s;renderMenu()},RECIPES,PARTS,recInfo,recMake,forgeRecipe,recipeSection,stacks,bagN,partIcon,calcDps,set eyeA(v){weyeA=v},NECTAR,drinkNectar,nectarSection,maxSips,pad,setPrompts,projs:()=>projs,joy,colList,hitCol,colSpr,catchAim,losBlocked,carryGems,COLS_,CATCH,coverR,get hook(){return hook}};
 requestAnimationFrame(frame);
 })();
