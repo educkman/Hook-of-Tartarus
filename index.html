@@ -62,6 +62,10 @@ input,textarea{user-select:text;-webkit-user-select:text;touch-action:auto}
 #swapBtn svg{position:absolute;left:10px;top:4px;width:34px;height:34px}
 #swapKey{position:absolute;bottom:3px;left:0;right:0;font-size:10px;color:#000;z-index:2;text-align:center}
 body.pad #swapBtn{opacity:.28}
+#nectBtn{position:absolute;right:calc(max(16px,env(safe-area-inset-right)) + 118px);bottom:calc(max(22px,env(safe-area-inset-bottom)) + 103px);width:56px;height:56px;border-radius:50%;pointer-events:auto;border:4px solid var(--ink);background:#ff9db0;box-shadow:4px 4px 0 #000;padding:0;--p:0}
+#nectBtn svg{position:absolute;left:9px;top:1px;width:30px;height:30px}#nectBtn::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(255,240,150,.75) calc(var(--p)*1%),transparent 0);pointer-events:none}
+#nectKey{position:absolute;bottom:2px;left:0;right:0;font-size:10px;color:#000;z-index:2;text-align:center}#nectN{position:absolute;right:-7px;top:-8px;font-size:19px;line-height:1;color:#fff;z-index:3}
+#nectBtn.off{filter:grayscale(1) brightness(.6)}#nectBtn.low{animation:nect .7s infinite}@keyframes nect{50%{box-shadow:4px 4px 0 #000,0 0 20px 8px rgba(255,120,150,.85);transform:scale(1.12)}}body.pad #nectBtn{opacity:.55}
 .lo{display:flex;gap:8px;align-items:center;margin:2px 0 8px}
 .lo .slot{width:64px;flex:none}
 #rollBtn.off{filter:grayscale(.8) brightness(.7)}
@@ -189,6 +193,8 @@ body.pad #hookBtn{opacity:.28}
  #rollBtn svg{left:9px;top:4px;width:36px;height:36px}
  #swapBtn{width:54px;height:54px;right:calc(max(16px,env(safe-area-inset-right)) + 168px);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 4px)}
  #swapBtn svg{left:8px;top:2px;width:32px;height:32px}
+ #nectBtn{width:52px;height:52px;right:calc(max(16px,env(safe-area-inset-right)) + 104px);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 90px)}
+ #nectBtn svg{left:7px;top:0}
  #rollPips{right:calc(max(16px,env(safe-area-inset-right)) + 100px);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 68px);width:60px}
  #banner{top:24%}
  #endBadge{top:calc(max(10px,env(safe-area-inset-top)) + 80px);font-size:17px}
@@ -237,6 +243,10 @@ body.pad #hookBtn{opacity:.28}
     <span id="swapKey" class="bang">SWAP</span>
   </button>
   <div id="rollPips"></div>
+  <button id="nectBtn" class="hidden" aria-label="Drink Nectar">
+    <svg viewBox="0 0 64 64" stroke="#07060c" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"><path d="M25 14h14v10c10 5 14 12 14 20 0 10-9 15-21 15S11 54 11 44c0-8 4-15 14-20z" fill="#fff3d0"/><path d="M14 42c6-5 12 4 18 0s12-4 18 0c1 9-7 14-18 14S13 51 14 42z" fill="#ffb02e" stroke="none"/><path d="M23 7h18v7H23z" fill="#a8744a"/></svg>
+    <span id="nectN" class="bang otl"></span><span id="nectKey" class="bang">SIP</span>
+  </button>
   <button id="rollBtn" aria-label="Roll">
     <svg viewBox="0 0 64 64" fill="none" stroke="#07060c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M50 22A20 20 0 1 0 52 38"/><path d="M52 8v16H36"/></svg>
     <span id="rollKey" class="bang">ROLL</span>
@@ -598,7 +608,7 @@ function loadProfile(){
  return defaultProfile();
 }
 function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(P))}catch(e){}}
-const BUILD='v16 alpha - 26 Dec 2026';
+const BUILD='v17 alpha - 26 Dec 2026';
 function logRun(win){const l=P.log||(P.log=[]);l.push({dp:(P.depth||0)-(win?1:0),w:run.wave,win:win?1:0,lv:P.lvl,k:run.kills,t:Math.round(run.time||0)});while(l.length>15)l.shift()}
 const ERRS=[];addEventListener('error',e=>{ERRS.push(String(e.message||'').slice(0,80)+' @'+(e.lineno||''));if(ERRS.length>3)ERRS.shift()});
 function xpNeed(l){return Math.round(36*Math.pow(l,1.45))}
@@ -632,9 +642,27 @@ const mkDmg=()=>({phys:0,fire:0,cold:0,light:0,poison:0,bleed:0});
 const dpsBuf=[];let T=0,shakeT=0,shakeA=0,camX=0,camY=0;
 const keys={};
 const joy={on:false,id:-1,bx:0,by:0,x:0,y:0,dx:0,dy:0,used:false};
+/* ---- Nectar flask: sips per run, not a drop. heal = share of max health over t seconds; from/from2 = boss wins needed for the 1st and 2nd sip; hint = health share where the button starts to pulse in a boss fight. Tune here ---- */
+const NECTAR={heal:.3,t:3,from:1,from2:3,s:8000,o:8,hint:.35};
+const nectOk=()=>(P.depth||0)>=NECTAR.from,maxSips=()=>nectOk()?1+(P.flask2?1:0):0;
+function drinkNectar(){
+ if(state!=='play'||!run||!nectOk()||pl.hp<=0||pl.stone>0||run.nect>0)return;
+ if(run.sips<1){sfx('ui');ftext(pl.x,pl.y-pl.r-16,'EMPTY','#b9b0d0',16);return}
+ if(pl.hp>=S.maxHp*.98){ftext(pl.x,pl.y-pl.r-16,'FULL HEALTH','#8fe86a',16);return} /* never waste a sip */
+ run.sips--;run.nect=NECTAR.t;sfx('nectar');vib(30);ftext(pl.x,pl.y-pl.r-18,'NECTAR','#ffc85a',22);
+ slashes.push({x:pl.x,y:pl.y,ring:true,r:46,t:0,life:.45,col:'#ffc85a'});
+}
+function nectarTick(dt){
+ if(run.nect>0){const d=Math.min(dt,run.nect);run.nect-=dt;pl.hp=Math.min(S.maxHp,pl.hp+S.maxHp*NECTAR.heal*d/NECTAR.t);
+  if(Math.random()<dt*16)parts.push({x:pl.x+rand(-14,14),y:pl.y+rand(-4,12),vx:rand(-10,10),vy:-rand(40,80),life:.6,max:.6,col:Math.random()<.5?'#ffc85a':'#fff0b0',size:rand(2.5,4),g:0})}
+ const b=$('#nectBtn'),low=run.boss&&!run.boss.dead&&run.sips>0&&run.nect<=0&&pl.hp>0&&pl.hp<S.maxHp*NECTAR.hint;
+ if(low&&!P.nectHint){P.nectHint=1;toast('Drink your Nectar! '+(pad.active?(pad.ps?GLP:GLX)[2][0]:'The flask button')+' heals '+Math.round(NECTAR.heal*100)+'%','#ffc85a')}
+ const sig=nectOk()+'|'+run.sips+'|'+!!low+'|'+Math.ceil(Math.max(0,run.nect)*20);
+ if(b.dataset.s!==sig){b.dataset.s=sig;b.classList.toggle('hidden',!nectOk());b.classList.toggle('off',run.sips<1&&run.nect<=0);b.classList.toggle('low',!!low);b.style.setProperty('--p',run.nect>0?((1-run.nect/NECTAR.t)*100).toFixed(1):0);$('#nectN').textContent=run.sips}
+}
 function newRun(){
  dpsBuf.length=0;
- run={wave:0,kills:0,souls:0,queue:[],spawnT:0,rest:1.2,active:false,time:0,boss:null,victoryT:0,dmg:mkDmg(),M:mult(),blades:[],cracks:[],spc:0,hunt:P.hunt!=null&&huntOk(P.hunt)?P.hunt:null,coin:0,gazeT:3,slowT:0,slowCd:0,bite:0};
+ run={wave:0,kills:0,souls:0,queue:[],spawnT:0,rest:1.2,active:false,time:0,boss:null,victoryT:0,dmg:mkDmg(),M:mult(),blades:[],cracks:[],spc:0,hunt:P.hunt!=null&&huntOk(P.hunt)?P.hunt:null,coin:0,gazeT:3,slowT:0,slowCd:0,bite:0,sips:maxSips(),nect:0};
  enemies=[];projs=[];drops=[];orbs=[];parts=[];texts=[];slashes=[];bolts=[];allies=[];tels=[];zones=[];
  compile();
  swapT=0;pl={x:0,y:0,r:15,hp:S.maxHp,face:0,inv:0,atkT:0,hand:0,flash:0,swing:0,swingSide:1,yank:null,regenAcc:0,slow:0,slowF:1,roll:null,rc:ROLL.CH,blk:0,trail:[]};
@@ -978,6 +1006,7 @@ function noi(ty,f0,f1,d,v,dl,q,out){const t=AC.currentTime+(dl||0),s=AC.createBu
 /* name: [shortest gap in seconds between two of the same, play] */
 const SFX={
  hook:[.05,()=>{noi('bandpass',700,3200,.2,1.8,0,1.4);for(let i=0;i<4;i++)osc('square',1500+i*140,900,.03,.06,i*.035)}],
+ nectar:[.2,()=>{for(let i=0;i<3;i++)osc('sine',260+i*60,520+i*90,.09,.3,i*.12);osc('triangle',784,1175,.5,.16,.34)}],
  clank:[.05,()=>{osc('square',620,240,.1,.22);osc('triangle',1900,1200,.18,.25);noi('highpass',3000,5000,.06,.3)}],
  hit:[.06,()=>{const k=rand(.85,1.15);noi('lowpass',1900*k,300,.09,.45);osc('triangle',190*k,70,.09,.35)}],
  crit:[.09,()=>{noi('lowpass',3800,300,.16,.6);osc('sawtooth',320,60,.17,.3);osc('triangle',1500,900,.1,.16)}],
@@ -1188,6 +1217,7 @@ function setPrompts(){
  $('#hookKey').innerHTML=pad.active?gl(0)+' HOOK':'HOOK';
  $('#rollKey').innerHTML=pad.active?gl(1)+' ROLL':'ROLL';
  $('#swapKey').innerHTML=pad.active?gl(3)+' SWAP':'SWAP';
+ $('#nectKey').innerHTML=pad.active?gl(2)+' SIP':'SIP';
  $('#mClose').innerHTML=pad.active?gl(1)+' CLOSE':'CLOSE';
  const st=pad.ps?'OPTIONS':'START',rb=pad.ps?'R1':'RB',lb=pad.ps?'L1':'LB';
  $('#padHint').innerHTML=gl(0)+' hook &nbsp; '+gl(1)+' roll &nbsp; '+gl(3)+' swap &nbsp; '+glw('R-STICK')+' aim &nbsp; '+glw(st)+' bag';
@@ -1217,6 +1247,7 @@ function padPoll(){
  }else if(state==='play'){
   if(pr(0)||pr(5)||pr(7))throwHook();
   if(pr(1)||pr(11))doRoll(pad.ax,pad.ay);
+  if(pr(2))drinkNectar();
   if(pr(3)||pr(4))doSwap();
   if(pr(9)||pr(8))openMenu('play');
  }else if((state==='title'||state==='dead')&&performance.now()-pad.stT>900){
@@ -1247,12 +1278,14 @@ addEventListener('keydown',e=>{
  if(k===' '||k==='enter'&&state==='play'){e.preventDefault();throwHook()}
  if((k==='i'||k==='b'||k==='tab')&&(state==='play'||state==='menu')){e.preventDefault();state==='menu'?closeMenu():openMenu('play')}
  if(k==='escape'&&state==='menu')closeMenu();
+ if(k==='f'&&state==='play'){e.preventDefault();drinkNectar()}
  if(k==='q'&&state==='play'){e.preventDefault();doSwap()}
  if((k==='shift'||k==='x')&&state==='play'){e.preventDefault();doRoll(inpX(),inpY())}
 });
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;joy.on=false;joy.dx=joy.dy=0});
 $('#hookBtn').addEventListener('pointerdown',e=>{e.preventDefault();throwHook()});
+$('#nectBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();drinkNectar()});
 $('#swapBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();doSwap()});
 $('#rollBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const l=Math.hypot(joy.dx,joy.dy);doRoll(l>.2?joy.dx:inpX(),l>.2?joy.dy:inpY())});
 $('#bagBtn').addEventListener('click',()=>{if(state==='play')openMenu('play')});
@@ -1286,7 +1319,7 @@ function update(dt){
  if(pl.stone>0)pl.stone-=dt;pl.inv-=dt;pl.flash-=dt;pl.atkT-=dt;if(pl.blkFx>0)pl.blkFx-=dt;if(pl.slow>0){pl.slow-=dt;if(pl.slow<=0)pl.slowF=1}pl.swing=Math.max(0,pl.swing-dt*6);
  pl.hp=Math.min(S.maxHp,pl.hp+(1.5+S.regen)*dt);
  {const f=pl.hp/S.maxHp;if(!pl.lowHp&&f<LOWHP.on&&pl.hp>0){pl.lowHp=1;sfx('low');vib([90,60,90]);if(run.lowW!==run.wave){run.lowW=run.wave;ftext(pl.x,pl.y-pl.r-36,'LOW HEALTH','#ff4a3a',24)}}else if(pl.lowHp&&f>LOWHP.off)pl.lowHp=0}
- relicTick(dt);if(run.blades)updSpecials(dt);
+ nectarTick(dt);relicTick(dt);if(run.blades)updSpecials(dt);
  // facing + auto attack
  let near=null,nd=1e9;
  for(const e of enemies){if(e.dead)continue;const d=Math.hypot(e.x-pl.x,e.y-pl.y)-e.r;if(d<nd){nd=d;near=e}}
@@ -2666,6 +2699,10 @@ function recInfo(r){const Q=RECIPES[r],bs=recBases(r),b=bs.find(i=>i.id===recPic
 function forgeRecipe(r){const f=recInfo(r);if(!f.ok)return null;const n=recMake(r,f.b);
  for(const k in f.Q.need)P.parts[k]-=f.Q.need[k];P.souls-=f.Q.s;P.obols-=f.Q.o;
  for(const k in f.b)delete f.b[k];Object.assign(f.b,n);compile();return f.b}
+function nectarSection(){
+ if(!nectOk())return'<div class="sec"><h3>NECTAR</h3><p style="color:#7a7298">Locked. Beat the boss once to get a flask.</p></div>';
+ const lock=(P.depth||0)<NECTAR.from2,ok=P.souls>=NECTAR.s&&P.obols>=NECTAR.o;
+ return'<div class="sec"><h3>NECTAR</h3><p>Your flask holds '+maxSips()+' sip'+(maxSips()>1?'s':'')+' per run. A sip heals '+Math.round(NECTAR.heal*100)+'% of your health over '+NECTAR.t+' seconds.</p>'+(P.flask2?'<p style="color:#8fe86a">The flask is fully upgraded.</p>':lock?'<p style="color:#7a7298">Second sip: beat the boss '+NECTAR.from2+' times to unlock.</p>':'<div class="rowb"><span>Second sip: '+NECTAR.s+'👻 + '+NECTAR.o+'🪙</span><button class="btn sm" data-a="flask" '+(ok?'':'disabled')+'>UPGRADE</button></div>')+'</div>'}
 function recipeSection(){
  let h='<div class="sec"><h3>RECIPES</h3>';if(!unl('recipe'))return h+lockTxt('recipe')+'</div>';
  h+='<p>Monster parts + a weapon you own = a special weapon, as strong as a legendary and with its own attack. It keeps the level, stats, upgrades and gems of the weapon you put in, so a better one gives a better result.</p>';
@@ -2767,7 +2804,7 @@ function renderMenu(){
  }else{
   const hk=P.eq.hook,ns=hk?hk.sockets:0,cost=SOCKCOST[Math.min(ns,MAXSOCK-1)];
   h+='<div class="sec"><h3>SCRAP</h3><p>Sells Common and Magic gear in your bag. Never sells favourites, upgraded or socketed gear you have worked on, forged weapons, relics, gems, skulls or Lithos souls.</p><div class="rowb"><span>Value: '+P.bag.filter(isJunk).reduce((s,i)=>s+sellVal(i),0)+'👻</span><button class="btn sm alt" data-a="scrap">SELL JUNK</button></div></div>';
-  h+=recipeSection();h+=upgradeSection();h+=relicSection();
+  h+=recipeSection();h+=nectarSection();h+=upgradeSection();h+=relicSection();
   h+='<div class="sec"><h3>ADD HOOK SOCKET</h3>';
   if(!unl('gem'))h+=lockTxt('gem');
   else if(!hk)h+='<p>Equip a hook first.</p>';
@@ -2845,6 +2882,7 @@ $('#menu').addEventListener('click',e=>{
  else if(a==='fav'){const it=getSel();if(it){it.fav=!it.fav;sel.conf=false}}
  else if(a==='fuseL'){const ty=t.dataset.ty,tr=+t.dataset.t,c=ty==='lith'?LFUSE(tr):SKFUSE(tr);if(P.bag.filter(g=>g.type===ty&&g.tier===tr).length>=3&&P.souls>=c.s&&P.obols>=c.o){let n=0;P.bag=P.bag.filter(g=>{if(n<3&&g.type===ty&&g.tier===tr){n++;return false}return true});P.souls-=c.s;P.obols-=c.o;const nw=ty==='lith'?mkLith(tr+1):mkSkull(tr+1);P.bag.push(nw);sel={src:'bag',k:nw.id};toast('Fused: '+sockName(nw),sockCol(nw))}}
  else if(a==='part'){const q=PARTS[t.dataset.k];toast(q.n+': dropped by '+q.from+', used for recipes in the Forge',q.c)}
+ else if(a==='flask'){if(!P.flask2&&(P.depth||0)>=NECTAR.from2&&P.souls>=NECTAR.s&&P.obols>=NECTAR.o){P.souls-=NECTAR.s;P.obols-=NECTAR.o;P.flask2=1;if(run)run.sips++;sfx('nectar');toast('Your flask now holds 2 sips','#ffc85a')}}
  else if(a==='recB')recPick[t.dataset.r]=t.dataset.k;
  else if(a==='recF'){const r=t.dataset.r;if(rcArm!==r)rcArm=r;else{rcArm='';const b=forgeRecipe(r);if(b){sfx('flawless');vib([40,40,120]);banner('FORGED',b.name,{c:RAR.myth.c});toast(b.name+' forged!',RAR.myth.c)}}}
  else if(a==='hunt'){const r=+t.dataset.k;P.hunt=P.hunt===r?null:r;toast(P.hunt==null?'Hunt stopped':'Next run: '+BOSSES[r].n,RAR.relic.c)}
@@ -2872,6 +2910,7 @@ function startRun(){
  {const M=run.M;setTint(M);setBadge(M);if(M>=2&&(P.depth||0)%BCYC===0){const t=Math.min(1,(M-2)/8);banner('x'+M,ENDMSG[M]||'The dead return stronger',{c:'rgb('+Math.round(255-60*t)+','+Math.round(120-100*t)+','+Math.round(40-20*t)+')',fs:'min(30vw,150px)'});run.rest=3.4}}
  {const k=Object.keys(UNL).find(k=>UNL[k]===(P.depth||0));P.ulSeen=P.ulSeen||{};
   if(k&&!P.ulSeen[k]){P.ulSeen[k]=1;save();if(run.rest>1e8||run.rest>3)toast('NEW: '+UNLN[k]+' now drop from '+(k==='relic'?'bosses':'enemies'),'#7fe8d8');else{banner('NEW: '+UNLN[k].toUpperCase(),k==='relic'?'Bosses can drop them now':k==='recipe'?'Collect them for recipes in the Forge':'They drop from enemies now',{c:'#7fe8d8'});run.rest=3.4}}}
+ if(nectOk()&&!P.nectMsg){P.nectMsg=1;toast('NEW: Nectar flask. One sip per run heals '+Math.round(NECTAR.heal*100)+'% - save it for the boss','#ffc85a')}
  if(run.hunt!=null)toast('Relic hunt: '+BOSSES[run.hunt].n,RAR.relic.c);
  toast(pad.active?'Left stick to move. Press A / X to hook.':'Drag to move. Tap the hook button to pull enemies in.','#ffd84a');
 }
@@ -2987,7 +3026,7 @@ enemies=[];texts=[];parts=[];slashes=[];bolts=[];drops=[];orbs=[];projs=[];allie
 pl={x:0,y:0,face:0,r:15,hp:1,inv:0,flash:0,swing:0,hand:0,swingSide:1,roll:null,rc:ROLL.CH,blk:0,trail:[]};hook={st:'idle',pulled:[],cd:0,cdMax:3};
 run={wave:0,kills:0,souls:0,queue:[],active:false,boss:null,time:0,rest:1,dmg:mkDmg()};
 window.__dbg={MEDU,CERB,cerbMuzzle,get decor(){return decor},drawHero,MINO,BOSSES,get enemies(){return enemies},spawnEnemy,get run(){return run},get pl(){return pl},dropLoot,showVictory,unl,UNL,packSave,unpackSave,fbText,logRun,get dprCap(){return dprCap},get DPR(){return DPR},set adaptOn(v){adaptOn=v},ENDLESS,mult,curM,setTint,setBadge,eliteMods,mkLith,mkSkull,lithIcon,reforge,bestIl,sockFx,hurtPlayer,shieldEq,doRoll,get P(){return P},get S(){return S},get F(){return F},get run(){return run},get pl(){return pl},get hook(){return hook},get enemies(){return enemies},get state(){return state},set state(v){state=v},
- genItem,genGem,mkGem,compile,spawnEnemy,startRun,throwHook,update,render,equipItem,hurt,drops:()=>drops,orbs:()=>orbs,aimHook,startWave,parts:()=>parts,icon,drawWpn,armoryHtml,pad,padPoll,upgrade,upCost,upgradeSection,snapGear,weaponSolo,gemBreak,eqWith,cmpHtml,gemPanel,renderMenu,zones:()=>zones,applySlow,texts:()=>texts,save,switchProf,addProf,curProf,get PROF(){return PROF},get SAVEKEY(){return SAVEKEY},OPT,gy,gyroEv,gyroTick,gyroCenter,aimHit,sfx,sCount,SFX,get AC(){return AC},RELICS,RELIC,mkRelic,relQ,affQ,relicForge,forgeRelic,relicIcon,relicSection,dropRelic,curBi,TRK,mWant,get mCur(){return mCur},get mBuf(){return mBuf},get mFail(){return mFail},get gTrk(){return gTrk},music,openMenu,setTab(t){tab=t;renderMenu()},setSel(s){sel=s;renderMenu()},RECIPES,PARTS,recInfo,recMake,forgeRecipe,recipeSection,stacks,bagN,partIcon,calcDps,set eyeA(v){weyeA=v}};
+ genItem,genGem,mkGem,compile,spawnEnemy,startRun,throwHook,update,render,equipItem,hurt,drops:()=>drops,orbs:()=>orbs,aimHook,startWave,parts:()=>parts,icon,drawWpn,armoryHtml,pad,padPoll,upgrade,upCost,upgradeSection,snapGear,weaponSolo,gemBreak,eqWith,cmpHtml,gemPanel,renderMenu,zones:()=>zones,applySlow,texts:()=>texts,save,switchProf,addProf,curProf,get PROF(){return PROF},get SAVEKEY(){return SAVEKEY},OPT,gy,gyroEv,gyroTick,gyroCenter,aimHit,sfx,sCount,SFX,get AC(){return AC},RELICS,RELIC,mkRelic,relQ,affQ,relicForge,forgeRelic,relicIcon,relicSection,dropRelic,curBi,TRK,mWant,get mCur(){return mCur},get mBuf(){return mBuf},get mFail(){return mFail},get gTrk(){return gTrk},music,openMenu,setTab(t){tab=t;renderMenu()},setSel(s){sel=s;renderMenu()},RECIPES,PARTS,recInfo,recMake,forgeRecipe,recipeSection,stacks,bagN,partIcon,calcDps,set eyeA(v){weyeA=v},NECTAR,drinkNectar,nectarSection,maxSips,pad,setPrompts};
 requestAnimationFrame(frame);
 })();
 </script>
