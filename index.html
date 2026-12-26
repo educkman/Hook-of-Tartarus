@@ -571,6 +571,9 @@ function sockFx(g,kind){
  return fxText(LITH[g.tier][kind==='w'?'w':'a']);
 }
 function wGemPct(w){let t=0;for(const g of(w&&w.gems)||[])if(g.type==='gem')t+=GWPN[g.tier]/100*(1+elemPct(g.el));return t}
+/* gems follow: what sat in the old item moves into free sockets of the new one, the rest goes to Materials */
+function carryGems(it,old){if(!old||old===it||!(old.gems||[]).length||isRelic(it))return it;const c=Object.assign({},it);c.gems=(it.gems||[]).slice();for(const g of old.gems)if(c.gems.length<(c.sockets||0)&&(it.slot!=='hook'||isGem(g)))c.gems.push(g);return c}
+function stow(it){retSock(it);P.bag.push(it)}
 function retSock(it){if(it&&it.slot!=='hook'&&it.gems&&it.gems.length){for(const g of it.gems)P.bag.push(g);it.gems=[]}}
 const sellVal=i=>isGem(i)?i.tier*12:i.type==='skull'?i.tier*15:i.type==='lith'?LITH[i.tier].v:Math.round(RAR[i.rar].v*(1+.1*(i.ilvl-1)))+Math.round((i.spent||0)*.3);
 /* ---- weapon / hook upgrades ---- */
@@ -608,7 +611,7 @@ function loadProfile(){
  return defaultProfile();
 }
 function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(P))}catch(e){}}
-const BUILD='v17 alpha - 26 Dec 2026';
+const BUILD='v18 alpha - 26 Dec 2026';
 function logRun(win){const l=P.log||(P.log=[]);l.push({dp:(P.depth||0)-(win?1:0),w:run.wave,win:win?1:0,lv:P.lvl,k:run.kills,t:Math.round(run.time||0)});while(l.length>15)l.shift()}
 const ERRS=[];addEventListener('error',e=>{ERRS.push(String(e.message||'').slice(0,80)+' @'+(e.lineno||''));if(ERRS.length>3)ERRS.shift()});
 function xpNeed(l){return Math.round(36*Math.pow(l,1.45))}
@@ -661,6 +664,7 @@ function nectarTick(dt){
  if(b.dataset.s!==sig){b.dataset.s=sig;b.classList.toggle('hidden',!nectOk());b.classList.toggle('off',run.sips<1&&run.nect<=0);b.classList.toggle('low',!!low);b.style.setProperty('--p',run.nect>0?((1-run.nect/NECTAR.t)*100).toFixed(1):0);$('#nectN').textContent=run.sips}
 }
 function newRun(){
+ resetCols();
  dpsBuf.length=0;
  run={wave:0,kills:0,souls:0,queue:[],spawnT:0,rest:1.2,active:false,time:0,boss:null,victoryT:0,dmg:mkDmg(),M:mult(),blades:[],cracks:[],spc:0,hunt:P.hunt!=null&&huntOk(P.hunt)?P.hunt:null,coin:0,gazeT:3,slowT:0,slowCd:0,bite:0,sips:maxSips(),nect:0};
  enemies=[];projs=[];drops=[];orbs=[];parts=[];texts=[];slashes=[];bolts=[];allies=[];tels=[];zones=[];
@@ -1141,9 +1145,28 @@ function aimHook(){
  if(best)return Math.atan2(best.y-pl.y,best.x-pl.x);
  return ml>.2?Math.atan2(my,mx):pl.face;
 }
+/* ---- column catch: steer at the edge of a column and throw. The hook curves round it and pulls you into cover behind it. graze = how close to the column you must aim, sp = pull speed ---- */
+const CATCH={graze:14,min:34,sp:900};
+function aimVec(){const gz=Math.hypot(gy.x,gy.y)>.35&&Math.hypot(pad.rx,pad.ry)<=.35,rs=Math.hypot(pad.rx,pad.ry)>.35,x=gz?gy.x:rs?pad.rx:(joy.dx||pad.ax||inpX()),y=gz?gy.y:rs?pad.ry:(joy.dy||pad.ay||inpY()),l=Math.hypot(x,y);return l>.45?{x:x/l,y:y/l}:null}
+/* straight to the edge, then round the column to the landing angle b; sg = which way round */
+function catchPath(x,y,c,R,b,sg){const h=Math.atan2(y-c.y,x-c.x),D=Math.hypot(x-c.x,y-c.y),al=Math.acos(Math.min(1,R/D)),pts=[[x,y]];
+ if(Math.abs(norm(b-h))>al){const a0=h+sg*al;let d=((b-a0)*sg)%TAU;if(d<0)d+=TAU;const n=Math.max(2,Math.ceil(d/.18));for(let i=0;i<=n;i++){const a=a0+sg*d*i/n;pts.push([c.x+Math.cos(a)*R,c.y+Math.sin(a)*R])}}
+ else pts.push([c.x+Math.cos(b)*R,c.y+Math.sin(b)*R]);
+ const L=[0];for(let i=1;i<pts.length;i++)L.push(L[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));return{pts,L,len:L[L.length-1]}}
+function pathAt(p,q){if(q>=p.len)return p.pts[p.pts.length-1];let i=1;while(p.L[i]<q)i++;const k=(q-p.L[i-1])/((p.L[i]-p.L[i-1])||1),a=p.pts[i-1],b=p.pts[i];return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]}
+function catchAim(){
+ const v=aimVec();if(!v)return null;const range=hookRangeNow();let c=null,cd=1e9,off=0;
+ for(const d of colList){if(d.hp<=0)continue;const dx=d.x-pl.x,dy=d.y-pl.y,D=Math.hypot(dx,dy),al=dx*v.x+dy*v.y,o=dx*v.y-dy*v.x;if(al<=0||D<d.cr+pl.r+CATCH.min||D>range||Math.abs(o)>d.cr+CATCH.graze)continue;if(D<cd){cd=D;c=d;off=o}}
+ if(!c)return null;
+ for(const e of enemies){if(e.dead||e.pulled)continue;const dx=e.x-pl.x,dy=e.y-pl.y,al=dx*v.x+dy*v.y;if(al>0&&al-e.r<cd+10&&Math.abs(dx*v.y-dy*v.x)<e.r+14)return null} /* an enemy in the way: the hook takes the enemy */
+ let t=run.boss&&!run.boss.dead?run.boss:null,td=1e9;if(!t)for(const e of enemies){if(e.dead)continue;const q=Math.hypot(e.x-c.x,e.y-c.y);if(q<td&&q<700){td=q;t=e}}
+ const b=t?Math.atan2(c.y-t.y,c.x-t.x):Math.atan2(c.y-pl.y,c.x-pl.x),R=c.cr+pl.r+5; /* land on the far side from the boss, or from the closest enemy */
+ let sg=off>0?-1:1;const A=catchPath(pl.x,pl.y,c,R,b,sg),B=catchPath(pl.x,pl.y,c,R,b,-sg);if(B.len<A.len*.72||Math.abs(off)<5&&B.len<A.len)sg=-sg;
+ const p=B.len<A.len*.72||Math.abs(off)<5&&B.len<A.len?B:A;if(p.len<45)return null;return{c,R,b,sg,p}}
 function throwHook(){
  if(state!=='play'||hook.st!=='idle'||hook.cd>0||pl.stone>0)return;
  hook.cdMax=Math.max(.8,3.2*(1-clamp(S.hookCd,0,70)/100));hook.cd=hook.cdMax;
+ {const c=catchAim();if(c){sfx('hook');hook.ct=c;hook.st='curl';hook.s=0;hook.x=pl.x;hook.y=pl.y;hook.pulled=[];hook.head=null;hook.dir=pl.face=Math.atan2(c.p.pts[1][1]-pl.y,c.p.pts[1][0]-pl.x);return}}
  hook.dir=aimHook();sfx('hook');pl.face=hook.dir;hook.st='fly';hook.x=pl.x;hook.y=pl.y;hook.d=0;hook.maxD=hookRangeNow();hook.pulled=[];hook.head=null;
 }
 function hookDmgBase(){const h=P.eq.hook;return(h?h.dmg:10)*(1+S.dmg/100)}
@@ -1194,6 +1217,12 @@ function updHook(dt){
    if(hit){hookHitEnemy(hit);return}
    if(hook.d>=hook.maxD||Math.hypot(hook.x,hook.y)>R_ARENA+30){hook.st='retract';hook.cd=Math.max(hook.cd,hook.cdMax*.45);hook.cd=Math.min(hook.cd,hook.cdMax);return}
   }
+ }else if(hook.st==='curl'){
+  const c=hook.ct;hook.s+=1300*dt;const q=pathAt(c.p,hook.s);hook.dir=Math.atan2(q[1]-hook.y,q[0]-hook.x);hook.x=q[0];hook.y=q[1];
+  if(hook.s>=c.p.len){sfx('clank');c.p=catchPath(pl.x,pl.y,c.c,c.R,c.b,c.sg);hook.st='drag';hook.s=0;hook.x=c.p.pts[c.p.pts.length-1][0];hook.y=c.p.pts[c.p.pts.length-1][1]}
+ }else if(hook.st==='drag'){
+  if(pl.roll||pl.stone>0)hook.st='retract';
+  else{const c=hook.ct;hook.s+=CATCH.sp*dt;const q=pathAt(c.p,hook.s);pl.x=q[0];pl.y=q[1];pl.trail.push({x:pl.x,y:pl.y,t:.2});if(hook.s>=c.p.len){hook.st='idle';hook.pulled=[];puff(pl.x,pl.y+pl.r*.6,'#fff',8,80,.35,3);c.c.shk=.15;shake(3,.1)}}
  }else if(hook.st==='pull'){
   if(hook.head&&!hook.head.dead){hook.x=hook.head.x;hook.y=hook.head.y}
   const busy=hook.pulled.some(e=>!e.dead&&e.pulled)||pl.yank;
@@ -1307,7 +1336,8 @@ function update(dt){
   if(F.rel1){const w=weaponsEq()[0],dm=w?w.dmg*dmgMulMelee(w)*1.5:8;for(const e of enemies){if(e.dead||(r.hit||(r.hit=[])).includes(e)||Math.hypot(e.x-pl.x,e.y-pl.y)>e.r+pl.r+10)continue;r.hit.push(e);hurt(e,dm,'phys',{canCrit:true,melee:true});puff(e.x,e.y,'#ffe0a0',8,150,.35,3);if(!e.dead){e.stun=Math.max(e.stun,e.boss?.25:1);if(!e.boss){e.kx+=r.dx*260;e.ky+=r.dy*260}}}}
   pl.trail.push({x:pl.x,y:pl.y,t:.22});
   if(r.t<=0){pl.roll=null;pl.inv=Math.max(pl.inv,.05)}
- }else if(!(pl.stone>0)){pl.x+=mx*sp*dt;pl.y+=my*sp*dt}
+ }else if(hook.st==='drag'){}
+ else if(!(pl.stone>0)){pl.x+=mx*sp*dt;pl.y+=my*sp*dt}
  if(pl.trail)for(const q of pl.trail)q.t-=dt;if(pl.trail)pl.trail=pl.trail.filter(q=>q.t>0);
  if(swapT>0)swapT=Math.max(0,swapT-dt);
  {const sb=$('#swapBtn'),pv=(swapT/SWAP_CD*100).toFixed(0);if(sb&&sb.dataset.p!==pv){sb.dataset.p=pv;sb.style.setProperty('--p',pv)}const sl=hasAlt()?'':'1';if(sb&&sb.dataset.n!==sl){sb.dataset.n=sl;sb.classList.toggle('off',!!sl)}}
@@ -1316,6 +1346,7 @@ function update(dt){
  const rb=$('#rollBtn');if(rb){const c=Math.floor(pl.rc+1e-6),f=pl.rc-c;{const pv=(c>=ROLL.CH?0:(1-f)*100).toFixed(1);if(rb.dataset.p!==pv){rb.dataset.p=pv;rb.style.setProperty('--p',pv)}}rb.classList.toggle('off',c<1);
   const rp=$('#rollPips'),sig=c+'|'+ROLL.CH;if(rp&&rp.dataset.s!==sig){rp.dataset.s=sig;let h='';for(let i=0;i<ROLL.CH;i++)h+='<b class="'+(i<c?'on':'')+'"></b>';rp.innerHTML=h}}
  const pr=Math.hypot(pl.x,pl.y);if(pr>R_ARENA-pl.r-6){const k=(R_ARENA-pl.r-6)/pr;pl.x*=k;pl.y*=k}
+ if(!pl.yank&&hook.st!=='drag')pushOut(pl,pl.r,0);
  if(pl.stone>0)pl.stone-=dt;pl.inv-=dt;pl.flash-=dt;pl.atkT-=dt;if(pl.blkFx>0)pl.blkFx-=dt;if(pl.slow>0){pl.slow-=dt;if(pl.slow<=0)pl.slowF=1}pl.swing=Math.max(0,pl.swing-dt*6);
  pl.hp=Math.min(S.maxHp,pl.hp+(1.5+S.regen)*dt);
  {const f=pl.hp/S.maxHp;if(!pl.lowHp&&f<LOWHP.on&&pl.hp>0){pl.lowHp=1;sfx('low');vib([90,60,90]);if(run.lowW!==run.wave){run.lowW=run.wave;ftext(pl.x,pl.y-pl.r-36,'LOW HEALTH','#ff4a3a',24)}}else if(pl.lowHp&&f>LOWHP.off)pl.lowHp=0}
@@ -1348,11 +1379,13 @@ function update(dt){
    if(d<m&&d>.01){const p=(m-d)/2,ux=dx/d,uy=dy/d,wa=b.mass/(a.mass+b.mass),wb=1-wa;a.x-=ux*p*2*wa;a.y-=uy*p*2*wa;b.x+=ux*p*2*wb;b.y+=uy*p*2*wb}}
   if(!a.pulled&&!a.boss){const dx=a.x-pl.x,dy=a.y-pl.y,d=Math.hypot(dx,dy),m=a.r+pl.r-4;if(d<m&&d>.01){a.x+=dx/d*(m-d);a.y+=dy/d*(m-d)}}
  }
+ for(const e of enemies)if(!e.boss&&!e.pulled&&!e.dead)pushOut(e,e.r*.8,80*dt);for(const d of colList)if(d.shk>0)d.shk-=dt;
  enemies=enemies.filter(e=>!e.dead);
  if(run.boss&&run.boss.dead)run.boss=null;
  for(const a of allies)updateAlly(a,dt);allies=allies.filter(a=>a.life>0);
  // projectiles
  for(const p of projs){p.x+=p.vx*edt;p.y+=p.vy*edt;p.life-=edt;
+  {let b=null;for(const d of colList)if(d.hp>0&&Math.hypot(p.x-d.x,p.y-d.y)<d.cr+p.r*.5){b=d;break}if(b){p.life=0;puff(p.x,p.y,p.col,5,80,.3,3);if(run.boss)hitCol(b,COLS_.shot);continue}}
   if(Math.hypot(p.x-pl.x,p.y-pl.y)<p.r+pl.r-2){hurtPlayer(p.dmg,null,p.el);if(p.slow)applySlow(1.2,.7);p.life=0;puff(p.x,p.y,p.col,5,80,.3,3)}
   if(Math.hypot(p.x,p.y)>R_ARENA+20)p.life=0}
  projs=projs.filter(p=>p.life>0);
@@ -1393,6 +1426,21 @@ const seedRng=(a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+M
 const decor=[],cracks=[];
 (function(){for(let i=0;i<34;i++){const a=seedRng()*TAU,r=Math.sqrt(seedRng())*(R_ARENA-70);decor.push({k:['tomb','tomb','pillar','bones','tree','tomb'][Math.floor(seedRng()*6)],x:Math.cos(a)*r,y:Math.sin(a)*r,s:.8+seedRng()*.5,f:seedRng()})}
  for(let i=0;i<46;i++){const a=seedRng()*TAU,r=Math.sqrt(seedRng())*(R_ARENA-40),pts=[[Math.cos(a)*r,Math.sin(a)*r]];let b=seedRng()*TAU;for(let j=0;j<4;j++){b+=(seedRng()-.5)*1.2;const l=10+seedRng()*18,p=pts[pts.length-1];pts.push([p[0]+Math.cos(b)*l,p[1]+Math.sin(b)*l])}cracks.push(pts)}})();
+/* ---- columns: cover that only buys a moment. hp = what a column takes before it falls; gaze / crash / shot = damage from Medusa's gaze, the Minotaur's charge and boss projectiles. They stand again in the next run. Tune here ---- */
+const COLS_={hp:3,gaze:1,crash:9,shot:.15,n1:4,r1:255,n2:6,r2:525};
+(function(){for(let i=decor.length-1;i>=0;i--)if(decor[i].k==='pillar')decor.splice(i,1);
+ const add=(n,r,o)=>{for(let i=0;i<n;i++){const a=o+(i+(seedRng()-.5)*.45)*TAU/n,q=r+(seedRng()-.5)*70,sc=.95+seedRng()*.25;decor.push({k:'col',x:Math.cos(a)*q,y:Math.sin(a)*q,s:sc,cr:17*sc+2,v:(i*3+(r>400?1:0))%4,f:seedRng(),hp:COLS_.hp})}};
+ add(COLS_.n1,COLS_.r1,.6);add(COLS_.n2,COLS_.r2,.15);
+ const c=decor.filter(d=>d.k==='col');for(let i=decor.length-1;i>=0;i--)if(decor[i].k!=='col'&&c.some(q=>Math.hypot(q.x-decor[i].x,q.y-decor[i].y)<62))decor.splice(i,1)})();
+const colList=decor.filter(d=>d.k==='col');
+/* how wide the cover of a thing is, 0 = no cover */
+const coverR=q=>q.k==='col'?(q.hp>0?q.cr:0):q.k==='tomb'||q.k==='pillar'?11*q.s+5:0;
+const colStage=d=>d.hp<=0?3:d.hp<=1?2:d.hp<=2?1:0;
+function hitCol(d,n){if(d.hp<=0)return;const a=colStage(d);d.hp-=n;const b=colStage(d);d.shk=.25;if(a===b)return;
+ puff(d.x,d.y-20*d.s,'#b9b2d4',b===3?26:12,b===3?190:120,.6,b===3?6:4);puff(d.x,d.y,'#5a5478',8,90,.5,4);sfx(b===3?'boom':'clank');shake(b===3?10:4,.2);if(b===3)ftext(d.x,d.y-50,'COLUMN DOWN','#cfc6ee',16)}
+function resetCols(){for(const d of colList){d.hp=COLS_.hp;d.shk=0}}
+/* keep the hero and small enemies out of the stone; the sideways nudge lets enemies slide round it */
+function pushOut(o,r,slide){for(const d of colList){if(d.hp<=0)continue;const dx=o.x-d.x,dy=o.y-d.y,m=d.cr+r,q=Math.hypot(dx,dy);if(q>=m)continue;const ux=q>.01?dx/q:1,uy=q>.01?dy/q:0;o.x=d.x+ux*m-uy*slide;o.y=d.y+uy*m+ux*slide}}
 let runeGrad=null;
 function ell(x,y,rx,ry){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,TAU)}
 function shadowAt(x,y,r){ctx.fillStyle='rgba(0,0,0,.38)';ell(x,y+r*.85,r*1.05,r*.4);ctx.fill()}
@@ -1675,7 +1723,7 @@ function minoAI(e,dt,d,ux,uy,sp,dm,tr,rate){
   if(!e.chgHit&&Math.hypot(pl.x-e.x,pl.y-e.y)<e.r+pl.r+6){e.chgHit=true;if(hurtPlayer(dm*MINO.chgDm,e)){shake(13,.35);vib([60,30,60])}applySlow(1.4,.5);ftext(pl.x,pl.y-pl.r-14,'SLOWED','#b9a0ff',16)}
   let hit=Math.hypot(e.x,e.y)>=R_ARENA-e.r-4||(e.chgWall&&e.chgGo>=e.chgL+10);
   if(!hit&&!e.chgWall&&e.chgGo>=e.chgL){e.chgD=0;e.stun=.45;puff(e.x,e.y+e.r*.7,'#8a7f99',10,120,.4,4);if(ph2&&!e.chg2){e.chg2=1;e.chg2Next=1}else e.chg2=0}
-  if(!hit&&e.chgGo>70)for(const q of decor){if((q.k==='pillar'||q.k==='tomb')&&Math.hypot(e.x-q.x,e.y-q.y)<e.r*.8+10*q.s){hit=true;break}}
+  if(!hit&&e.chgGo>70)for(const q of decor){if(coverR(q)&&Math.hypot(e.x-q.x,e.y-q.y)<e.r*.8+(q.k==='col'?q.cr:10*q.s)){hit=true;if(q.k==='col')hitCol(q,COLS_.crash);break}}
   if(hit){if(ph2&&!e.chg2){e.chg2=1;minoCrash(e,true);e.chg2Next=1}else{e.chg2=0;minoCrash(e,false)}}}
  else{
   if(e.chg2Next&&e.stun<=0){e.chg2Next=0;minoStartCharge(e,MINO.chgW2)}
@@ -1834,7 +1882,7 @@ function bossSpr(key,w,h,ox,oy,fl,kk,fn){const k=key+(fl?'F':'n')+kk;let c=BSP.g
  if(fl){g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='rgba(255,255,255,.85)';g.fillRect(0,0,c.width,c.height)}
  BSP.set(k,c);return c}
 function losBlocked(x0,y0,x1,y1){const dx=x1-x0,dy=y1-y0,L2=dx*dx+dy*dy||1;
- for(const q of decor){if(q.k!=='pillar'&&q.k!=='tomb')continue;const t=Math.max(0,Math.min(1,((q.x-x0)*dx+(q.y-y0)*dy)/L2)),px=x0+dx*t,py=y0+dy*t;if(t>.05&&t<.97&&Math.hypot(q.x-px,q.y-py)<11*q.s+5)return q}return null}
+ for(const q of decor){const cw=coverR(q);if(!cw)continue;const t=Math.max(0,Math.min(1,((q.x-x0)*dx+(q.y-y0)*dy)/L2)),px=x0+dx*t,py=y0+dy*t;if(t>.05&&t<.97&&Math.hypot(q.x-px,q.y-py)<cw)return q}return null}
 const angD=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
 /* Medusa */
 function meduAI(e,dt,d,ux,uy,sp,dm,tr,rate){
@@ -1843,7 +1891,7 @@ function meduAI(e,dt,d,ux,uy,sp,dm,tr,rate){
   if(e.gz.t>=MEDU.gazeW){const pd=Math.hypot(pl.x-e.x,pl.y-e.y),pa=Math.atan2(pl.y-e.y,pl.x-e.x),A=e.gz.a;
    slashes.push({x:e.x,y:e.y,ang:A,arc:MEDU.gazeArc,range:MEDU.gazeR*.55,t:0,life:.3,col:'#c8ff5a'});shake(6,.2);
    if(pd<MEDU.gazeR&&angD(pa,A)<MEDU.gazeArc/2){const blk=losBlocked(e.x,e.y,pl.x,pl.y);
-    if(blk)ftext(blk.x,blk.y-30,'BLOCKED','#c8ff5a',16);
+    if(blk){ftext(blk.x,blk.y-(blk.k==='col'?95:30),'BLOCKED','#c8ff5a',16);if(blk.k==='col')hitCol(blk,COLS_.gaze)}
     else if(pl.roll)ftext(pl.x,pl.y-pl.r-14,'DODGED','#7fe8d8',16);
     else{pl.stone=MEDU.stone;hurtPlayer(dm*MEDU.stoneDmg,null,'poison');pl.inv=0;ftext(pl.x,pl.y-pl.r-22,'PETRIFIED','#c9c6bd',19);puff(pl.x,pl.y,'#9a968c',14,120,.5,4);vib([40,30,40])}}
    e.gz=null;if(ph2&&!e.gz2Done){e.gz2Done=1;e.gzNext=MEDU.gaze2}else e.gz2Done=0}}
@@ -2195,7 +2243,7 @@ const RCOL={common:['#c8c2b4','#6e6a60'],magic:['#7fb4ff','#2e5ea8'],rare:['#ffd
 const RANK={common:1,magic:2,rare:3,legend:4,set:4,myth:4},LEATH=['#a8744a','#5e3e22'],CAPE={venom:'#3f9a2a',cerb:'#d2561a',hades:'#7a3fd0'};
 const gcol=(it,d)=>it?RCOL[it.rar]:(d||LEATH);
 function drawPlayer(){
- {const dd=Math.hypot(pl.x-(pl.lpx==null?pl.x:pl.lpx),pl.y-(pl.lpy==null?pl.y:pl.lpy));pl.lpx=pl.x;pl.lpy=pl.y;if(dd>.25&&!pl.yank){pl.mvT=T;pl.wd=(pl.wd||0)+dd}}
+ {const dd=Math.hypot(pl.x-(pl.lpx==null?pl.x:pl.lpx),pl.y-(pl.lpy==null?pl.y:pl.lpy));pl.lpx=pl.x;pl.lpy=pl.y;if(dd>.25&&!pl.yank&&hook.st!=='drag'){pl.mvT=T;pl.wd=(pl.wd||0)+dd}}
  if(pl.slow>0){ctx.strokeStyle='rgba(185,160,255,.95)';ctx.lineWidth=3;ctx.setLineDash([5,5]);ctx.lineDashOffset=-T*30;ell(pl.x,pl.y+pl.r*.8,pl.r*1.7,pl.r*.7);ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;ctx.fillStyle='rgba(120,80,220,.28)';ctx.fill()}
  if(pl.trail&&pl.trail.length){ctx.save();for(const q of pl.trail){ctx.globalAlpha=Math.max(0,q.t/.22)*.35;drawHero(q.x,q.y,pl.face,true,0,pl.hand,pl.swingSide,pl.r)}ctx.restore()}
  if(pl.roll){ctx.save();ctx.strokeStyle='rgba(127,232,216,.95)';ctx.lineWidth=3;ell(pl.x,pl.y+pl.r*.8,pl.r*1.6,pl.r*.65);ctx.stroke();ctx.restore()}
@@ -2369,8 +2417,38 @@ function drawAlly(a){
  ctx.fillStyle='#e8d8ff';for(const s of[-1,1]){ell(x+s*r*.3,y-r*.1,r*.15,r*.22);ctx.fill()}
  ctx.globalAlpha=1;
 }
+const CSPR={};
+/* column art: v 0-3 = four different columns, st 0-3 = fresh, cracked, half gone, fallen. Drawn once at 3x */
+function colSpr(v,st){const key=v+'|'+st;if(CSPR[key])return CSPR[key];const c0=document.createElement('canvas');c0.width=390;c0.height=450;const c=c0.getContext('2d');c.scale(3,3);c.translate(65,132);c.lineJoin=c.lineCap='round';
+ const L='#c3bcdc',M='#a19ac2',D='#6e6894',DD='#4d4870',rnd=(i)=>{const q=Math.sin(v*37.7+i*91.3+7)*43758.5;return q-Math.floor(q)};
+ const fs=(col,w)=>{c.fillStyle=col;c.fill();c.lineWidth=w||3;c.strokeStyle=INK;c.stroke()},rect=(x,y,w,h,col,lw)=>{c.beginPath();c.rect(x,y,w,h);fs(col,lw)};
+ const rock=(x,y,r,i)=>{c.beginPath();for(let k=0;k<6;k++){const a=k*TAU/6+rnd(i+k)*.5,q=r*(.75+rnd(i*3+k)*.4);c.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q*.8)}c.closePath();fs(M,2.5);c.save();c.clip();c.fillStyle=D;c.fillRect(x-r*2,y+r*.15,r*4,r*2);c.restore();c.stroke()};
+ const H0=[98,76,90,60][v],whole=(v===0||v===2)&&st===0,H=st===3?13:st===2?H0*.52:H0;
+ // fallen drum beside the last one
+ if(v===3||st>=2){const X=v===1?-31:31;c.save();c.translate(X,3);c.beginPath();c.rect(-11,-9,20,17);fs(M);c.fillStyle=D;c.fillRect(-9.5,1,17,5.5);c.beginPath();c.ellipse(9,-.5,4.5,8.5,0,0,TAU);fs(L,2.5);c.strokeStyle=DD;c.lineWidth=1.5;for(const q of[-4.5,0]){c.beginPath();c.moveTo(-10,q);c.lineTo(4,q);c.stroke()}c.restore()}
+ // plinth
+ rect(-23,0,46,10,D);c.fillStyle=M;c.fillRect(-21.5,1.5,43,3.2);rect(-19,-7,38,8,M);c.fillStyle=L;c.fillRect(-17.5,-5.5,35,2.4);
+ // shaft with a broken or a flat top
+ const wb=15.5,wt=wb-3*(H/100),top=-6-H,pts=[];if(whole)pts.push([-wt,top],[wt,top]);else{const n=6;for(let i=0;i<=n;i++)pts.push([-wt+2*wt*i/n,top+(i%2?-1:1)*(2+rnd(i+st*11)*6)+(v===2||v===1?1:-1)*(i-n/2)*(st===3?1:2.6)])}
+ const shaft=()=>{c.beginPath();c.moveTo(-wb,-6);for(const q of pts)c.lineTo(q[0],q[1]);c.lineTo(wb,-6);c.closePath()};
+ shaft();fs(M,3.4);c.save();shaft();c.clip();c.fillStyle=L;c.fillRect(-wb,-140,8,140);c.fillStyle=D;c.fillRect(4.5,-140,20,140);c.fillStyle=DD;c.fillRect(11.5,-140,10,140);
+ c.strokeStyle='rgba(30,24,54,.55)';c.lineWidth=1.8;for(const q of[-10,-5.4,0,5,10]){c.beginPath();c.moveTo(q,-6);c.lineTo(q*.86,-6-H-20);c.stroke()}
+ c.strokeStyle=INK;c.lineWidth=2;for(const q of[.36,.7]){c.globalAlpha=.55;c.beginPath();c.moveTo(-20,-6-H0*q);c.lineTo(20,-6-H0*q);c.stroke()}c.globalAlpha=1;
+ // moss
+ c.fillStyle='#6fae5a';for(let i=0;i<5;i++){c.beginPath();c.ellipse(-13+rnd(i+20)*24,-10-rnd(i+40)*H*.55,2.6+rnd(i)*2.4,1.8+rnd(i+3)*1.4,0,0,TAU);c.fill()}c.fillStyle='#8fcf74';c.beginPath();c.ellipse(-9,-9,6,2.6,0,0,TAU);c.fill();
+ // cracks
+ c.strokeStyle=INK;const cr=(x,y,l,i)=>{c.lineWidth=2.2;c.beginPath();c.moveTo(x,y);for(let k=1;k<5;k++)c.lineTo(x+(rnd(i+k)-.5)*13+k*1.2,y+k*l/4);c.stroke()};
+ cr(-7,-6-H*.62,20,1);if(st>=1){cr(5,-6-H*.92,30,9);cr(-12,-6-H*.4,24,15);c.beginPath();c.moveTo(-16,-6-H*.5);c.lineTo(-7,-3-H*.5);c.lineTo(0,-10-H*.5);c.lineTo(15,-4-H*.5);c.lineWidth=2.6;c.stroke()}c.restore();shaft();c.lineWidth=3.4;c.strokeStyle=INK;c.stroke();
+ // capital; on column 2 one corner is broken off
+ if(whole){rect(-wt-3,top-6,2*wt+6,7,M);c.fillStyle=L;c.fillRect(-wt-1.5,top-4.6,2*wt+2,2.2);c.beginPath();if(v===2){c.moveTo(-20,top-15);c.lineTo(6,top-15);c.lineTo(9,top-11);c.lineTo(13,top-12);c.lineTo(14,top-6);c.lineTo(-17,top-6)}else{c.moveTo(-21,top-15);c.lineTo(21,top-15);c.lineTo(18,top-6);c.lineTo(-18,top-6)}c.closePath();fs(L);c.fillStyle=M;c.fillRect(-17,top-9.5,v===2?28:33,2.6)}
+ // rubble
+ rock(-24,9,5,2);if(v!==0||st)rock(22,11,4.2,5);if(st>=1){rock(-14,13,4,8);rock(11,13.5,3.4,12)}if(st>=2){rock(-31,3,6,17);rock(2,14,4.6,23)}if(st===3){rock(-8,-14,6,31);rock(18,-6,6.5,37)}
+ return CSPR[key]=c0}
 function drawDecor(d){
  const x=d.x,y=d.y,s=d.s;
+ if(Math.abs(x-camX)>W/Z/2+90||y-camY>H/Z/2+170||camY-y>H/Z/2+50)return; /* off screen */
+ if(d.k==='col'){shadowAt(x,y+2,25*s);const st=colStage(d),hid=st<3&&pl&&Math.abs(pl.x-x)<20*s+pl.r&&pl.y<y+2&&pl.y>y-(st===2?62:112)*s; /* see the hero through a column he stands behind */
+  if(hid)ctx.globalAlpha=.42;ctx.drawImage(colSpr(d.v,st),x-65*s+(d.shk>0?rand(-2,2):0),y-132*s,130*s,150*s);ctx.globalAlpha=1;return}
  shadowAt(x,y+4,14*s);
  if(d.k==='tomb'){cel(()=>{ctx.beginPath();ctx.moveTo(x-11*s,y+6);ctx.lineTo(x-11*s,y-14*s);ctx.arc(x,y-14*s,11*s,Math.PI,0);ctx.lineTo(x+11*s,y+6);ctx.closePath()},x,y-4*s,15*s,'#8c88a8','#4a4668',0);ctx.strokeStyle=INK;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(x,y-20*s);ctx.lineTo(x,y-6*s);ctx.moveTo(x-5*s,y-15*s);ctx.lineTo(x+5*s,y-15*s);ctx.stroke()}
  else if(d.k==='pillar'){cel(()=>{ctx.beginPath();ctx.rect(x-9*s,y-46*s*(.6+d.f*.6),18*s,46*s*(.6+d.f*.6)+6)},x,y-18*s,26*s,'#a39fbe','#55517a',0);ctx.fillStyle='#6b6790';ctx.fillRect(x-12*s,y+2,24*s,6);ctx.lineWidth=2.5;ctx.strokeStyle=INK;ctx.strokeRect(x-12*s,y+2,24*s,6)}
@@ -2446,8 +2524,17 @@ function aimHit(dir){
  for(const e of enemies){if(e.dead||e.pulled)continue;const dx=e.x-pl.x,dy=e.y-pl.y,al=dx*cx+dy*cy,q=e.r+9,pp=Math.abs(dx*cy-dy*cx);if(pp>=q)continue;const h=Math.max(0,al-Math.sqrt(q*q-pp*pp));if(al+q<0||h>bd)continue;if(h<bd||!b){bd=h;b=e}}
  return{e:b,d:bd};
 }
+/* escape line: white, long dash - dot, with glow. The only aim line that glows */
+function drawEscape(c){const p=c.p.pts,rdy=hook.cd<=0,E=p[p.length-1],q=pathAt(c.p,pl.r+8);ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.globalAlpha=rdy?1:.3;
+ ctx.beginPath();ctx.moveTo(q[0],q[1]);for(let i=1;i<p.length;i++)if(c.p.L[i]>pl.r+8)ctx.lineTo(p[i][0],p[i][1]);
+ if(rdy){ctx.strokeStyle='rgba(255,255,255,.13)';ctx.lineWidth=17;ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.2)';ctx.lineWidth=10;ctx.stroke()}
+ ctx.setLineDash([17,8,1,8]);ctx.lineDashOffset=-T*55;ctx.strokeStyle=INK;ctx.lineWidth=6.5;ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=3.6;ctx.stroke();ctx.setLineDash([]);
+ const r=pl.r*(.85+.1*Math.sin(T*6));if(rdy){ctx.fillStyle='rgba(255,255,255,.22)';ell(E[0],E[1]+5,r+7,(r+7)*.55);ctx.fill()}ell(E[0],E[1]+5,r,r*.55);ctx.strokeStyle=INK;ctx.lineWidth=5.5;ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=2.8;ctx.stroke();ctx.restore();
+ if(rdy&&!P.colHint){P.colHint=1;toast('White line = escape. Throw the hook now and it pulls you behind the column','#fff')}}
 function drawAim(){
- if(state!=='play'||hook.st!=='idle'||pl.stone>0||!(OPT.gyro||OPT.aim))return;
+ if(state!=='play'||hook.st!=='idle'||pl.stone>0)return;
+ {const c=catchAim();if(c){drawEscape(c);return}}
+ if(!(OPT.gyro||OPT.aim))return;
  const dir=aimHook(),h=aimHit(dir),cx=Math.cos(dir),cy=Math.sin(dir),a0=pl.r+10,rdy=hook.cd<=0;
  if(h.d>a0+4){ctx.save();ctx.lineCap='butt';ctx.globalAlpha=rdy?.95:.35;ctx.beginPath();ctx.moveTo(pl.x+cx*a0,pl.y+cy*a0);ctx.lineTo(pl.x+cx*h.d,pl.y+cy*h.d);
   ctx.setLineDash([10,7]);ctx.lineDashOffset=-T*40;ctx.strokeStyle=INK;ctx.lineWidth=6.5;ctx.stroke();ctx.strokeStyle='#ff7ad8';ctx.lineWidth=3.5;ctx.stroke();ctx.restore()}
@@ -2457,6 +2544,7 @@ function drawHook(){
  if(hook.st==='idle'){drawAim();return}
  const gs=P.eq.hook?P.eq.hook.gems:[];
  if(hook.st==='pull'){for(const e of hook.pulled)if(!e.dead&&(e.pulled||e===hook.head))drawChain(pl.x,pl.y,e.x,e.y);if(pl.yank&&hook.head)drawChain(pl.x,pl.y,hook.head.x,hook.head.y)}
+ else if(hook.st==='curl'||hook.st==='drag'){const p=hook.ct.p,dr=hook.st==='drag';let x=pl.x,y=pl.y;for(let i=1;i<p.pts.length;i++){if(dr?p.L[i]<=hook.s:p.L[i]>=hook.s)continue;drawChain(x,y,p.pts[i][0],p.pts[i][1]);x=p.pts[i][0];y=p.pts[i][1]}drawChain(x,y,hook.x,hook.y)}
  else drawChain(pl.x,pl.y,hook.x,hook.y);
  const a=hook.st==='pull'&&hook.head?Math.atan2(hook.head.y-pl.y,hook.head.x-pl.x):(hook.st==='retract'?Math.atan2(hook.y-pl.y,hook.x-pl.x):hook.dir);
  ctx.save();ctx.translate(hook.x,hook.y);ctx.rotate(a);
@@ -2563,12 +2651,12 @@ function snapGear(eq){
 function eqWith(it,hint){
  const eq=Object.assign({},P.eq);
  if(it.slot==='weapon'){
-  if(it.h===2){eq.offhand=null;eq.weapon=it}
-  else{let k=hint==='off'?'offhand':'weapon';if(eq.weapon&&eq.weapon.h===2){eq.weapon=null;k='weapon'}if(k==='offhand'&&!eq.weapon)k='weapon';eq[k]=it}
- }else if(it.slot==='ring'){const k=hint==='r2'?'ring2':hint==='r1'?'ring1':(!eq.ring1?'ring1':!eq.ring2?'ring2':'ring1');eq[k]=it}
- else if(it.slot==='shield'){if(eq.weapon&&eq.weapon.h===2)eq.weapon=null;eq.offhand=it}
+  if(it.h===2){eq.offhand=null;eq.weapon=carryGems(it,eq.weapon)}
+  else{let k=hint==='off'?'offhand':'weapon';if(k==='offhand'&&(!eq.weapon||eq.weapon.h===2))k='weapon';eq[k]=carryGems(it,eq[k])}
+ }else if(it.slot==='ring'){const k=hint==='r2'?'ring2':hint==='r1'?'ring1':(!eq.ring1?'ring1':!eq.ring2?'ring2':'ring1');eq[k]=carryGems(it,eq[k])}
+ else if(it.slot==='shield'){if(eq.weapon&&eq.weapon.h===2)eq.weapon=null;eq.offhand=carryGems(it,eq.offhand)}
  else if(it.slot==='hook'){const c=Object.assign({},it);c.gems=it.gems.slice();const old=P.eq.hook;if(old&&old!==it)for(const g of old.gems)if(c.gems.length<c.sockets)c.gems.push(g);eq.hook=c}
- else eq[it.slot]=it;
+ else eq[it.slot]=carryGems(it,eq[it.slot]);
  return eq;
 }
 function weaponSolo(it){return snapGear(Object.assign({},P.eq,{weapon:it||null,offhand:null})).melee}
@@ -2586,7 +2674,7 @@ function cmpHtml(it){
 }
 function badge(it,base,refW){
  if(isSock(it))return'';
- if(it.slot==='weapon'){const v=weaponSolo(it);return'<span class="bdg '+(v>refW?'up':v<refW?'dn':'eq')+'">'+v+'</span>'}
+ if(it.slot==='weapon'){const v=weaponSolo(carryGems(it,P.eq.weapon));return'<span class="bdg '+(v>refW?'up':v<refW?'dn':'eq')+'">'+v+'</span>'}
  if(it.slot==='shield'){const cur=shieldEq(),v=it.blk,o=cur?cur.blk:0;return'<span class="bdg '+(v>o?'up':v<o?'dn':'eq')+'">'+v+'%</span>'}
  const a=snapGear(eqWith(it));
  if(it.slot==='hook')return'<span class="bdg '+(a.hook>base.hook?'up':a.hook<base.hook?'dn':'eq')+'">'+a.hook+'</span>';
@@ -2847,13 +2935,13 @@ function drawPreview(){
 }
 function equipItem(it,hint){
  const idx=P.bag.indexOf(it);if(idx<0)return;P.bag.splice(idx,1);
- const put=k=>{const old=P.eq[k];if(old){if(k==='hook'){for(const g of old.gems){if(it.gems.length<it.sockets)it.gems.push(g);else P.bag.push(g)}old.gems=[]}P.bag.push(old)}P.eq[k]=it};
+ const put=k=>{const old=P.eq[k];if(old){const was=(old.gems||[]).slice(),had=(it.gems||[]).length;it.gems=carryGems(it,old).gems||[];const rest=was.filter(g=>!it.gems.includes(g));P.bag.push(...rest);if(old.gems)old.gems=[];P.bag.push(old);const mv=it.gems.length-had;if(was.length)toast(mv?mv+' socketed '+(mv>1?'items':'item')+' moved over'+(rest.length?', '+rest.length+' to Materials':''):'Socketed items moved to Materials','#7fe8d8')}P.eq[k]=it};
  let k=it.slot;
  if(it.slot==='weapon'){
-  if(it.h===2){if(P.eq.offhand){P.bag.push(P.eq.offhand);P.eq.offhand=null}k='weapon'}
-  else{k=hint==='off'?'offhand':'weapon';if(P.eq.weapon&&P.eq.weapon.h===2){P.bag.push(P.eq.weapon);P.eq.weapon=null;k='weapon'}if(k==='offhand'&&!P.eq.weapon)k='weapon'}
+  if(it.h===2){if(P.eq.offhand){stow(P.eq.offhand);P.eq.offhand=null}k='weapon'}
+  else{k=hint==='off'?'offhand':'weapon';if(k==='offhand'&&P.eq.weapon&&P.eq.weapon.h===2)k='weapon';if(k==='offhand'&&!P.eq.weapon)k='weapon'}
  }else if(it.slot==='ring'){k=hint==='r2'?'ring2':hint==='r1'?'ring1':(!P.eq.ring1?'ring1':!P.eq.ring2?'ring2':'ring1')}
- else if(it.slot==='shield'){k='offhand';if(P.eq.weapon&&P.eq.weapon.h===2){P.bag.push(P.eq.weapon);P.eq.weapon=null;toast('Two-hander moved to the bag - shields need a one-handed weapon','#ffd84a')}}
+ else if(it.slot==='shield'){k='offhand';if(P.eq.weapon&&P.eq.weapon.h===2){stow(P.eq.weapon);P.eq.weapon=null;toast('Two-hander moved to the bag - shields need a one-handed weapon','#ffd84a')}}
  put(k);sel={src:'eq',k};compile();
 }
 $('#menu').addEventListener('click',e=>{
@@ -2863,7 +2951,7 @@ $('#menu').addEventListener('click',e=>{
  else if(a==='selEq'){const k=t.dataset.k;sel=P.eq[k]?{src:'eq',k}:null}
  else if(a==='selBag'){sel={src:'bag',k:t.dataset.k}}
  else if(a==='equip'){const it=getSel();if(it)equipItem(it,t.dataset.h)}
- else if(a==='unequip'){const it=getSel();if(it&&sel.src==='eq'){P.eq[sel.k]=null;P.bag.push(it);sel=null;compile()}}
+ else if(a==='unequip'){const it=getSel();if(it&&sel.src==='eq'){const n=(it.gems||[]).length;P.eq[sel.k]=null;stow(it);if(n)toast('Socketed items moved to Materials','#7fe8d8');sel=null;compile()}}
  else if(a==='sell'){const it=getSel();if(it&&sel.src==='bag'&&!it.fav){retSock(it);P.souls+=sellVal(it);P.bag.splice(P.bag.indexOf(it),1);const nx=isSock(it)&&P.bag.find(i=>isSock(i)&&stkKey(i)===stkKey(it));sel=nx?{src:'bag',k:nx.id}:null}}
  else if(a==='upgrade'||a==='upgradeEq'){const it=a==='upgrade'?getSel():P.eq[t.dataset.k];if(it&&canUp(it)){if(upgrade(it)){compile();toast(tn(it)+' - damage '+it.dmg,'#ffd84a')}else toast('Not enough souls or obols','#ff8a8a')}}
  else if(a==='sellEq'){const it=getSel();if(it&&sel.src==='eq'){
@@ -3015,6 +3103,7 @@ P.ulSeen=P.ulSeen||{};for(const k in UNL)if((P.depth||0)>UNL[k])P.ulSeen[k]=1;
 if(!P.gift1){P.gift1=1;for(const wt of[pick(['labrys','cleaver2','broadsword','maul']),pick(['kopis','cleaver','dagger'])])if(bagN()<BAG)P.bag.push(genItem(Math.max(2,P.best||1),{rar:'magic',slot:'weapon',wt}));save()}
 if(!P.gift2){P.gift2=1;if(bagN()<BAG){const sh=genItem(Math.max(2,P.best||1),{rar:'magic',slot:'shield',st:'kite'});if(!sh.aff.some(a=>a.k==='thorns'))sh.aff[0]={k:'thorns',v:Math.round(rand(3,10)*SHIELD_BIG)};P.bag.push(sh)}if(bagN()<BAG)P.bag.push(genItem(Math.max(2,P.best||1),{rar:'magic',slot:'shield',st:'buckler'}));save()}
 if(!P.gift3){P.gift3=1;if(unl('lith')||P.best>0||P.lvl>1)P.bag.push(mkLith(1),mkLith(1),mkLith(1),mkLith(2),mkSkull(1));save()}
+for(const i of P.bag.slice())if(!isSock(i))retSock(i); /* gems left inside gear in the bag go to Materials */
 P.have=P.have||{};for(const i of P.bag)if(i&&UNL[i.type]&&!i.gift)P.have[i.type]=1;
 if(!P.gift4&&(P.best>0||P.lvl>1)){P.gift4=1;const g=mkGem(pick(Object.keys(ELEM)),1);g.gift=1;let msg=ELEM[g.el].i+' Welcome back! A free '+ELEM[g.el].n+' gem is in your bag';if(bagN()<BAG){P.bag.push(g);const h=P.eq.hook;if(h&&(h.gems||[]).length>=h.sockets&&h.sockets<MAXSOCK){h.sockets++;msg+=' + a free hook socket'}}else msg='Welcome back!';P.welcome=msg;save()}
 if(!P.relMsg&&(P.depth||0)>UNL.relic){P.relMsg=1;P.welcome=(P.welcome?P.welcome+'. ':'')+'New: bosses can drop RELICS. Pick one to hunt in the Forge'}
@@ -3026,7 +3115,7 @@ enemies=[];texts=[];parts=[];slashes=[];bolts=[];drops=[];orbs=[];projs=[];allie
 pl={x:0,y:0,face:0,r:15,hp:1,inv:0,flash:0,swing:0,hand:0,swingSide:1,roll:null,rc:ROLL.CH,blk:0,trail:[]};hook={st:'idle',pulled:[],cd:0,cdMax:3};
 run={wave:0,kills:0,souls:0,queue:[],active:false,boss:null,time:0,rest:1,dmg:mkDmg()};
 window.__dbg={MEDU,CERB,cerbMuzzle,get decor(){return decor},drawHero,MINO,BOSSES,get enemies(){return enemies},spawnEnemy,get run(){return run},get pl(){return pl},dropLoot,showVictory,unl,UNL,packSave,unpackSave,fbText,logRun,get dprCap(){return dprCap},get DPR(){return DPR},set adaptOn(v){adaptOn=v},ENDLESS,mult,curM,setTint,setBadge,eliteMods,mkLith,mkSkull,lithIcon,reforge,bestIl,sockFx,hurtPlayer,shieldEq,doRoll,get P(){return P},get S(){return S},get F(){return F},get run(){return run},get pl(){return pl},get hook(){return hook},get enemies(){return enemies},get state(){return state},set state(v){state=v},
- genItem,genGem,mkGem,compile,spawnEnemy,startRun,throwHook,update,render,equipItem,hurt,drops:()=>drops,orbs:()=>orbs,aimHook,startWave,parts:()=>parts,icon,drawWpn,armoryHtml,pad,padPoll,upgrade,upCost,upgradeSection,snapGear,weaponSolo,gemBreak,eqWith,cmpHtml,gemPanel,renderMenu,zones:()=>zones,applySlow,texts:()=>texts,save,switchProf,addProf,curProf,get PROF(){return PROF},get SAVEKEY(){return SAVEKEY},OPT,gy,gyroEv,gyroTick,gyroCenter,aimHit,sfx,sCount,SFX,get AC(){return AC},RELICS,RELIC,mkRelic,relQ,affQ,relicForge,forgeRelic,relicIcon,relicSection,dropRelic,curBi,TRK,mWant,get mCur(){return mCur},get mBuf(){return mBuf},get mFail(){return mFail},get gTrk(){return gTrk},music,openMenu,setTab(t){tab=t;renderMenu()},setSel(s){sel=s;renderMenu()},RECIPES,PARTS,recInfo,recMake,forgeRecipe,recipeSection,stacks,bagN,partIcon,calcDps,set eyeA(v){weyeA=v},NECTAR,drinkNectar,nectarSection,maxSips,pad,setPrompts};
+ genItem,genGem,mkGem,compile,spawnEnemy,startRun,throwHook,update,render,equipItem,hurt,drops:()=>drops,orbs:()=>orbs,aimHook,startWave,parts:()=>parts,icon,drawWpn,armoryHtml,pad,padPoll,upgrade,upCost,upgradeSection,snapGear,weaponSolo,gemBreak,eqWith,cmpHtml,gemPanel,renderMenu,zones:()=>zones,applySlow,texts:()=>texts,save,switchProf,addProf,curProf,get PROF(){return PROF},get SAVEKEY(){return SAVEKEY},OPT,gy,gyroEv,gyroTick,gyroCenter,aimHit,sfx,sCount,SFX,get AC(){return AC},RELICS,RELIC,mkRelic,relQ,affQ,relicForge,forgeRelic,relicIcon,relicSection,dropRelic,curBi,TRK,mWant,get mCur(){return mCur},get mBuf(){return mBuf},get mFail(){return mFail},get gTrk(){return gTrk},music,openMenu,setTab(t){tab=t;renderMenu()},setSel(s){sel=s;renderMenu()},RECIPES,PARTS,recInfo,recMake,forgeRecipe,recipeSection,stacks,bagN,partIcon,calcDps,set eyeA(v){weyeA=v},NECTAR,drinkNectar,nectarSection,maxSips,pad,setPrompts,projs:()=>projs,joy,colList,hitCol,colSpr,catchAim,losBlocked,carryGems,COLS_,CATCH,coverR,get hook(){return hook}};
 requestAnimationFrame(frame);
 })();
 </script>
