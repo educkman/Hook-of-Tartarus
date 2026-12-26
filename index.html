@@ -663,7 +663,7 @@ function loadProfile(){
  return defaultProfile();
 }
 function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(P))}catch(e){}}
-const BUILD='v19.1 alpha - 26 Dec 2026';
+const BUILD='v19.2 alpha - 26 Dec 2026';
 function logRun(win){const l=P.log||(P.log=[]);l.push({dp:(P.depth||0)-(win?1:0),w:run.wave,win:win?1:0,lv:P.lvl,k:run.kills,t:Math.round(run.time||0)});while(l.length>15)l.shift()}
 const ERRS=[];addEventListener('error',e=>{ERRS.push(String(e.message||'').slice(0,80)+' @'+(e.lineno||''));if(ERRS.length>3)ERRS.shift()});
 function xpNeed(l){return Math.round(36*Math.pow(l,1.45))}
@@ -698,8 +698,9 @@ const dpsBuf=[];let T=0,shakeT=0,shakeA=0,camX=0,camY=0;
 const keys={};
 const joy={on:false,id:-1,bx:0,by:0,x:0,y:0,dx:0,dy:0,used:false};
 /* ---- Nectar flask: sips per run, not a drop. heal = share of max health over t seconds; from/from2 = boss wins needed for the 1st and 2nd sip; hint = health share where the button starts to pulse in a boss fight. Tune here ---- */
-const NECTAR={heal:.3,t:3,from:1,from2:3,s:8000,o:8,hint:.35};
-const nectOk=()=>(P.depth||0)>=NECTAR.from,maxSips=()=>nectOk()?1+(P.flask2?1:0):0;
+/* gift = in the very first run the flask is given when this wave is cleared; after that you always have it */
+const NECTAR={heal:.3,t:3,from:1,gift:4,from2:3,s:8000,o:8,hint:.35};
+const nectOk=()=>!!P.nect||(P.depth||0)>=NECTAR.from,maxSips=()=>nectOk()?1+(P.flask2?1:0):0;
 function drinkNectar(){
  if(state!=='play'||!run||!nectOk()||pl.hp<=0||pl.stone>0||run.nect>0)return;
  if(run.sips<1){sfx('ui');ftext(pl.x,pl.y-pl.r-16,'EMPTY','#b9b0d0',16);return}
@@ -1581,7 +1582,7 @@ function update(dt){
   if(run.queue.length){run.spawnT-=dt;if(run.spawnT<=0&&enemies.length<36){spawnEnemy(run.queue.shift());run.spawnT=.38}}
   else if(enemies.length===0){
    run.active=false;run.rest=3.5;run.boss=null;
-   pl.hp=Math.min(S.maxHp,pl.hp+S.maxHp*.25);toast('Wave '+run.wave+' cleared','#7fe8d8');P.best=Math.max(P.best,run.wave);save();
+   pl.hp=Math.min(S.maxHp,pl.hp+S.maxHp*.25);toast('Wave '+run.wave+' cleared','#7fe8d8');if(!nectOk()&&run.wave>=NECTAR.gift){P.nect=P.nectMsg=1;run.sips=maxSips();run.rest=Math.max(run.rest,3.2);sfx('nectar');banner('NECTAR','One sip per run heals '+Math.round(NECTAR.heal*100)+'%. Save it for the boss!',{c:'#ffc85a'})}P.best=Math.max(P.best,run.wave);save();
   }
  }
  // enemies
@@ -3398,7 +3399,7 @@ function forgeRecipe(r){const f=recInfo(r);if(!f.ok)return null;const n=catchUp(
  for(const k in f.Q.need)P.parts[k]-=f.Q.need[k];P.souls-=f.Q.s;P.obols-=f.Q.o;
  for(const k in f.b)delete f.b[k];Object.assign(f.b,n);compile();return f.b}
 function nectarSection(){
- if(!nectOk())return'<div class="sec"><h3>NECTAR</h3><p style="color:#7a7298">Locked. Beat the boss once to get a flask.</p></div>';
+ if(!nectOk())return'<div class="sec"><h3>NECTAR</h3><p style="color:#7a7298">Locked. Clear wave '+NECTAR.gift+' to get a flask.</p></div>';
  const lock=(P.depth||0)<NECTAR.from2,ok=P.souls>=NECTAR.s&&P.obols>=NECTAR.o;
  return'<div class="sec"><h3>NECTAR</h3><p>Your flask holds '+maxSips()+' sip'+(maxSips()>1?'s':'')+' per run. A sip heals '+Math.round(NECTAR.heal*100)+'% of your health over '+NECTAR.t+' seconds.</p>'+(P.flask2?'<p style="color:#8fe86a">The flask is fully upgraded.</p>':lock?'<p style="color:#7a7298">Second sip: beat the boss '+NECTAR.from2+' times to unlock.</p>':'<div class="rowb"><span>Second sip: '+NECTAR.s+'👻 + '+NECTAR.o+'🪙</span><button class="btn sm" data-a="flask" '+(ok?'':'disabled')+'>UPGRADE</button></div>')+'</div>'}
 let rcOpen={};
