@@ -558,6 +558,19 @@ const LITH=[null,
  {n:'Lithos of the Styx',l:'ζ',c:'#3fe0cf',d:'#137a70',w:{dmg:15},a:{resAll:10},v:280},
  {n:'Gorgon Scale',l:'η',c:'#6bff5b',d:'#1f8a14',w:{petri:8},a:{block:4,hp:50},v:450},
  {n:"Gorgon's Eye",l:'θ',c:'#ff3b3b',d:'#8a0f0f',w:{petri:15,dmg:15},a:{resAll:15,block:5},v:800}];
+/* merging counts loose stones and stones in sockets (worn gear, then the stored weapon set). One socketed stone always takes part, so the better one ends up in that socket; the rest come from Materials first, and other sockets are only emptied when needed */
+const sameStone=(g,ty,el,tr)=>!!g&&g.type===ty&&g.tier===tr&&(ty!=='gem'||g.el===el);
+function stoneFind(ty,el,tr){const loose=P.bag.filter(g=>sameStone(g,ty,el,tr)),sock=[];
+ const look=(it,where)=>{if(it&&it.gems)it.gems.forEach(g=>{if(sameStone(g,ty,el,tr))sock.push({it,g,where})})};
+ for(const k of['hook','weapon',...EQORDER.filter(k=>k!=='hook'&&k!=='weapon')])look(P.eq[k],'');
+ if(P.alt)for(const k in P.alt)look(P.alt[k],' (stored set)');
+ return{loose,sock,n:loose.length+sock.length}}
+function stoneMerge(ty,el,tr,nw){const f=stoneFind(ty,el,tr);if(f.n<3)return null;
+ const home=f.sock[0]||null,eat=[...f.loose,...f.sock.slice(1)].slice(0,home?2:3);
+ for(const x of eat){if(x.it)x.it.gems.splice(x.it.gems.indexOf(x.g),1);else P.bag.splice(P.bag.indexOf(x),1)}
+ if(home)home.it.gems[home.it.gems.indexOf(home.g)]=nw;else P.bag.push(nw);
+ compile();return home?tn(home.it)+home.where:'Materials'}
+const stoneCnt=f=>'x'+f.n+(f.sock.length?' <small>('+f.sock.length+' in sockets)</small>':'');
 const LMAX=8,LFUSE=t=>({s:60*t*t,o:Math.floor(t/2)}),SKFUSE=t=>({s:80*t,o:0});
 const mkSkull=t=>({id:uid(),type:'skull',tier:t}),mkLith=t=>({id:uid(),type:'lith',tier:t});
 const sockName=i=>i.type==='gem'?gemName(i):i.type==='skull'?SKULLN[i.tier]:LITH[i.tier].n;
@@ -612,7 +625,7 @@ function loadProfile(){
  return defaultProfile();
 }
 function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(P))}catch(e){}}
-const BUILD='v18.1 alpha - 26 Dec 2026';
+const BUILD='v18.2 alpha - 26 Dec 2026';
 function logRun(win){const l=P.log||(P.log=[]);l.push({dp:(P.depth||0)-(win?1:0),w:run.wave,win:win?1:0,lv:P.lvl,k:run.kills,t:Math.round(run.time||0)});while(l.length>15)l.shift()}
 const ERRS=[];addEventListener('error',e=>{ERRS.push(String(e.message||'').slice(0,80)+' @'+(e.lineno||''));if(ERRS.length>3)ERRS.shift()});
 function xpNeed(l){return Math.round(36*Math.pow(l,1.45))}
@@ -2923,14 +2936,14 @@ function renderMenu(){
   else{h+='<p>'+hk.name+' has <b>'+ns+'</b> socket'+(ns===1?'':'s')+'. Hephaestus can forge another.</p>'+(SOCKFAIL[ns]?'<p style="color:#ff8a8a">Socket '+(ns+1)+' has a '+Math.round(SOCKFAIL[ns]*100)+'% chance to fail (costs are lost).</p>':'');
    h+='<div class="rowb"><span>Cost: '+cost[0]+'👻'+(cost[1]?' + '+cost[1]+'🪙':'')+'</span><button class="btn sm" data-a="addsock" '+(P.souls>=cost[0]&&P.obols>=cost[1]?'':'disabled')+'>FORGE</button></div>';
    h+='<div class="rowb"><span>Titan\'s Chisel x'+P.chisels+' (free, never fails)</span><button class="btn sm alt" data-a="chisel" '+(P.chisels>0?'':'disabled')+'>USE</button></div>'}
-  h+='</div><div class="sec"><h3>MERGE GEMS</h3><p>3 gems of the same element and tier combine into 1 of the next tier. Only gems in your bag count.</p>';
+  h+='</div><div class="sec"><h3>MERGE GEMS</h3><p>3 gems of the same element and tier combine into 1 of the next tier. Gems in sockets count too, and the better gem stays in the socket.</p>';
   let any=false;
-  if(unl('gem'))for(const el in ELEM)for(const tr of[1,2]){const c=P.bag.filter(g=>isGem(g)&&g.el===el&&g.tier===tr).length;if(c>0){any=true;h+='<div class="rowb"><span>'+ELEM[el].i+' '+TIERN[tr-1]+' '+ELEM[el].n+' x'+c+'</span><button class="btn sm" data-a="merge" data-el="'+el+'" data-t="'+tr+'" '+(c>=3?'':'disabled')+'>MERGE</button></div>'}}
+  if(unl('gem'))for(const el in ELEM)for(const tr of[1,2]){const sf=stoneFind('gem',el,tr),c=sf.n;if(c>0){any=true;h+='<div class="rowb"><span>'+ELEM[el].i+' '+TIERN[tr-1]+' '+ELEM[el].n+' '+stoneCnt(sf)+'</span><button class="btn sm" data-a="merge" data-el="'+el+'" data-t="'+tr+'" '+(c>=3?'':'disabled')+'>MERGE</button></div>'}}
   if(!unl('gem'))h+=lockTxt('gem');else if(!any)h+='<p style="color:#7a7298">No gems in the bag.</p>';
-  h+='</div><div class="sec"><h3>FUSE LITHOS & SKULLS</h3><p>3 of the same tier fuse into 1 of the next tier. The Gorgon tiers (7 and 8) mostly come from fusing. Every boss drops a Lithos soul.</p>';
+  h+='</div><div class="sec"><h3>FUSE LITHOS & SKULLS</h3><p>3 of the same tier fuse into 1 of the next tier. Socketed ones count too, and the better one stays in the socket. The Gorgon tiers (7 and 8) mostly come from fusing. Every boss drops a Lithos soul.</p>';
   let any2=false;
-  if(unl('lith'))for(let tr=1;tr<LMAX;tr++){const c=P.bag.filter(g=>g.type==='lith'&&g.tier===tr).length;if(c){any2=true;const f=LFUSE(tr);h+='<div class="rowb"><span><img class="ic" alt="" src="'+lithIcon(tr).url+'" style="width:24px;height:24px;vertical-align:middle"> '+LITH[tr].n+' x'+c+' → <span style="color:'+LITH[tr+1].c+'">'+LITH[tr+1].n+'</span><br><small>'+f.s+'👻'+(f.o?' + '+f.o+'🪙':'')+'</small></span><button class="btn sm" data-a="fuseL" data-ty="lith" data-t="'+tr+'" '+(c>=3&&P.souls>=f.s&&P.obols>=f.o?'':'disabled')+'>FUSE</button></div>'}}
-  if(unl('skull'))for(let tr=1;tr<3;tr++){const c=P.bag.filter(g=>g.type==='skull'&&g.tier===tr).length;if(c){any2=true;const f=SKFUSE(tr);h+='<div class="rowb"><span>💀 '+SKULLN[tr]+' x'+c+' → '+SKULLN[tr+1]+'<br><small>'+f.s+'👻</small></span><button class="btn sm" data-a="fuseL" data-ty="skull" data-t="'+tr+'" '+(c>=3&&P.souls>=f.s?'':'disabled')+'>FUSE</button></div>'}}
+  if(unl('lith'))for(let tr=1;tr<LMAX;tr++){const sf=stoneFind('lith',null,tr),c=sf.n;if(c){any2=true;const f=LFUSE(tr);h+='<div class="rowb"><span><img class="ic" alt="" src="'+lithIcon(tr).url+'" style="width:24px;height:24px;vertical-align:middle"> '+LITH[tr].n+' '+stoneCnt(sf)+' → <span style="color:'+LITH[tr+1].c+'">'+LITH[tr+1].n+'</span><br><small>'+f.s+'👻'+(f.o?' + '+f.o+'🪙':'')+'</small></span><button class="btn sm" data-a="fuseL" data-ty="lith" data-t="'+tr+'" '+(c>=3&&P.souls>=f.s&&P.obols>=f.o?'':'disabled')+'>FUSE</button></div>'}}
+  if(unl('skull'))for(let tr=1;tr<3;tr++){const sf=stoneFind('skull',null,tr),c=sf.n;if(c){any2=true;const f=SKFUSE(tr);h+='<div class="rowb"><span>💀 '+SKULLN[tr]+' '+stoneCnt(sf)+' → '+SKULLN[tr+1]+'<br><small>'+f.s+'👻</small></span><button class="btn sm" data-a="fuseL" data-ty="skull" data-t="'+tr+'" '+(c>=3&&P.souls>=f.s?'':'disabled')+'>FUSE</button></div>'}}
   if(!unl('skull'))h+=lockTxt('skull')+(unl('lith')?'':lockTxt('lith'));else if(!unl('lith'))h+=lockTxt('lith');else if(!any2)h+='<p style="color:#7a7298">No Lithos souls or skulls in the bag.</p>';
   h+='</div><div class="sec"><h3>LITHOS SOULS</h3><p>Souls turned to stone. Socket them into gear. Colour and Greek letter show the tier.</p>';
   if(!unl('lith'))h+=lockTxt('lith');else for(let tr=1;tr<=LMAX;tr++){const L=LITH[tr];h+='<div class="lrow"><img alt="" src="'+lithIcon(tr).url+'"><div><b style="color:'+L.c+'">'+tr+'. '+L.n+'</b><br><small>Weapon: '+fxText(L.w)+'<br>Armour / jewellery: '+fxText(L.a)+'</small></div></div>'}
@@ -2991,7 +3004,7 @@ $('#menu').addEventListener('click',e=>{
  else if(a==='reroll'){const it=getSel(),i=+t.dataset.i;if(it&&it.aff[i]){const c=rrCost(it);if(P.souls>=c.s&&P.obols>=c.o){P.souls-=c.s;P.obols-=c.o;const others=it.aff.filter((_,j)=>j!==i).map(q=>q.k),pool=poolFor(it.slot).filter(k=>!others.includes(k)),old=aff2s(it.aff[i]);it.aff[i]=rollAff([pick(pool)],1,it.ilvl,it.slot)[0];it.rr=(it.rr||0)+1;it.spent=(it.spent||0)+c.s;compile();toast(old+' → '+aff2s(it.aff[i]),'#c9a8ff')}else toast('Not enough souls or obols','#ff8a8a')}}
  else if(a==='reforge'){const it=getSel();if(it){const nl=bestIl(),c=rfCost(it,nl);if(nl>it.ilvl&&P.souls>=c.s&&P.obols>=c.o){P.souls-=c.s;P.obols-=c.o;reforge(it,nl);it.spent=(it.spent||0)+c.s;compile();toast(it.name+' reforged to item level '+nl,'#ffd84a')}}}
  else if(a==='fav'){const it=getSel();if(it){it.fav=!it.fav;sel.conf=false}}
- else if(a==='fuseL'){const ty=t.dataset.ty,tr=+t.dataset.t,c=ty==='lith'?LFUSE(tr):SKFUSE(tr);if(P.bag.filter(g=>g.type===ty&&g.tier===tr).length>=3&&P.souls>=c.s&&P.obols>=c.o){let n=0;P.bag=P.bag.filter(g=>{if(n<3&&g.type===ty&&g.tier===tr){n++;return false}return true});P.souls-=c.s;P.obols-=c.o;const nw=ty==='lith'?mkLith(tr+1):mkSkull(tr+1);P.bag.push(nw);sel={src:'bag',k:nw.id};toast('Fused: '+sockName(nw),sockCol(nw))}}
+ else if(a==='fuseL'){const ty=t.dataset.ty,tr=+t.dataset.t,c=ty==='lith'?LFUSE(tr):SKFUSE(tr);if(P.souls>=c.s&&P.obols>=c.o){const nw=ty==='lith'?mkLith(tr+1):mkSkull(tr+1),w=stoneMerge(ty,null,tr,nw);if(w){P.souls-=c.s;P.obols-=c.o;sel=w==='Materials'?{src:'bag',k:nw.id}:null;toast(sockName(nw)+' is now in: '+w,sockCol(nw))}}}
  else if(a==='part'){const q=PARTS[t.dataset.k];toast(q.n+': dropped by '+q.from+', used for recipes in the Forge',q.c)}
  else if(a==='flask'){if(!P.flask2&&(P.depth||0)>=NECTAR.from2&&P.souls>=NECTAR.s&&P.obols>=NECTAR.o){P.souls-=NECTAR.s;P.obols-=NECTAR.o;P.flask2=1;if(run)run.sips++;sfx('nectar');toast('Your flask now holds 2 sips','#ffc85a')}}
  else if(a==='recB')recPick[t.dataset.r]=t.dataset.k;
@@ -3004,7 +3017,7 @@ $('#menu').addEventListener('click',e=>{
  else if(a==='addsock'){const hk=P.eq.hook,ns=hk.sockets,cost=SOCKCOST[Math.min(ns,MAXSOCK-1)];
   if(P.souls>=cost[0]&&P.obols>=cost[1]&&ns<MAXSOCK){P.souls-=cost[0];P.obols-=cost[1];if(Math.random()<SOCKFAIL[ns])toast('The forge cracked - socket failed!','#ff5a4d');else{hk.sockets++;toast('Socket added ('+hk.sockets+'/'+MAXSOCK+')','#7fe8d8')}}}
  else if(a==='chisel'){const hk=P.eq.hook;if(P.chisels>0&&hk&&hk.sockets<MAXSOCK){P.chisels--;hk.sockets++;toast("Titan's Chisel: socket added",'#ff8a1f')}}
- else if(a==='merge'){const el=t.dataset.el,tr=+t.dataset.t;let c=0;P.bag=P.bag.filter(g=>{if(c<3&&isGem(g)&&g.el===el&&g.tier===tr){c++;return false}return true});if(c===3){P.bag.push(mkGem(el,tr+1));toast(ELEM[el].n+' gem upgraded!',ELEM[el].c)}}
+ else if(a==='merge'){const el=t.dataset.el,tr=+t.dataset.t,nw=mkGem(el,tr+1),w=stoneMerge('gem',el,tr,nw);if(w)toast(sockName(nw)+' is now in: '+w,ELEM[el].c)}
  else if(a==='scrap'){let v=0;P.bag=P.bag.filter(i=>{if(isJunk(i)){v+=sellVal(i);return false}return true});P.souls+=v;sel=null;toast('Sold junk for '+v+' souls','#ffd84a')}
  renderMenu();updPips();save();
 });
@@ -3137,7 +3150,7 @@ if(P.welcome){const w=$('#welcomeTxt');w.textContent=P.welcome;w.classList.remov
 enemies=[];texts=[];parts=[];slashes=[];bolts=[];drops=[];orbs=[];projs=[];allies=[];tels=[];zones=[];
 pl={x:0,y:0,face:0,r:15,hp:1,inv:0,flash:0,swing:0,hand:0,swingSide:1,roll:null,rc:ROLL.CH,blk:0,trail:[]};hook={st:'idle',pulled:[],cd:0,cdMax:3};
 run={wave:0,kills:0,souls:0,queue:[],active:false,boss:null,time:0,rest:1,dmg:mkDmg()};
-window.__dbg={MEDU,CERB,cerbMuzzle,get decor(){return decor},drawHero,MINO,BOSSES,get enemies(){return enemies},spawnEnemy,get run(){return run},get pl(){return pl},dropLoot,showVictory,unl,UNL,packSave,unpackSave,fbText,logRun,get dprCap(){return dprCap},get DPR(){return DPR},set adaptOn(v){adaptOn=v},ENDLESS,mult,curM,setTint,setBadge,eliteMods,mkLith,mkSkull,lithIcon,reforge,bestIl,sockFx,hurtPlayer,shieldEq,doRoll,get P(){return P},get S(){return S},get F(){return F},get run(){return run},get pl(){return pl},get hook(){return hook},get enemies(){return enemies},get state(){return state},set state(v){state=v},
+window.__dbg={stoneFind,MEDU,CERB,cerbMuzzle,get decor(){return decor},drawHero,MINO,BOSSES,get enemies(){return enemies},spawnEnemy,get run(){return run},get pl(){return pl},dropLoot,showVictory,unl,UNL,packSave,unpackSave,fbText,logRun,get dprCap(){return dprCap},get DPR(){return DPR},set adaptOn(v){adaptOn=v},ENDLESS,mult,curM,setTint,setBadge,eliteMods,mkLith,mkSkull,lithIcon,reforge,bestIl,sockFx,hurtPlayer,shieldEq,doRoll,get P(){return P},get S(){return S},get F(){return F},get run(){return run},get pl(){return pl},get hook(){return hook},get enemies(){return enemies},get state(){return state},set state(v){state=v},
  genItem,genGem,mkGem,compile,spawnEnemy,startRun,throwHook,update,render,equipItem,hurt,drops:()=>drops,orbs:()=>orbs,aimHook,startWave,parts:()=>parts,icon,drawWpn,armoryHtml,pad,padPoll,upgrade,upCost,upgradeSection,snapGear,weaponSolo,gemBreak,eqWith,cmpHtml,gemPanel,renderMenu,zones:()=>zones,applySlow,texts:()=>texts,save,switchProf,addProf,curProf,get PROF(){return PROF},get SAVEKEY(){return SAVEKEY},OPT,gy,gyroEv,gyroTick,gyroCenter,aimHit,sfx,sCount,SFX,get AC(){return AC},RELICS,RELIC,mkRelic,relQ,affQ,relicForge,forgeRelic,relicIcon,relicSection,dropRelic,curBi,TRK,mWant,get mCur(){return mCur},get mBuf(){return mBuf},get mFail(){return mFail},get gTrk(){return gTrk},music,openMenu,setTab(t){tab=t;renderMenu()},setSel(s){sel=s;renderMenu()},RECIPES,PARTS,recInfo,recMake,forgeRecipe,recipeSection,stacks,bagN,partIcon,calcDps,set eyeA(v){weyeA=v},NECTAR,drinkNectar,nectarSection,maxSips,pad,setPrompts,projs:()=>projs,joy,colList,hitCol,colSpr,catchAim,losBlocked,carryGems,COLS_,CATCH,coverR,get hook(){return hook}};
 requestAnimationFrame(frame);
 })();
