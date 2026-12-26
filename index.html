@@ -219,6 +219,7 @@ body.pad #hookBtn{opacity:.28}
 .recipe{border-top:1px dashed #4a4068;padding:10px 0 8px}.rchd{display:flex;gap:10px;align-items:center}.rchd img{width:84px;height:84px;flex:none}.rchd b{font:400 21px/1.1 Bangers,Impact,sans-serif;letter-spacing:.04em}
 .rcp{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}.rcp>div{display:flex;gap:7px;align-items:center;flex:1 1 140px;border:2px solid #4a4068;border-radius:6px;padding:4px 7px;font-size:12px;line-height:1.25}.rcp>div.ok{border-color:#5fd43a}.rcp img{width:34px;height:34px;flex:none}.rcb{display:flex;gap:6px;overflow-x:auto;padding:4px}.rcb .cell{width:52px;flex:none}
 .relrow img{width:52px;height:52px}.relb{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 4px}
+.shareMsg{font-size:13px;line-height:1.4;color:#ffd84a;text-align:center;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}.shareMsg:not(:empty){margin:8px auto 0;max-width:320px}
 #dead h1{margin:0;font-size:min(12vw,66px);color:#ff4a3a;transform:rotate(-2deg)}
 #dead .st{margin:12px 0 16px;font-size:16px;line-height:1.6}
 </style>
@@ -282,7 +283,8 @@ body.pad #hookBtn{opacity:.28}
       <div class="row" style="margin-top:8px"><button class="btn sm" id="profAdd">ADD PLAYER</button></div>
     </div>
     <div class="row"><button class="btn" id="startBtn">DESCEND</button><button class="btn alt" id="titleBag">GEAR &amp; FORGE</button></div>
-    <div class="row" style="margin-top:10px"><button class="btn sm alt" id="titleOpts">SETTINGS</button><button class="btn sm alt" id="titleTools">SAVE &amp; FEEDBACK</button></div>
+    <div class="row" style="margin-top:10px"><button class="btn sm alt" id="titleOpts">SETTINGS</button><button class="btn sm alt" id="titleTools">SAVE &amp; FEEDBACK</button><button class="btn sm" id="titleShare">SHARE GAME</button></div>
+    <div class="shareMsg" aria-live="polite"></div>
     <p id="padTitle" class="padonly" style="font-size:14px;color:#7fe8d8;margin-top:10px"></p>
     <p style="font-size:12px;color:#7a7298;margin-top:14px"><b style="color:#ffd84a">ALPHA</b> - art, sound and balance will change. Progress saves in this browser. <span id="buildTxt"></span></p>
   </div>
@@ -297,6 +299,8 @@ body.pad #hookBtn{opacity:.28}
       <button class="btn sm" data-o="aim"></button><button class="btn sm" data-o="gyro"></button>
       <p style="margin:0;max-width:300px;font-size:13px;color:#a89cc8">Gyro: tilt the phone to point the hook. The way you hold it when the run starts is the middle.</p>
       <button class="btn sm alt" id="oFull">FULL SCREEN</button>
+      <button class="btn sm" id="oShare">SHARE GAME</button>
+      <div class="shareMsg" aria-live="polite"></div>
     </div>
     <div id="oMsg" style="min-height:36px;margin:10px auto;max-width:320px;color:#ffd84a;font-size:14px"></div>
     <button class="btn" id="oClose">BACK</button>
@@ -626,7 +630,7 @@ function loadProfile(){
  return defaultProfile();
 }
 function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(P))}catch(e){}}
-const BUILD='v18.5 alpha - 26 Dec 2026';
+const BUILD='v18.6 alpha - 26 Dec 2026';
 function logRun(win){const l=P.log||(P.log=[]);l.push({dp:(P.depth||0)-(win?1:0),w:run.wave,win:win?1:0,lv:P.lvl,k:run.kills,t:Math.round(run.time||0)});while(l.length>15)l.shift()}
 const ERRS=[];addEventListener('error',e=>{ERRS.push(String(e.message||'').slice(0,80)+' @'+(e.lineno||''));if(ERRS.length>3)ERRS.shift()});
 function xpNeed(l){return Math.round(36*Math.pow(l,1.45))}
@@ -3090,6 +3094,14 @@ $('#oTrk').innerHTML=MMODES.map(m=>'<button class="btn sm alt" data-m="'+m[0]+'"
 $('#oTrk').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;OPT.mm=b.dataset.m;OPT.mus=1;mShuf=-1;saveOpt();optUI()});
 $('#oVol').addEventListener('click',()=>{OPT.mv={low:'mid',mid:'high',high:'low'}[OPT.mv||'mid'];saveOpt();optUI()});
 function openOpts(){$('#oMsg').textContent='';optUI();$('#opts').classList.remove('hidden')}
+/* ---- share: opens the phone's share sheet; where that is blocked (the Claude link, some computers) the link is copied instead ---- */
+const SHARE={title:'Hook of Tartarus',text:'Try Hook of Tartarus - a hack and slash in the Greek underworld. Free, in your browser:',url:'https://educkman.github.io/Hook-of-Tartarus/'};
+async function shareGame(){
+ const say=t=>{for(const e of document.querySelectorAll('.shareMsg'))e.textContent=t};say('');
+ if(navigator.share)try{await navigator.share(SHARE);return}catch(e){if(e&&e.name==='AbortError')return} /* closed the share sheet: nothing to do */
+ say(await copyTxt(null,SHARE.text+' '+SHARE.url)?'Link copied. Paste it in a message.':'Copy this link: '+SHARE.url);
+}
+$('#titleShare').addEventListener('click',shareGame);$('#oShare').addEventListener('click',shareGame);
 for(const id of['#titleOpts','#deadOpts','#mOpts'])$(id).addEventListener('click',openOpts);
 $('#oClose').addEventListener('click',()=>$('#opts').classList.add('hidden'));
 $('#oFull').addEventListener('click',async()=>{$('#oMsg').textContent=await goFull()});
