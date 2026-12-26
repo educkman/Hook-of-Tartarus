@@ -663,7 +663,7 @@ function loadProfile(){
  return defaultProfile();
 }
 function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(P))}catch(e){}}
-const BUILD='v19.2 alpha - 26 Dec 2026';
+const BUILD='v19.3 alpha - 26 Dec 2026';
 function logRun(win){const l=P.log||(P.log=[]);l.push({dp:(P.depth||0)-(win?1:0),w:run.wave,win:win?1:0,lv:P.lvl,k:run.kills,t:Math.round(run.time||0)});while(l.length>15)l.shift()}
 const ERRS=[];addEventListener('error',e=>{ERRS.push(String(e.message||'').slice(0,80)+' @'+(e.lineno||''));if(ERRS.length>3)ERRS.shift()});
 function xpNeed(l){return Math.round(36*Math.pow(l,1.45))}
@@ -924,12 +924,13 @@ function toxoAI(e,dt,d,ux,uy,sp,dm){
  if(d>TOXO.keep[1]){e.x+=ux*sp*dt;e.y+=uy*sp*dt}else if(d<TOXO.keep[0]){e.x-=ux*sp*.9*dt;e.y-=uy*sp*.9*dt}else{e.x+=-uy*sp*.45*e.od*dt;e.y+=ux*sp*.45*e.od*dt}
  if(e.cd<=0&&d<400&&busy('toxo',['aim'])<TOXO.pack){e.st='aim';e.sT=TOXO.aim;e.sA=Math.atan2(uy,ux)}
 }
+const FIRSTBOSS=.75; /* health of the very first boss (depth 1 only), so new players are not scared off */
 function spawnEnemy(type){
  const dp=P.depth||0,d=EN[type],xm=curM()-1,sc=(1+.2*(run.wave-1))*(1+.35*dp)*(1+ENDLESS.hp*xm),dsc=(1+.08*(run.wave-1))*(1+.15*dp)*(1+ENDLESS.dmg*xm);
  let x,y,tries=0;
  do{const a=rand(0,TAU),rr=rand(320,470);x=pl.x+Math.cos(a)*rr;y=pl.y+Math.sin(a)*rr;tries++}while(Math.hypot(x,y)>R_ARENA-45&&tries<40);
  if(Math.hypot(x,y)>R_ARENA-45){const a=Math.atan2(y,x);x=Math.cos(a)*(R_ARENA-70);y=Math.sin(a)*(R_ARENA-70)}
- const bs=type==='boss'?{...BOSSES[curBi()],...BMUL[dp%BCYC]}:null,hp=d.hp*sc*(bs?(1+.25*(run.wave/5-1))*Math.max(bs.hpm,bs.hpMin||0):1);
+ const bs=type==='boss'?{...BOSSES[curBi()],...BMUL[dp%BCYC]}:null,hp=d.hp*sc*(bs?(1+.25*(run.wave/5-1))*Math.max(bs.hpm,bs.hpMin||0)*(dp===0?FIRSTBOSS:1):1);
  const e={type,def:bs?{...d,...bs,spd:d.spd*bs.spm}:d,x,y,r:d.r,hp,mhp:hp,dmg:d.dmg*dsc*(bs?bs.dm:1),mass:d.mass,kx:0,ky:0,flash:0,atkT:rand(.3,1),shootT:rand(1,2.2),t:rand(0,10),slow:0,frozen:0,stun:0,cold:0,pulled:null,burn:null,poison:null,bleed:null,weak:0,dead:false,dotT:0,acc:{},boss:type==='boss',slamT:4,sumT:9,ringT:6,tier:dp,chgT:6,chgW:0,chgD:0,chgA:0,chgHit:false,ring2:0,enr:false,spawn:.35,elem:null,res:null};
  if(xm>0&&(type==='brute'||type==='boss'))eliteMods(e,xm+1);
  if(type==='mage')e.me=pick(ELK);
