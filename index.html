@@ -208,6 +208,9 @@ body.pad #hookBtn{opacity:.28}
 #np{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 2px);z-index:40;pointer-events:none;display:flex;align-items:center;gap:9px;background:rgba(7,6,12,.9);border:2px solid #000;border-left:5px solid #ff7ad8;border-radius:4px;box-shadow:3px 3px 0 #000;padding:5px 13px 5px 9px;transform:translateX(-115%);opacity:0;transition:transform .35s ease-out,opacity .35s}
 #np.show{transform:none;opacity:1}#opts:not(.hidden)~#np,body:has(#opts:not(.hidden)) #np{visibility:hidden}@media(orientation:portrait){#np{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 150px)}}#np i{font:normal 24px/1 system-ui,sans-serif;color:#ff7ad8}#np small{display:block;font-size:10px;line-height:1.1;letter-spacing:.12em;color:#a89cc8}#np b{font:400 19px/1.1 Bangers,Impact,sans-serif;letter-spacing:.05em;color:#fff}
 #oMus{border:2px solid #4a4068;border-radius:10px;padding:8px 10px 10px;max-width:340px;text-align:center}#oMus .ln{font-size:13px;color:#a89cc8;margin:0 0 6px}#oTrk{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-bottom:9px}#oNow{margin:8px 0 0!important}
+.stk{position:absolute;right:3px;bottom:1px;font-size:12px;color:#fff;text-shadow:1px 1px 0 #000,-1px 1px 0 #000,1px -1px 0 #000,-1px -1px 0 #000}
+.recipe{border-top:1px dashed #4a4068;padding:10px 0 8px}.rchd{display:flex;gap:10px;align-items:center}.rchd img{width:84px;height:84px;flex:none}.rchd b{font:400 21px/1.1 Bangers,Impact,sans-serif;letter-spacing:.04em}
+.rcp{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}.rcp>div{display:flex;gap:7px;align-items:center;flex:1 1 140px;border:2px solid #4a4068;border-radius:6px;padding:4px 7px;font-size:12px;line-height:1.25}.rcp>div.ok{border-color:#5fd43a}.rcp img{width:34px;height:34px;flex:none}.rcb{display:flex;gap:6px;overflow-x:auto;padding:4px}.rcb .cell{width:52px;flex:none}
 .relrow img{width:52px;height:52px}.relb{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 4px}
 #dead h1{margin:0;font-size:min(12vw,66px);color:#ff4a3a;transform:rotate(-2deg)}
 #dead .st{margin:12px 0 16px;font-size:16px;line-height:1.6}
@@ -391,6 +394,13 @@ const SHD={
 };
 const SHIELD_BIG=1.5,BIGK={thorns:1,armor:1,block:1,resFire:1,resCold:1,resLight:1,resPoison:1,resAll:1},BLOCK_CAP=50,RES_CAP=75;
 const AFFD={};AFF.forEach(a=>AFFD[a.k]=a);
+RAR.myth={n:'Forged',c:'#c78bff',aff:[4,4],m:1.1,v:140}; /* m 1.1 + the special (about +20%) = the damage of a legendary (1.3) */
+/* ---- monster parts: each enemy type drops one kind. ch = chance per kill. Kept as counters in P.parts ---- */
+const PARTS={bone:{n:'Shade Bone',pl:'Shade Bones',from:'Shades',e:'shade',ch:.1,c:'#f1e6cc'},eye:{n:'Wailing Eye',pl:'Wailing Eyes',from:'Wailing Souls',e:'spitter',ch:.13,c:'#c78bff'},tooth:{n:'Kobalos Tooth',pl:'Kobalos Teeth',from:'Kobaloi',e:'brute',ch:.22,c:'#ff9a7a'}};
+/* ---- recipe weapons: base weapon type + parts. every = swings between specials, k = special damage as a share of the swing: tune here ---- */
+const RECIPES={
+ scythe:{n:'The Wailing Reaper',wt:'scythe',base:'Scythe',need:{bone:20,eye:10},s:4000,o:3,every:5,k:.5,p:'Every 5th swing throws a ghost blade that flies out and comes back, cutting everything twice for 50% damage'},
+ axe:{n:'Maw of the Kobaloi',wt:'greataxe',base:'Greataxe',need:{tooth:12,bone:10},s:4000,o:3,every:4,k:.8,p:'Every 4th swing cracks the ground in front of you: 80% damage and a 0.9 second stun'}};
 RAR.relic={n:'Relic',c:'#ff6a8a',aff:[3,3],m:1,v:400};
 /* ---- relics: one per boss, same order as BOSSES. st = [stat, lowest, highest] at item level 1. RELIC = drop chance, chance that a drop is flawless, forge price: tune here ---- */
 const RELIC={drop:.15,flaw:.02,need:3,s:10000,o:10},FLAWC='#fff0a8';
@@ -522,7 +532,7 @@ const isGem=i=>i&&i.type==='gem';
 /* ---- socketables: gems, skulls, Lithos souls ---- */
 const isSock=i=>i&&(i.type==='gem'||i.type==='skull'||i.type==='lith');
 /* ---- unlock order: P.depth = bosses beaten. Gems from run 2, skulls from run 3, Lithos from run 4 ---- */
-const UNL={gem:1,skull:2,lith:3,relic:4},UNLN={gem:'Gems',skull:'Skulls',lith:'Lithos souls',relic:'Relics'};
+const UNL={gem:1,skull:2,lith:3,relic:4,recipe:5},UNLN={gem:'Gems',skull:'Skulls',lith:'Lithos souls',relic:'Relics',recipe:'Monster parts'};
 const unl=t=>(P.depth||0)>=UNL[t]||!!(P.have&&P.have[t]); /* P.have: old saves that already own that type keep using it */
 const lockTxt=t=>'<p style="color:#7a7298">Locked. '+UNLN[t]+' start dropping in run '+(UNL[t]+1)+' - beat the boss '+(UNL[t]===1?'once':UNL[t]+' times')+' to unlock.</p>';
 const SKULLN=['','Cracked Skull','Grim Skull','Titan Skull'],SKW=[0,5,8,12],SKA=[0,2,4,6];
@@ -554,7 +564,7 @@ function wGemPct(w){let t=0;for(const g of(w&&w.gems)||[])if(g.type==='gem')t+=G
 function retSock(it){if(it&&it.slot!=='hook'&&it.gems&&it.gems.length){for(const g of it.gems)P.bag.push(g);it.gems=[]}}
 const sellVal=i=>isGem(i)?i.tier*12:i.type==='skull'?i.tier*15:i.type==='lith'?LITH[i.tier].v:Math.round(RAR[i.rar].v*(1+.1*(i.ilvl-1)))+Math.round((i.spent||0)*.3);
 /* ---- weapon / hook upgrades ---- */
-const MAXUP=10,UPMUL={common:.6,magic:.8,rare:1,legend:1.4,set:1.2,relic:1.6},UPSOUL=[100,160,260,420,680,1100,1800,2900,4700,7500],UPOBOL=[0,0,0,0,1,1,2,2,3,4];
+const MAXUP=10,UPMUL={common:.6,magic:.8,rare:1,legend:1.4,set:1.2,relic:1.6,myth:1.4},UPSOUL=[100,160,260,420,680,1100,1800,2900,4700,7500],UPOBOL=[0,0,0,0,1,1,2,2,3,4];
 const canUp=it=>it&&!isSock(it)&&(it.slot==='weapon'||it.slot==='hook');
 const tn=it=>it?it.name+(it.up?' +'+it.up:''):'';
 function upCost(it){const l=it.up||0;return{s:Math.round(UPSOUL[l]*UPMUL[it.rar]*(1+.04*it.ilvl)),o:UPOBOL[l]}}
@@ -588,7 +598,7 @@ function loadProfile(){
  return defaultProfile();
 }
 function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(P))}catch(e){}}
-const BUILD='v15.1 alpha - 26 Dec 2026';
+const BUILD='v16 alpha - 26 Dec 2026';
 function logRun(win){const l=P.log||(P.log=[]);l.push({dp:(P.depth||0)-(win?1:0),w:run.wave,win:win?1:0,lv:P.lvl,k:run.kills,t:Math.round(run.time||0)});while(l.length>15)l.shift()}
 const ERRS=[];addEventListener('error',e=>{ERRS.push(String(e.message||'').slice(0,80)+' @'+(e.lineno||''));if(ERRS.length>3)ERRS.shift()});
 function xpNeed(l){return Math.round(36*Math.pow(l,1.45))}
@@ -624,7 +634,7 @@ const keys={};
 const joy={on:false,id:-1,bx:0,by:0,x:0,y:0,dx:0,dy:0,used:false};
 function newRun(){
  dpsBuf.length=0;
- run={wave:0,kills:0,souls:0,queue:[],spawnT:0,rest:1.2,active:false,time:0,boss:null,victoryT:0,dmg:mkDmg(),M:mult(),hunt:P.hunt!=null&&huntOk(P.hunt)?P.hunt:null,coin:0,gazeT:3,slowT:0,slowCd:0,bite:0};
+ run={wave:0,kills:0,souls:0,queue:[],spawnT:0,rest:1.2,active:false,time:0,boss:null,victoryT:0,dmg:mkDmg(),M:mult(),blades:[],cracks:[],spc:0,hunt:P.hunt!=null&&huntOk(P.hunt)?P.hunt:null,coin:0,gazeT:3,slowT:0,slowCd:0,bite:0};
  enemies=[];projs=[];drops=[];orbs=[];parts=[];texts=[];slashes=[];bolts=[];allies=[];tels=[];zones=[];
  compile();
  swapT=0;pl={x:0,y:0,r:15,hp:S.maxHp,face:0,inv:0,atkT:0,hand:0,flash:0,swing:0,swingSide:1,yank:null,regenAcc:0,slow:0,slowF:1,roll:null,rc:ROLL.CH,blk:0,trail:[]};
@@ -735,6 +745,7 @@ function dropLoot(e){
  const xm=curM()-1,base=ri(d.souls[0],d.souls[1])*(1+S.soulFind/100)*(1+.06*(run.wave-1))*(1+ENDLESS.soul*xm);
  const total=Math.max(1,Math.round(base)),n=Math.min(boss?14:4,total);
  for(let i=0;i<n;i++){const a=rand(0,TAU),s=rand(60,150);orbs.push({x:e.x,y:e.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,v:Math.max(1,Math.round(total/n)),t:0})}
+ for(const k in PARTS)if(PARTS[k].e===e.type&&unl('recipe')&&Math.random()<PARTS[k].ch)spawnDrop(e.x,e.y,{type:'part',k});
  let chance=e.type==='serpent'?.04:e.type==='shade'?.07:e.type==='spitter'?.09:e.type==='brute'?.3:1;
  const il=run.wave+(boss?1:0)+(P.depth||0)*5;
  const cnt=boss?4+Math.min(3,xm>>1):(Math.random()<Math.min(1,chance*(1+.25*xm))?1:0);
@@ -755,12 +766,15 @@ function spawnDrop(x,y,it){if(it&&it.ilvl&&it.ilvl>(P.maxIl||0))P.maxIl=it.ilvl;
 /* junk = what SELL JUNK takes: common and magic gear that is not a favourite, upgraded, socketed with something or paid for in the forge */
 const isJunk=i=>!isSock(i)&&!i.up&&!i.fav&&!i.spent&&!(i.gems||[]).length&&(i.rar==='common'||i.rar==='magic');
 /* never sold by a full bag: they go in even if that makes it more than full */
-const keepAlways=i=>isSock(i)||i.fav||i.rar==='legend'||i.rar==='set'||isRelic(i);
+const keepAlways=i=>isSock(i)||i.fav||i.rar==='legend'||i.rar==='set'||i.rar==='myth'||isRelic(i);
+/* only gear counts toward the bag limit: relics, gems, skulls, Lithos souls and parts have sections of their own */
+const isGear=i=>!isSock(i)&&!isRelic(i),bagN=()=>P.bag.reduce((n,i)=>n+(isGear(i)?1:0),0);
 function pickupDrop(d){
- const it=d.it;sfx(it.type!=='obol'&&(isSock(it)||it.type==='chisel'||(it.rar!=='common'&&it.rar!=='magic'))?'rare':'loot');
+ const it=d.it;if(it.type==='part'){P.parts=P.parts||{};P.parts[it.k]=(P.parts[it.k]||0)+1;sfx('loot');ftext(pl.x,pl.y-pl.r-14,'+1 '+PARTS[it.k].n,PARTS[it.k].c,14);return}
+ sfx(it.type!=='obol'&&(isSock(it)||it.type==='chisel'||(it.rar!=='common'&&it.rar!=='magic'))?'rare':'loot');
  if(it.type==='obol'){P.obols+=it.n;toast('+'+it.n+' Obol'+(it.n>1?'s':''),'#ffd84a');return}
  if(it.type==='chisel'){P.chisels++;toast("Titan's Chisel!",'#ff8a1f');return}
- if(P.bag.length>=BAG&&!keepAlways(it)){const v=sellVal(it);P.souls+=v;toast('Bag full - sold for '+v+' souls','#9c92c4');return}
+ if(bagN()>=BAG&&!keepAlways(it)){const v=sellVal(it);P.souls+=v;toast('Bag full - sold for '+v+' souls','#9c92c4');return}
  P.bag.push(it);
  toast(isSock(it)?sockName(it):it.name,isSock(it)?sockCol(it):itCol(it));
  if(!$('#menu').classList.contains('hidden'))renderMenu();
@@ -888,6 +902,26 @@ function relicTick(dt){
  if(run.slowCd>0)run.slowCd-=dt;if(run.slowT>0)run.slowT-=dt;
  if(F.rel4&&run.slowCd<=0&&pl.hp>0&&pl.hp<S.maxHp*.35){run.slowT=4;run.slowCd=25;slashes.push({x:pl.x,y:pl.y,ring:true,r:260,t:0,life:.6,col:'#ffd84a'});ftext(pl.x,pl.y-pl.r-16,'TIME SLOWS','#ffd84a',20);sfx('relic')}
 }
+function recSpecial(w,ang,dm){
+ const Q=RECIPES[w.rec];if(!Q||++run.spc<Q.every)return;run.spc=0;
+ if(w.rec==='scythe'){sfx('hook');run.blades.push({x:pl.x,y:pl.y,dx:Math.cos(ang),dy:Math.sin(ang),t:0,back:false,dmg:dm*Q.k,hit:new Set()})}
+ else{const L=250,wd=38;sfx('boom');shake(9,.25);vib(35);run.cracks.push({x:pl.x+Math.cos(ang)*20,y:pl.y+Math.sin(ang)*20,a:ang,L,t:0,life:.9,sd:Math.random()*9});
+  for(let i=0;i<14;i++){const f=rand(20,L);parts.push({x:pl.x+Math.cos(ang)*f+rand(-14,14),y:pl.y+Math.sin(ang)*f+rand(-14,14),vx:rand(-60,60),vy:-rand(60,190),life:.5,max:.5,col:i%2?'#8a7a9a':'#ff9a7a',size:rand(3,6),g:420})}
+  for(const e of enemies){if(e.dead)continue;const dx=e.x-pl.x,dy=e.y-pl.y,f=dx*Math.cos(ang)+dy*Math.sin(ang),q=Math.abs(-dx*Math.sin(ang)+dy*Math.cos(ang));if(f<-e.r||f>L+e.r||q>wd/2+e.r)continue;hurt(e,dm*Q.k,'phys',{canCrit:true,melee:true});if(!e.dead)e.stun=Math.max(e.stun,e.boss?.2:.9)}}
+}
+function updSpecials(dt){
+ for(const b of run.blades){b.t+=dt;const v=520;if(!b.back&&b.t>.45){b.back=true;b.hit.clear()}
+  if(b.back){const dx=pl.x-b.x,dy=pl.y-b.y,l=Math.hypot(dx,dy)||1;b.dx=dx/l;b.dy=dy/l;if(l<pl.r+12||b.t>3)b.dead=true}
+  b.x+=b.dx*v*dt;b.y+=b.dy*v*dt;
+  for(const e of enemies)if(!e.dead&&!b.hit.has(e)&&Math.hypot(e.x-b.x,e.y-b.y)<e.r+24){b.hit.add(e);hurt(e,b.dmg,'phys',{canCrit:true,melee:true});puff(e.x,e.y,'#c78bff',4,90,.3,3)}}
+ run.blades=run.blades.filter(b=>!b.dead);
+ for(const c of run.cracks)c.t+=dt;run.cracks=run.cracks.filter(c=>c.t<c.life);
+}
+function drawBlade(b){ctx.save();ctx.translate(b.x,b.y);ctx.rotate(-b.t*24);const f=(k,col,al)=>{ctx.globalAlpha=al;ctx.beginPath();ctx.arc(0,0,24*k,-.5,Math.PI*1.05);ctx.quadraticCurveTo(-6*k,20*k,24*k*Math.cos(-.5),24*k*Math.sin(-.5));ctx.closePath();ctx.fillStyle=col;ctx.fill()};
+ f(1.3,'#c78bff',.3);f(1,'#e6d6ff',.92);ctx.globalAlpha=1;ctx.lineWidth=3;ctx.strokeStyle=INK;ctx.stroke();ctx.restore()}
+function drawCrack(c){const al=Math.min(1,(c.life-c.t)/.4),g=Math.min(1,c.t/.12);ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.a);ctx.globalAlpha=al;const n=11,p=[];for(let i=0;i<=n;i++)p.push([c.L*g*i/n,Math.sin(i*2.3+c.sd)*8*(i?1:0)]);
+ for(const [q,col] of[[1,INK],[.62,'#ff7a4a'],[.28,'#ffe0a0']]){ctx.beginPath();p.forEach(([x,y],i)=>ctx.lineTo(x,y-(i===n?0:13*q*(1-i/n*.7))));for(let i=n;i>=0;i--)ctx.lineTo(p[i][0],p[i][1]+(i===n?0:13*q*(1-i/n*.7)));ctx.closePath();ctx.fillStyle=col;ctx.fill()}
+ ctx.strokeStyle=INK;ctx.lineWidth=3.5;ctx.beginPath();for(let i=2;i<n;i+=2){const d=i%4?1:-1;ctx.moveTo(p[i][0],p[i][1]);ctx.lineTo(p[i][0]+14,p[i][1]+d*19)}ctx.stroke();ctx.restore()}
 function fangBite(ang,dm){const R=150,A=1.9;sfx('boom');for(const k of[-.5,0,.5])slashes.push({x:pl.x,y:pl.y,ang:ang+k,arc:.5,range:R,t:0,life:.24,col:'#ff8a2a'});
  for(let i=0;i<16;i++){const a=ang+rand(-A/2,A/2),v=rand(160,330);parts.push({x:pl.x+Math.cos(a)*18,y:pl.y+Math.sin(a)*18,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.45,max:.45,col:i%3?'#ff7a1a':'#ffd84a',size:rand(3,6),g:0})}
  for(const e of enemies){if(e.dead)continue;const dx=e.x-pl.x,dy=e.y-pl.y,d=Math.hypot(dx,dy);if(d>R+e.r||Math.abs(norm(Math.atan2(dy,dx)-ang))>A/2+Math.atan2(e.r,Math.max(d,1)))continue;hurt(e,dm*(1+elemPct('fire')),'fire',{noShatter:true});if(!e.dead&&!(e.res&&e.res.fire>=1))e.burn={t:3,dps:Math.max(e.burn?e.burn.dps:0,dm*.12),spread:e.burn?e.burn.spread:false}}}
@@ -916,6 +950,7 @@ function doSwing(tgt){
   if(stun&&!e.boss&&Math.random()<.25){e.stun=Math.max(e.stun,.7);puff(e.x,e.y-e.r,'#ffe94d',3,40,.5,2.5)}
   puff(e.x,e.y,'#fff',3,90,.25,2.5);
  }
+ if(w.rec)recSpecial(w,ang,dm);
  if(F.rel3&&++run.bite>=4){run.bite=0;fangBite(ang,dm)}
  if(W.kb>=100)shake(2.5,.08);
 }
@@ -1251,7 +1286,7 @@ function update(dt){
  if(pl.stone>0)pl.stone-=dt;pl.inv-=dt;pl.flash-=dt;pl.atkT-=dt;if(pl.blkFx>0)pl.blkFx-=dt;if(pl.slow>0){pl.slow-=dt;if(pl.slow<=0)pl.slowF=1}pl.swing=Math.max(0,pl.swing-dt*6);
  pl.hp=Math.min(S.maxHp,pl.hp+(1.5+S.regen)*dt);
  {const f=pl.hp/S.maxHp;if(!pl.lowHp&&f<LOWHP.on&&pl.hp>0){pl.lowHp=1;sfx('low');vib([90,60,90]);if(run.lowW!==run.wave){run.lowW=run.wave;ftext(pl.x,pl.y-pl.r-36,'LOW HEALTH','#ff4a3a',24)}}else if(pl.lowHp&&f>LOWHP.off)pl.lowHp=0}
- relicTick(dt);
+ relicTick(dt);if(run.blades)updSpecials(dt);
  // facing + auto attack
  let near=null,nd=1e9;
  for(const e of enemies){if(e.dead)continue;const d=Math.hypot(e.x-pl.x,e.y-pl.y)-e.r;if(d<nd){nd=d;near=e}}
@@ -1305,7 +1340,7 @@ function update(dt){
  for(const d of drops){d.t+=dt;const k=Math.exp(-5*dt);d.vx*=k;d.vy*=k;d.x+=d.vx*dt;d.y+=d.vy*dt;
   const rr=Math.hypot(d.x,d.y);if(rr>R_ARENA-20){d.x*=(R_ARENA-20)/rr;d.y*=(R_ARENA-20)/rr}
   if(d.t>.4&&Math.hypot(pl.x-d.x,pl.y-d.y)<prad){d.dead=true;pickupDrop(d)}
-  else if(isRelic(d.it)&&d.t>1.2){const dx=pl.x-d.x,dy=pl.y-d.y,l=Math.hypot(dx,dy)||1;d.x+=dx/l*420*dt;d.y+=dy/l*420*dt}} /* relics fly to you, so none is left behind */
+  else if((isRelic(d.it)||d.it.type==='part')&&d.t>(d.it.type==='part'?.7:1.2)){const dx=pl.x-d.x,dy=pl.y-d.y,l=Math.hypot(dx,dy)||1;d.x+=dx/l*420*dt;d.y+=dy/l*420*dt}} /* relics fly to you, so none is left behind */
  drops=drops.filter(d=>!d.dead);
  // fx
  for(const p of parts){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;const k=Math.exp(-3*dt);p.vx*=k;p.vy*=k}
@@ -1914,10 +1949,11 @@ function drawShield(c,st,v,x,y,a,s,m,thorns,glow,ow){
   c.fillStyle='rgba(255,255,255,.55)';c.beginPath();c.arc(-s*.08,-s*.08,s*.07,0,TAU);c.fill()}
  c.restore();
 }
-const MCOL={common:['#e6e9ef','#8d93a0'],magic:['#b6d7ff','#4677c4'],rare:['#ffe88a','#c08a12'],legend:['#ffbb72','#c4561a'],set:['#90ffc0','#23955a']};
+const MCOL={common:['#e6e9ef','#8d93a0'],magic:['#b6d7ff','#4677c4'],rare:['#ffe88a','#c08a12'],legend:['#ffbb72','#c4561a'],set:['#90ffc0','#23955a'],myth:['#dcc8ff','#7448b8']};
 const WOOD=['#b07a42','#5e3a1a'],LTH='#3a2416';
 const WBB={greataxe:[-7,46,-9,20],labrys:[-7,49,-20,20],cleaver2:[-7,47,-5,16],greatsword:[-10,45,-9,9],broadsword:[-10,43,-7,7],scythe:[-7,42,-7,21],pike:[-7,49,-7,12],maul:[-7,44,-14,14],sword:[-10,41,-5,5],kopis:[-10,40,-5,12],axe:[-7,43,-8,15],cleaver:[-7,40,-5,14],mace:[-7,43,-11,11],dagger:[-10,29,-4,4]};
 /* draws a weapon with its grip at (x,y) pointing along angle a; L = length scale (40 = 2H on hero) */
+let weyeA=null; /* direction the Wailing Reaper's eye looks, null = straight ahead */
 function drawWpn(c,wt,v,x,y,a,L,m,glow,ow){
  v=v||0;m=m||MCOL.common;const k=L/40,lw=(ow||2.5)/k;
  c.save();c.translate(x,y);c.rotate(a);c.scale(k,k);c.lineJoin='round';c.lineCap='round';
@@ -1931,8 +1967,18 @@ function drawWpn(c,wt,v,x,y,a,L,m,glow,ow){
  const edge=fn=>{c.beginPath();fn();c.strokeStyle='rgba(255,255,255,.8)';c.lineWidth=lw*.42;c.stroke()};
  const hole=(cx,cy,r)=>{c.beginPath();c.arc(cx,cy,r,0,TAU);fs('#1a1328',lw*.7)};
  if(glow){const g=c.createRadialGradient(32,0,2,32,0,24);g.addColorStop(0,m[0]+'b0');g.addColorStop(1,m[0]+'00');c.fillStyle=g;c.beginPath();c.arc(32,0,24,0,TAU);c.fill()}
+ /* v 3 = recipe weapons: the parts that went in are visible */
+ const boneHaft=(x1,w)=>{const Bn=['#f6ecd4','#bda67e'],st=[-6,10,25,x1];for(let i=0;i<3;i++){rect(st[i],-w/2,st[i+1]-st[i],w,g2(-w/2,w/2,Bn))}for(const x of st.slice(0,3)){c.beginPath();c.arc(x,-w*.55,w*.62,0,TAU);fs(Bn[0]);c.beginPath();c.arc(x,w*.55,w*.62,0,TAU);fs(Bn[1])}rect(1,-w/2-.5,6,w+1,LTH)};
  switch(wt){
  case 'greataxe':
+  if(v===3){boneHaft(41,3);const D=['#a396b4','#54486a'];
+   for(const [x,k] of[[31,-1],[38,1]]){c.beginPath();c.moveTo(x-2.6,-1.6);c.quadraticCurveTo(x-1+k*2,-9,x+k*5,-11);c.quadraticCurveTo(x+3+k*3,-6,x+2.6,-1.6);c.closePath();fs(g2(-11,0,['#f6ecd4','#bda67e']))}
+   const P0=[40,-1.8],P1=[52,8],P2=[42,20],B=t=>[(1-t)**2*P0[0]+2*t*(1-t)*P1[0]+t*t*P2[0],(1-t)**2*P0[1]+2*t*(1-t)*P1[1]+t*t*P2[1]];
+   for(let i=0;i<5;i++){const a=B(.08+i*.18),b=B(.08+i*.18+.18),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,nx=b[1]-a[1],ny=a[0]-b[0],l=Math.hypot(nx,ny);poly([a[0]-nx/l,a[1]-ny/l,mx+nx/l*7.5,my+ny/l*7.5,b[0]-nx/l,b[1]-ny/l]);fs('#fff6e0',lw*.6)}
+   c.beginPath();c.moveTo(29,-1.8);c.lineTo(...P0);c.quadraticCurveTo(...P1,...P2);c.quadraticCurveTo(35,14,27,18);c.quadraticCurveTo(31,8,29,-1.8);c.closePath();fs(g2(-2,20,D));
+   c.beginPath();c.moveTo(39.4,.4);c.quadraticCurveTo(48.6,8.4,40.6,18);c.strokeStyle='#d8402e';c.lineWidth=lw*1.15;c.stroke();
+   c.beginPath();c.arc(37,6.5,2.3,0,TAU);fs('#ffb03a',lw*.7);c.fillStyle=INK;c.beginPath();c.ellipse(37,6.5,.7,1.7,0,0,TAU);c.fill();
+   rect(28.5,-2.6,11,5.2,'#b3342a');break}
   haft(41,3.4);poly([40.5,-1.7,45,0,40.5,1.7]);fs(g2(-2,2));
   if(v===2){poly([31,-1.8,37,-1.8,34,-9]);fs(g2(-9,0))}
   rect(29,-2.4,10,4.8,m[1]);
@@ -1973,6 +2019,14 @@ function drawWpn(c,wt,v,x,y,a,L,m,glow,ow){
   c.beginPath();c.moveTo(9,0);c.lineTo(34,0);c.strokeStyle='rgba(0,0,0,.4)';c.lineWidth=lw*.6;c.stroke();
   edge(()=>{c.moveTo(9,-4.1);c.lineTo(35,-4.1)});break;
  case 'scythe':
+  if(v===3){boneHaft(38,3);
+   c.beginPath();c.moveTo(35,-2.5);c.lineTo(43,-2.5);c.quadraticCurveTo(41,18,5,22);c.lineTo(11,17.6);c.lineTo(13,19);c.lineTo(17,15);c.lineTo(19.5,16.4);c.lineTo(23,12);c.lineTo(25.5,13);c.quadraticCurveTo(33,8,35,-2.5);c.closePath();fs(g2(-2,22));
+   edge(()=>{c.moveTo(41.2,2);c.quadraticCurveTo(37.5,15.5,11,20.4)});
+   c.beginPath();c.moveTo(35,-4);c.quadraticCurveTo(37,-9,41,-10);c.quadraticCurveTo(41,-6,43,-3);c.closePath();fs(g2(-10,-3));
+   circ(39,0,5.6,'#fbf6ff');
+   {let ex=1.6,ey=0;if(weyeA!=null&&c.getTransform){const M=c.getTransform(),X=Math.cos(weyeA),Y=Math.sin(weyeA),D=M.a*M.d-M.b*M.c||1,u=(M.d*X-M.c*Y)/D,w=(-M.b*X+M.a*Y)/D,l=Math.hypot(u,w)||1;ex=u/l*2;ey=w/l*2}
+    c.beginPath();c.arc(39+ex,ey,3,0,TAU);c.fillStyle='#a03aff';c.fill();c.beginPath();c.arc(39+ex*1.15,ey*1.15,1.5,0,TAU);c.fillStyle=INK;c.fill();c.beginPath();c.arc(37.6,-1.9,1.1,0,TAU);c.fillStyle='#fff';c.fill()}
+   break}
   haft(40,3);rect(13,-6,2.4,6,g2(-6,0,WOOD));
   if(v===1){poly([38,-1.6,42,-1.6,40,-7]);fs(g2(-7,0))}
   c.beginPath();c.moveTo(37,-1.6);c.lineTo(41.5,0);
@@ -2046,19 +2100,27 @@ function drawHookIcon(c,S,it){
 }
 const ICONS={};
 function icon(it){
- const S=96,gl=it.rar==='legend'||it.rar==='set'||(it.up||0)>=5,hk=it.slot==='hook',sh=it.slot==='shield',th=sh&&it.aff.some(a=>a.k==='thorns');
+ const S=96,gl=it.rar==='legend'||it.rar==='set'||it.rar==='myth'||(it.up||0)>=5,hk=it.slot==='hook',sh=it.slot==='shield',th=sh&&it.aff.some(a=>a.k==='thorns');
  const key=sh?'s|'+it.st+'|'+(it.v||0)+'|'+it.rar+'|'+th+'|'+gl:hk?'h|'+it.rar+'|'+it.sockets+'|'+(it.gems||[]).map(g=>g.el).join(',')+'|'+gl:'w|'+it.wt+'|'+(it.v||0)+'|'+it.rar+'|'+gl;
  let o=ICONS[key];if(o)return o;
  const cv2=document.createElement('canvas');cv2.width=cv2.height=S;const c=cv2.getContext('2d');
  if(gl||RANK[it.rar]>=3){const g=c.createRadialGradient(S/2,S/2,4,S/2,S/2,S/2);g.addColorStop(0,RCOL[it.rar][0]+'70');g.addColorStop(1,RCOL[it.rar][0]+'00');c.fillStyle=g;c.fillRect(0,0,S,S)}
  if(sh){const sc=it.st==='tower'?S*.36:it.st==='kite'?S*.38:S*.4;drawShield(c,it.st,it.v||0,S/2,S/2+(it.st==='buckler'?0:-S*.03),0,sc,MCOL[it.rar],th,gl,3.4)}
  else if(hk)drawHookIcon(c,S,it);
- else{const b=WBB[it.wt]||[-7,45,-8,8],th=-Math.PI/4,co=Math.cos(th),si=Math.sin(th);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+ else{const b=it.v===3?(it.wt==='scythe'?[-9,46,-11,23]:[-9,54,-12,23]):WBB[it.wt]||[-7,45,-8,8],th=-Math.PI/4,co=Math.cos(th),si=Math.sin(th);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   for(const [px,py] of[[b[0],b[2]],[b[1],b[2]],[b[0],b[3]],[b[1],b[3]]]){const rx=px*co-py*si,ry=px*si+py*co;x0=Math.min(x0,rx);x1=Math.max(x1,rx);y0=Math.min(y0,ry);y1=Math.max(y1,ry)}
   let sc=Math.min((S-12)/(x1-x0),(S-12)/(y1-y0));const W=WEAP[it.wt];if(W&&W.h===1)sc*=.9;
   drawWpn(c,it.wt,it.v,S/2-sc*(x0+x1)/2,S/2-sc*(y0+y1)/2,th,40*sc,MCOL[it.rar],gl,3.6)}
  o={cv:cv2,url:cv2.toDataURL()};ICONS[key]=o;return o;
 }
+const PICONS={};
+function partIcon(k){let o=PICONS[k];if(o)return o;const S=96,cv2=document.createElement('canvas');cv2.width=cv2.height=S;const c=cv2.getContext('2d');c.lineJoin=c.lineCap='round';
+ const P2=(f,col,w)=>{c.beginPath();f();c.fillStyle=col;c.fill();if(w!==0){c.lineWidth=w||6;c.strokeStyle=INK;c.stroke()}};
+ if(k==='bone'){c.translate(48,48);c.rotate(-.78);const sh=()=>{c.moveTo(-22,-7);c.lineTo(22,-7);c.arc(27,-11,10,2.6,.9);c.arc(27,11,10,-.9,-2.6);c.lineTo(-22,7);c.arc(-27,11,10,-.5,-2.2+TAU);c.arc(-27,-11,10,2.2,.5+TAU);c.closePath()};P2(sh,'#f6ecd4');c.save();c.beginPath();sh();c.clip();c.fillStyle='#bda67e';c.fillRect(-48,3,96,30);c.restore();c.beginPath();sh();c.lineWidth=6;c.strokeStyle=INK;c.stroke()}
+ if(k==='eye'){for(const [a,b,d,e] of[[30,66,20,84],[46,72,44,90],[64,68,74,84]]){c.beginPath();c.moveTo(a,b);c.quadraticCurveTo((a+d)/2+5,(b+e)/2,d,e);c.lineWidth=13;c.strokeStyle=INK;c.stroke();c.lineWidth=6;c.strokeStyle='#d8486a';c.stroke()}
+  P2(()=>c.arc(48,42,31,0,TAU),'#fbf6ff');c.save();c.beginPath();c.arc(48,42,28,0,TAU);c.clip();c.fillStyle='rgba(150,110,200,.35)';c.beginPath();c.arc(58,56,30,0,TAU);c.arc(44,36,30,0,TAU,true);c.fill();c.restore();P2(()=>c.arc(46,41,16,0,TAU),'#a03aff',4);P2(()=>c.arc(46,41,7.5,0,TAU),INK,0);P2(()=>c.arc(38,33,5,0,TAU),'#fff',0)}
+ if(k==='tooth'){P2(()=>{c.moveTo(22,30);c.quadraticCurveTo(20,12,36,14);c.quadraticCurveTo(48,20,60,14);c.quadraticCurveTo(78,12,74,32);c.quadraticCurveTo(72,66,46,88);c.quadraticCurveTo(26,60,22,30)},'#fff6e0');P2(()=>{c.moveTo(62,18);c.quadraticCurveTo(74,18,71,34);c.quadraticCurveTo(68,62,48,82);c.quadraticCurveTo(62,50,62,18)},'#d0b48a',0);P2(()=>{c.moveTo(20,26);c.quadraticCurveTo(18,9,36,11);c.quadraticCurveTo(48,17,60,11);c.quadraticCurveTo(80,9,76,28);c.quadraticCurveTo(62,24,56,32);c.quadraticCurveTo(48,24,40,33);c.quadraticCurveTo(32,24,20,26)},'#e8604a',5)}
+ o={cv:cv2,url:cv2.toDataURL()};PICONS[k]=o;return o}
 const RICONS={};
 function relicIcon(r,flaw){const key=r+'|'+(flaw?1:0);let o=RICONS[key];if(o)return o;const S=96,cv2=document.createElement('canvas');cv2.width=cv2.height=S;const c=cv2.getContext('2d');c.lineJoin=c.lineCap='round';
  const gl=flaw?'#fff0a8':['#5fd1c0','#e8a06a','#8fe86a','#ff7a2a','#ffd84a'][r],g=c.createRadialGradient(48,48,6,48,48,48);g.addColorStop(0,gl+(flaw?'ff':'90'));g.addColorStop(1,gl+'00');c.fillStyle=g;c.fillRect(0,0,S,S);
@@ -2096,8 +2158,8 @@ function armoryHtml(){
  for(const st in SHD){const D=SHD[st];h+='<div class="armrow"><div class="armic">'+[0,1,2].map(v=>'<img alt="" src="'+icon({slot:'shield',st,v,rar:rr[v],aff:v===2?[{k:'thorns',v:1}]:[]}).url+'">').join('')+'</div><div><b>'+D.n+'</b> <span style="color:#9c92c4">shield</span><br><small>blocks '+D.blk[0]+'-'+D.blk[1]+'% - '+D.tag+(st==='tower'?'':'')+'. Right: with thorns</small></div></div>'}
  return h+'</div>';
 }
-const RCOL={common:['#c8c2b4','#6e6a60'],magic:['#7fb4ff','#2e5ea8'],rare:['#ffd84a','#a8790a'],legend:['#ff9a3a','#a8420a'],set:['#4dff9a','#17804a']};
-const RANK={common:1,magic:2,rare:3,legend:4,set:4},LEATH=['#a8744a','#5e3e22'],CAPE={venom:'#3f9a2a',cerb:'#d2561a',hades:'#7a3fd0'};
+const RCOL={common:['#c8c2b4','#6e6a60'],magic:['#7fb4ff','#2e5ea8'],rare:['#ffd84a','#a8790a'],legend:['#ff9a3a','#a8420a'],set:['#4dff9a','#17804a'],myth:['#c78bff','#6a3aa8']};
+const RANK={common:1,magic:2,rare:3,legend:4,set:4,myth:4},LEATH=['#a8744a','#5e3e22'],CAPE={venom:'#3f9a2a',cerb:'#d2561a',hades:'#7a3fd0'};
 const gcol=(it,d)=>it?RCOL[it.rar]:(d||LEATH);
 function drawPlayer(){
  {const dd=Math.hypot(pl.x-(pl.lpx==null?pl.x:pl.lpx),pl.y-(pl.lpy==null?pl.y:pl.lpy));pl.lpx=pl.x;pl.lpy=pl.y;if(dd>.25&&!pl.yank){pl.mvT=T;pl.wd=(pl.wd||0)+dd}}
@@ -2105,6 +2167,7 @@ function drawPlayer(){
  if(pl.trail&&pl.trail.length){ctx.save();for(const q of pl.trail){ctx.globalAlpha=Math.max(0,q.t/.22)*.35;drawHero(q.x,q.y,pl.face,true,0,pl.hand,pl.swingSide,pl.r)}ctx.restore()}
  if(pl.roll){ctx.save();ctx.strokeStyle='rgba(127,232,216,.95)';ctx.lineWidth=3;ell(pl.x,pl.y+pl.r*.8,pl.r*1.6,pl.r*.65);ctx.stroke();ctx.restore()}
  const stn=pl.stone>0;if(stn)ctx.filter='grayscale(1) brightness(1.1) contrast(.85)';
+ {const w=P.eq.weapon;if(w&&w.rec==='scythe'){let b=null,bd=1e9;for(const e of enemies)if(!e.dead){const q=Math.hypot(e.x-pl.x,e.y-pl.y);if(q<bd){bd=q;b=e}}weyeA=b?Math.atan2(b.y-pl.y,b.x-pl.x):T*.8}}
  drawHero(pl.x,pl.y,pl.face,pl.flash>0||(!stn&&!pl.roll&&pl.inv>0&&Math.floor(T*30)%2===0),pl.swing,pl.hand,pl.swingSide,pl.r);
  {const pc=curProf().col,nm=curProf().name;ctx.save();ctx.strokeStyle=pc;ctx.lineWidth=3;ctx.globalAlpha=.85;ctx.beginPath();ctx.ellipse(pl.x,pl.y+pl.r*.6,pl.r*1.3,pl.r*.55,0,0,TAU);ctx.stroke();
   ctx.globalAlpha=1;ctx.font='700 13px sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#000';ctx.fillStyle=pc;ctx.strokeText(nm,pl.x,pl.y-pl.r*3.1);ctx.fillText(nm,pl.x,pl.y-pl.r*3.1);ctx.restore()}
@@ -2282,7 +2345,8 @@ function drawDecor(d){
  else{ctx.lineCap='round';ctx.strokeStyle=INK;ctx.lineWidth=8*s;ctx.beginPath();ctx.moveTo(x,y+4);ctx.lineTo(x,y-26*s);ctx.stroke();ctx.lineWidth=4*s;ctx.strokeStyle='#4a3a4a';ctx.stroke();ctx.lineWidth=6;ctx.strokeStyle=INK;for(const q of[[-1,-18],[1,-24],[-1,-30]]){ctx.beginPath();ctx.moveTo(x,y+q[1]*s*.6);ctx.lineTo(x+q[0]*14*s,y+(q[1]-10)*s);ctx.stroke()}ctx.lineWidth=3;ctx.strokeStyle='#4a3a4a';for(const q of[[-1,-18],[1,-24],[-1,-30]]){ctx.beginPath();ctx.moveTo(x,y+q[1]*s*.6);ctx.lineTo(x+q[0]*14*s,y+(q[1]-10)*s);ctx.stroke()}}
 }
 function drawDrop(d){
- const it=d.it,rar=it.type==='obol'||it.type==='chisel'?'#ffd84a':isSock(it)?sockCol(it):itCol(it);
+ const it=d.it,rar=it.type==='part'?PARTS[it.k].c:it.type==='obol'||it.type==='chisel'?'#ffd84a':isSock(it)?sockCol(it):itCol(it);
+ if(it.type==='part'){const y=d.y+Math.sin(T*3+d.bob)*3;ctx.fillStyle='rgba(0,0,0,.35)';ell(d.x,d.y+6,8,3);ctx.fill();ctx.drawImage(partIcon(it.k).cv,d.x-13,y-24,26,26);return}
  const rl=isRelic(it);
  const by=d.y,bob=Math.sin(T*3+d.bob)*3;
  ctx.fillStyle='rgba(0,0,0,.35)';ell(d.x,by+6,10,4);ctx.fill();
@@ -2381,6 +2445,7 @@ function render(){
  // telegraphs
  for(const t of tels){const k=t.t/t.max;ctx.fillStyle='rgba(255,60,40,'+(.12+.2*k)+')';ctx.beginPath();ctx.arc(t.x,t.y,t.r,0,TAU);ctx.fill();ctx.strokeStyle='rgba(255,80,50,.9)';ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.beginPath();ctx.arc(t.x,t.y,t.r,0,TAU);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='rgba(255,60,40,.55)';ctx.beginPath();ctx.arc(t.x,t.y,t.r*k,0,TAU);ctx.fill()}
  for(const z of zones){const al=Math.min(1,(z.life-z.t)/.7);ctx.fillStyle='rgba(110,60,190,'+(.22*al)+')';ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,TAU);ctx.fill();ctx.strokeStyle='rgba(185,150,255,'+(.8*al)+')';ctx.lineWidth=3;ctx.setLineDash([6,6]);ctx.lineDashOffset=-T*20;ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0}
+ if(run&&run.cracks)for(const c of run.cracks)drawCrack(c);
  // orbs
  for(const o of orbs){ctx.fillStyle='rgba(127,232,216,.28)';ctx.beginPath();ctx.arc(o.x,o.y,10,0,TAU);ctx.fill();ctx.fillStyle='#bff8ee';ctx.beginPath();ctx.arc(o.x,o.y,4.6,0,TAU);ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=INK;ctx.stroke()}
  // sortable entities
@@ -2393,6 +2458,7 @@ function render(){
  list.sort((a,b)=>a[0]-b[0]);
  for(const [,k,o] of list){ if(k===0)drawDecor(o);else if(k===1)drawEnemy(o);else if(k===2)drawAlly(o);else if(k===3)drawDrop(o);else drawPlayer()}
  for(const s of slashes)drawSlash(s);
+ if(run&&run.blades)for(const b of run.blades)drawBlade(b);
  drawHook();
  for(const p of projs){ctx.fillStyle='rgba(255,255,255,.25)';ctx.beginPath();ctx.arc(p.x,p.y,p.r+4,0,TAU);ctx.fill();ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,TAU);ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=INK;ctx.stroke()}
  for(const b of bolts){const al=1-b.t/b.life;ctx.globalAlpha=al;for(const[w,c]of[[7,INK],[3,b.col]]){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(b.pts[0][0],b.pts[0][1]);for(let i=1;i<b.pts.length;i++)ctx.lineTo(b.pts[i][0],b.pts[i][1]);ctx.stroke()}ctx.globalAlpha=1}
@@ -2430,9 +2496,11 @@ function liveDps(){
  let t=0;for(const d of dpsBuf)t+=d[1];
  return Math.round(t/Math.min(5,Math.max(1,run.time)));
 }
+/* average share the special adds against one target (the ghost blade hits twice) */
+const recPct=w=>{const Q=w.rec&&RECIPES[w.rec];return Q?Q.k*(w.rec==='scythe'?2:1)/Q.every:0};
 function calcDps(){
  const ws=weaponsEq(),dual=ws.length===2;let melee=10;
- if(ws.length){let sd=0,sc=0;for(const w of ws){const W=WEAP[w.wt],cc=clamp(S.crit+(W.crit||0),0,100)/100;sd+=w.dmg*dmgMulMelee(w)*(1+cc*(.5+S.critDmg/100))*(1+wGemPct(w));sc+=W.cd/(1+S.atkSpeed/100)*(dual?.62:1)}melee=(sd/ws.length)/(sc/ws.length)}
+ if(ws.length){let sd=0,sc=0;for(const w of ws){const W=WEAP[w.wt],cc=clamp(S.crit+(W.crit||0),0,100)/100;sd+=w.dmg*dmgMulMelee(w)*(1+cc*(.5+S.critDmg/100))*(1+wGemPct(w)+recPct(w));sc+=W.cd/(1+S.atkSpeed/100)*(dual?.62:1)}melee=(sd/ws.length)/(sc/ws.length)}
  const h=P.eq.hook,gs=h?h.gems:[],br=gemBreak(gs);
  const cd=Math.max(.8,3.2*(1-clamp(S.hookCd,0,70)/100));
  let hit=(h?h.dmg:10)*(1+S.dmg/100)*(1+clamp(S.crit,0,100)/100*(.5+S.critDmg/100));
@@ -2504,7 +2572,7 @@ function gemGain(g){
  const d=sum(gemBreak(gs.concat([g])))-sum(gemBreak(gs));
  return'<div class="ln">If socketed: <b style="color:'+ELEM[g.el].c+'">+'+fmtN(d)+'</b> dmg per pull'+(gs.length>=h.sockets?' <span class="dim">(no free socket)</span>':'')+'</div>';
 }
-function rarLegend(){return'<div class="rleg">'+['common','magic','rare','legend','set','relic'].map(k=>'<span style="color:'+RAR[k].c+'">&#9632; '+RAR[k].n+'</span>').join('')+'</div>'}
+function rarLegend(){return'<div class="rleg">'+['common','magic','rare','legend','set','myth','relic'].map(k=>'<span style="color:'+RAR[k].c+'">&#9632; '+RAR[k].n+'</span>').join('')+'</div>'}
 function gemPanel(){
  const gs=P.eq.hook?P.eq.hook.gems:[],br=gemBreak(gs),rd=(run&&run.dmg)?run.dmg:null;let tot=0;if(rd)for(const k in rd)tot+=rd[k];
  if(!gs.length&&tot<1)return'';
@@ -2578,10 +2646,35 @@ function itemLines(it,rr){
  if(it.armor)h+='<div class="ln">Armor <b>'+it.armor+'</b></div>';
  if(it.baseHp)h+='<div class="ln">Health <b>+'+it.baseHp+'</b></div>';
  {const c=rr&&!isRelic(it)?rrCost(it):null,ok=c&&P.souls>=c.s&&P.obols>=c.o;it.aff.forEach((a,i)=>{h+='<div class="ln g">'+aff2s(a)+qTag(affQ(it,i))+(c?'<button class="rr" data-a="reroll" data-i="'+i+'" '+(ok?'':'disabled')+' title="Reroll this affix">↻ '+c.s+'👻'+(c.o?'+'+c.o+'🪙':'')+'</button>':'')+'</div>'})}
+ if(it.rec)h+='<div class="ln" style="color:'+RAR.myth.c+'">★ '+RECIPES[it.rec].p+'</div>';
  if(it.power)h+='<div class="ln leg">★ '+POWERS[it.power]+'</div>';
  if(it.set){const sd=SETS[it.set],c=S.setCount[it.set]||0;h+='<div class="ln set" style="margin-top:4px"><b>'+sd.n+'</b> ('+c+' equipped)</div>';for(const b of sd.b)h+='<div class="ln '+(c>=b[0]?'set':'dim')+'">('+b[0]+') '+b[1]+'</div>'}
  return h;
 }
+const stkKey=i=>i.type+(i.el||'')+i.tier;
+/* gems, skulls and Lithos souls of the same kind share one cell */
+function stacks(){const m={};for(const i of P.bag)if(isSock(i))(m[stkKey(i)]=m[stkKey(i)]||[]).push(i);const o={gem:0,skull:1,lith:2};return Object.values(m).sort((a,b)=>o[a[0].type]-o[b[0].type]||(a[0].el||'').localeCompare(b[0].el||'')||b[0].tier-a[0].tier)}
+/* ---- recipes ---- */
+const recPick={};let rcArm='';
+function recBases(r){const Q=RECIPES[r];return[P.eq.weapon,P.alt&&P.alt.weapon,...P.bag].filter(i=>i&&i.slot==='weapon'&&i.wt===Q.wt&&!i.rec&&i.rar!=='set').sort((a,b)=>weaponSolo(b)-weaponSolo(a))}
+function recMake(r,b){ /* legendary strength at the base's own level; keeps its affixes, upgrades, sockets and gems */
+ const Q=RECIPES[r],it=JSON.parse(JSON.stringify(b));it.rec=r;it.rar='myth';it.v=3;it.name=Q.n;it.fav=true;delete it.power;
+ const d=Math.round(WEAP[Q.wt].dmg*(1+.14*(it.ilvl-1))*RAR.myth.m);it.d0=d;it.dmg=Math.round(d*(1+.1*(it.up||0)));
+ const miss=RAR.myth.aff[0]-it.aff.length;if(miss>0)it.aff.push(...rollAff(poolFor('weapon').filter(k=>!it.aff.some(a=>a.k===k)),miss,it.ilvl,'weapon'));
+ it.sockets=Math.max(it.sockets||0,1);it.gems=it.gems||[];return it}
+function recInfo(r){const Q=RECIPES[r],bs=recBases(r),b=bs.find(i=>i.id===recPick[r])||bs[0]||null,parts=Object.entries(Q.need).every(([k,n])=>((P.parts||{})[k]||0)>=n);return{Q,bs,b,parts,pay:P.souls>=Q.s&&P.obols>=Q.o,ok:!!b&&parts&&P.souls>=Q.s&&P.obols>=Q.o}}
+function forgeRecipe(r){const f=recInfo(r);if(!f.ok)return null;const n=recMake(r,f.b);
+ for(const k in f.Q.need)P.parts[k]-=f.Q.need[k];P.souls-=f.Q.s;P.obols-=f.Q.o;
+ for(const k in f.b)delete f.b[k];Object.assign(f.b,n);compile();return f.b}
+function recipeSection(){
+ let h='<div class="sec"><h3>RECIPES</h3>';if(!unl('recipe'))return h+lockTxt('recipe')+'</div>';
+ h+='<p>Monster parts + a weapon you own = a special weapon, as strong as a legendary and with its own attack. It keeps the level, stats, upgrades and gems of the weapon you put in, so a better one gives a better result.</p>';
+ for(const r in RECIPES){const f=recInfo(r),Q=f.Q;
+  h+='<div class="recipe"><div class="rchd"><img alt="" src="'+icon({slot:'weapon',wt:Q.wt,v:3,rar:'myth'}).url+'"><div><b style="color:'+RAR.myth.c+'">'+Q.n+'</b><br><small>'+Q.p+'.</small></div></div><div class="rcp">'+
+   Object.entries(Q.need).map(([k,n])=>{const c=(P.parts||{})[k]||0;return'<div class="'+(c>=n?'ok':'')+'"><img alt="" src="'+partIcon(k).url+'"><span><b>'+c+'/'+n+'</b> '+PARTS[k].pl+'<br><small>from '+PARTS[k].from+'</small></span></div>'}).join('')+'</div>'+
+   (f.bs.length?'<div class="ln dim" style="margin:6px 0 4px">'+(f.bs.length>1?'Choose the '+Q.base+' to use:':Q.base+' to use:')+'</div><div class="rcb">'+f.bs.slice(0,10).map(i=>'<div class="cell'+(i===f.b?' sel':'')+'" style="--c:'+itCol(i)+'" data-a="recB" data-r="'+r+'" data-k="'+i.id+'">'+iconOf(i)+(i.up?'<i>+'+i.up+'</i>':'')+'<span class="bdg eq">'+weaponSolo(i)+'</span></div>').join('')+'</div><div class="ln">'+tn(f.b)+', level '+f.b.ilvl+(f.b.power?'. <span style="color:#ff8a8a">Its legendary power is replaced</span>':'')+'</div>':'<div class="ln" style="color:#ff8a8a;margin-top:6px">You need a '+Q.base+'. Any rarity works except set pieces.</div>')+
+   '<div class="rowb"><span>Cost '+Q.s+'👻 + '+Q.o+'🪙</span><button class="btn sm" data-a="recF" data-r="'+r+'" '+(f.ok?'':'disabled')+'>'+(rcArm===r?'TAP AGAIN TO FORGE':'FORGE')+'</button></div></div>'}
+ return h+'</div>'}
 function getSel(){if(!sel)return null;if(sel.src==='eq')return P.eq[sel.k]||null;return P.bag.find(i=>i.id===sel.k)||null}
 function bestIl(){let m=P.maxIl||1;const all=[...P.bag,...Object.values(P.eq),P.alt&&P.alt.weapon,P.alt&&P.alt.offhand];for(const i of all)if(i&&!isSock(i)&&i.ilvl>m)m=i.ilvl;return m}
 function rfCost(it,nl){const d=nl-it.ilvl;return{s:Math.round(40*d*UPMUL[it.rar]*(1+.03*nl)),o:Math.ceil(d/5)}}
@@ -2656,12 +2749,13 @@ function renderMenu(){
   for(const s of EQORDER){const it=P.eq[s];const c=it?(isGem(it)?'#fff':itCol(it)):'#4a4068';
    const dis=s==='offhand'&&P.eq.weapon&&P.eq.weapon.h===2;
    h+='<div class="slot'+(sel&&sel.src==='eq'&&sel.k===s?' sel':'')+'" style="--c:'+c+(dis?';opacity:.35':'')+'" data-a="selEq" data-k="'+s+'">'+(it?iconOf(it):SLOTIC[s])+(it?'<span class="sp">'+sellVal(it)+'</span>':'')+(it&&it.slot==='weapon'?'<span class="dp">'+weaponSolo(it)+'</span>':'')+(it&&it.slot==='hook'?'<span class="dp">'+base.hook+'</span>':'')+'<small>'+SLOTN[s]+(isRelic(it)?' '+relQ(it)+'%':'')+'</small></div>'}
-  h+='</div><div class="bagTitle bang">BAG '+P.bag.length+'/'+BAG+'</div><div class="ln dim" style="margin:-3px 0 6px;font-size:11px">Slots: gold = sell value, orange = weapon / hook DPS. Bag numbers: weapon DPS, hook DPS or total DPS change if equipped (green = upgrade).</div>'+rarLegend()+'<div class="ln dim" style="margin:-2px 0 6px;font-size:11px">Rarity colours: more affixes and higher stats as you go right. Legendary has a unique power, Set pieces give bonuses when worn together.</div><div class="baggrid">';
-  const n=Math.max(BAG,P.bag.length);
-  for(let i=0;i<n;i++){const it=P.bag[i];if(!it){h+='<div class="cell empty"></div>';continue}
-   const c=isSock(it)?sockCol(it):itCol(it);
-   h+='<div class="cell'+(sel&&sel.src==='bag'&&sel.k===it.id?' sel':'')+'" style="--c:'+c+'" data-a="selBag" data-k="'+it.id+'">'+iconOf(it)+(it.fav?'<b class="fv">★</b>':'')+(isSock(it)?(it.type==='lith'?'':'<i>'+ROM[it.tier]+'</i>'):(isRelic(it)?'<i>'+relQ(it)+'%</i>':it.up?'<i>+'+it.up+'</i>':''))+(it.slot==='weapon'&&it.h===2?'<b class="hh">2H</b>':'')+badge(it,base,refW)+'</div>'}
   h+='</div>';
+  const cell=(it,n)=>{const c=isSock(it)?sockCol(it):itCol(it);
+   return'<div class="cell'+(sel&&sel.src==='bag'&&(sel.k===it.id||n&&sel.stk===stkKey(it))?' sel':'')+'" style="--c:'+c+'" data-a="selBag" data-k="'+it.id+'">'+iconOf(it)+(it.fav?'<b class="fv">★</b>':'')+(isSock(it)?(it.type==='lith'?'':'<i>'+ROM[it.tier]+'</i>'):(isRelic(it)?'<i>'+relQ(it)+'%</i>':it.up?'<i>+'+it.up+'</i>':''))+(it.slot==='weapon'&&it.h===2?'<b class="hh">2H</b>':'')+(n?(n>1?'<b class="stk">x'+n+'</b>':''):badge(it,base,refW))+'</div>'};
+  const gear=P.bag.filter(isGear),rel=P.bag.filter(isRelic).sort((a,b)=>a.rel-b.rel||relQ(b)-relQ(a)),st=stacks(),pt=Object.keys(PARTS).filter(k=>(P.parts||{})[k]);
+  h+='<div class="bagTitle bang">GEAR '+gear.length+'/'+BAG+'</div><div class="ln dim" style="margin:-3px 0 6px;font-size:11px">Gold = sell value, orange = weapon / hook DPS. Numbers in the bag: weapon DPS, hook DPS or DPS change if equipped (green = upgrade).</div>'+rarLegend()+'<div class="baggrid">'+gear.map(i=>cell(i)).join('')+'<div class="cell empty"></div>'.repeat(Math.max(0,Math.min(BAG,Math.max(12,Math.ceil((gear.length+1)/6)*6))-gear.length))+'</div>';
+  if(rel.length)h+='<div class="bagTitle bang" style="color:'+RAR.relic.c+'">RELICS '+rel.length+'</div><div class="baggrid">'+rel.map(i=>cell(i)).join('')+'</div>';
+  if(st.length||pt.length)h+='<div class="bagTitle bang" style="color:#7fe8d8">MATERIALS</div><div class="ln dim" style="margin:-3px 0 6px;font-size:11px">Relics and materials take no gear space.</div><div class="baggrid">'+st.map(q=>cell(q[0],q.length)).join('')+pt.map(k=>'<div class="cell" style="--c:'+PARTS[k].c+'" data-a="part" data-k="'+k+'"><img class="ic" alt="'+PARTS[k].n+'" src="'+partIcon(k).url+'"><b class="stk">x'+P.parts[k]+'</b></div>').join('')+'</div>';
  }else if(tab==='skills'){
   h+='<div class="sec"><div class="rowb"><span class="bang" style="font-size:20px;color:var(--y)">SKILL POINTS</span><b style="font-size:20px">'+P.points+'</b></div><p>1 point per level. Each node has up to '+MAXRANK+' ranks. Nodes unlock in order.</p></div>';
   for(const t of TREES){
@@ -2672,8 +2766,8 @@ function renderMenu(){
   }
  }else{
   const hk=P.eq.hook,ns=hk?hk.sockets:0,cost=SOCKCOST[Math.min(ns,MAXSOCK-1)];
-  h+='<div class="sec"><h3>SCRAP</h3><p>Sells Common and Magic gear in your bag. Never sells favourites, upgraded or socketed gear you have worked on, relics, gems, skulls or Lithos souls.</p><div class="rowb"><span>Value: '+P.bag.filter(isJunk).reduce((s,i)=>s+sellVal(i),0)+'👻</span><button class="btn sm alt" data-a="scrap">SELL JUNK</button></div></div>';
-  h+=upgradeSection();h+=relicSection();
+  h+='<div class="sec"><h3>SCRAP</h3><p>Sells Common and Magic gear in your bag. Never sells favourites, upgraded or socketed gear you have worked on, forged weapons, relics, gems, skulls or Lithos souls.</p><div class="rowb"><span>Value: '+P.bag.filter(isJunk).reduce((s,i)=>s+sellVal(i),0)+'👻</span><button class="btn sm alt" data-a="scrap">SELL JUNK</button></div></div>';
+  h+=recipeSection();h+=upgradeSection();h+=relicSection();
   h+='<div class="sec"><h3>ADD HOOK SOCKET</h3>';
   if(!unl('gem'))h+=lockTxt('gem');
   else if(!hk)h+='<p>Equip a hook first.</p>';
@@ -2726,14 +2820,14 @@ function equipItem(it,hint){
  put(k);sel={src:'eq',k};compile();
 }
 $('#menu').addEventListener('click',e=>{
- const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a;if(a!=='relF')rfArm=-1;
+ const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a;if(a!=='relF')rfArm=-1;if(a!=='recF')rcArm='';
  if(a==='swapLo'){swapLoadout();sel=null}
  else if(a==='selAlt'){const k=t.dataset.k;if(P.alt&&P.alt[k]){swapLoadout();sel=P.eq[k]?{src:'eq',k}:null}}
  else if(a==='selEq'){const k=t.dataset.k;sel=P.eq[k]?{src:'eq',k}:null}
  else if(a==='selBag'){sel={src:'bag',k:t.dataset.k}}
  else if(a==='equip'){const it=getSel();if(it)equipItem(it,t.dataset.h)}
  else if(a==='unequip'){const it=getSel();if(it&&sel.src==='eq'){P.eq[sel.k]=null;P.bag.push(it);sel=null;compile()}}
- else if(a==='sell'){const it=getSel();if(it&&sel.src==='bag'&&!it.fav){retSock(it);P.souls+=sellVal(it);P.bag.splice(P.bag.indexOf(it),1);sel=null}}
+ else if(a==='sell'){const it=getSel();if(it&&sel.src==='bag'&&!it.fav){retSock(it);P.souls+=sellVal(it);P.bag.splice(P.bag.indexOf(it),1);const nx=isSock(it)&&P.bag.find(i=>isSock(i)&&stkKey(i)===stkKey(it));sel=nx?{src:'bag',k:nx.id}:null}}
  else if(a==='upgrade'||a==='upgradeEq'){const it=a==='upgrade'?getSel():P.eq[t.dataset.k];if(it&&canUp(it)){if(upgrade(it)){compile();toast(tn(it)+' - damage '+it.dmg,'#ffd84a')}else toast('Not enough souls or obols','#ff8a8a')}}
  else if(a==='sellEq'){const it=getSel();if(it&&sel.src==='eq'){
   const sp=it.slot==='hook'?P.bag.find(x=>!isSock(x)&&x.slot==='hook'):null;
@@ -2750,6 +2844,9 @@ $('#menu').addEventListener('click',e=>{
  else if(a==='reforge'){const it=getSel();if(it){const nl=bestIl(),c=rfCost(it,nl);if(nl>it.ilvl&&P.souls>=c.s&&P.obols>=c.o){P.souls-=c.s;P.obols-=c.o;reforge(it,nl);it.spent=(it.spent||0)+c.s;compile();toast(it.name+' reforged to item level '+nl,'#ffd84a')}}}
  else if(a==='fav'){const it=getSel();if(it){it.fav=!it.fav;sel.conf=false}}
  else if(a==='fuseL'){const ty=t.dataset.ty,tr=+t.dataset.t,c=ty==='lith'?LFUSE(tr):SKFUSE(tr);if(P.bag.filter(g=>g.type===ty&&g.tier===tr).length>=3&&P.souls>=c.s&&P.obols>=c.o){let n=0;P.bag=P.bag.filter(g=>{if(n<3&&g.type===ty&&g.tier===tr){n++;return false}return true});P.souls-=c.s;P.obols-=c.o;const nw=ty==='lith'?mkLith(tr+1):mkSkull(tr+1);P.bag.push(nw);sel={src:'bag',k:nw.id};toast('Fused: '+sockName(nw),sockCol(nw))}}
+ else if(a==='part'){const q=PARTS[t.dataset.k];toast(q.n+': dropped by '+q.from+', used for recipes in the Forge',q.c)}
+ else if(a==='recB')recPick[t.dataset.r]=t.dataset.k;
+ else if(a==='recF'){const r=t.dataset.r;if(rcArm!==r)rcArm=r;else{rcArm='';const b=forgeRecipe(r);if(b){sfx('flawless');vib([40,40,120]);banner('FORGED',b.name,{c:RAR.myth.c});toast(b.name+' forged!',RAR.myth.c)}}}
  else if(a==='hunt'){const r=+t.dataset.k;P.hunt=P.hunt===r?null:r;toast(P.hunt==null?'Hunt stopped':'Next run: '+BOSSES[r].n,RAR.relic.c)}
  else if(a==='relF'){const r=+t.dataset.k;if(rfArm!==r)rfArm=r;else{rfArm=-1;const b=forgeRelic(r);if(b){sfx('flawless');vib([40,40,120]);banner('FLAWLESS',b.name,{c:FLAWC});toast(b.name+' forged!',FLAWC)}}}
  else if(a==='unsock'){const h=P.eq.hook,i=+t.dataset.i;if(h&&h.gems[i]){const g=h.gems.splice(i,1)[0];P.bag.push(g);compile()}}
@@ -2774,7 +2871,7 @@ function startRun(){
  {const g=heroGrow();if(P.gSeen!=null&&g>P.gSeen+1e-6){pl.popT=T;toast('YOU GROW STRONGER','#ffd24a')}P.gSeen=g}
  {const M=run.M;setTint(M);setBadge(M);if(M>=2&&(P.depth||0)%BCYC===0){const t=Math.min(1,(M-2)/8);banner('x'+M,ENDMSG[M]||'The dead return stronger',{c:'rgb('+Math.round(255-60*t)+','+Math.round(120-100*t)+','+Math.round(40-20*t)+')',fs:'min(30vw,150px)'});run.rest=3.4}}
  {const k=Object.keys(UNL).find(k=>UNL[k]===(P.depth||0));P.ulSeen=P.ulSeen||{};
-  if(k&&!P.ulSeen[k]){P.ulSeen[k]=1;save();if(run.rest>1e8||run.rest>3)toast('NEW: '+UNLN[k]+' now drop from '+(k==='relic'?'bosses':'enemies'),'#7fe8d8');else{banner('NEW: '+UNLN[k].toUpperCase(),k==='relic'?'Bosses can drop them now':'They drop from enemies now',{c:'#7fe8d8'});run.rest=3.4}}}
+  if(k&&!P.ulSeen[k]){P.ulSeen[k]=1;save();if(run.rest>1e8||run.rest>3)toast('NEW: '+UNLN[k]+' now drop from '+(k==='relic'?'bosses':'enemies'),'#7fe8d8');else{banner('NEW: '+UNLN[k].toUpperCase(),k==='relic'?'Bosses can drop them now':k==='recipe'?'Collect them for recipes in the Forge':'They drop from enemies now',{c:'#7fe8d8'});run.rest=3.4}}}
  if(run.hunt!=null)toast('Relic hunt: '+BOSSES[run.hunt].n,RAR.relic.c);
  toast(pad.active?'Left stick to move. Press A / X to hook.':'Drag to move. Tap the hook button to pull enemies in.','#ffd84a');
 }
@@ -2876,12 +2973,13 @@ loadProfiles();P=loadProfile();
  renderP();
 })();
 P.ulSeen=P.ulSeen||{};for(const k in UNL)if((P.depth||0)>UNL[k])P.ulSeen[k]=1;
-if(!P.gift1){P.gift1=1;for(const wt of[pick(['labrys','cleaver2','broadsword','maul']),pick(['kopis','cleaver','dagger'])])if(P.bag.length<BAG)P.bag.push(genItem(Math.max(2,P.best||1),{rar:'magic',slot:'weapon',wt}));save()}
-if(!P.gift2){P.gift2=1;if(P.bag.length<BAG){const sh=genItem(Math.max(2,P.best||1),{rar:'magic',slot:'shield',st:'kite'});if(!sh.aff.some(a=>a.k==='thorns'))sh.aff[0]={k:'thorns',v:Math.round(rand(3,10)*SHIELD_BIG)};P.bag.push(sh)}if(P.bag.length<BAG)P.bag.push(genItem(Math.max(2,P.best||1),{rar:'magic',slot:'shield',st:'buckler'}));save()}
+if(!P.gift1){P.gift1=1;for(const wt of[pick(['labrys','cleaver2','broadsword','maul']),pick(['kopis','cleaver','dagger'])])if(bagN()<BAG)P.bag.push(genItem(Math.max(2,P.best||1),{rar:'magic',slot:'weapon',wt}));save()}
+if(!P.gift2){P.gift2=1;if(bagN()<BAG){const sh=genItem(Math.max(2,P.best||1),{rar:'magic',slot:'shield',st:'kite'});if(!sh.aff.some(a=>a.k==='thorns'))sh.aff[0]={k:'thorns',v:Math.round(rand(3,10)*SHIELD_BIG)};P.bag.push(sh)}if(bagN()<BAG)P.bag.push(genItem(Math.max(2,P.best||1),{rar:'magic',slot:'shield',st:'buckler'}));save()}
 if(!P.gift3){P.gift3=1;if(unl('lith')||P.best>0||P.lvl>1)P.bag.push(mkLith(1),mkLith(1),mkLith(1),mkLith(2),mkSkull(1));save()}
 P.have=P.have||{};for(const i of P.bag)if(i&&UNL[i.type]&&!i.gift)P.have[i.type]=1;
-if(!P.gift4&&(P.best>0||P.lvl>1)){P.gift4=1;const g=mkGem(pick(Object.keys(ELEM)),1);g.gift=1;let msg=ELEM[g.el].i+' Welcome back! A free '+ELEM[g.el].n+' gem is in your bag';if(P.bag.length<BAG){P.bag.push(g);const h=P.eq.hook;if(h&&(h.gems||[]).length>=h.sockets&&h.sockets<MAXSOCK){h.sockets++;msg+=' + a free hook socket'}}else msg='Welcome back!';P.welcome=msg;save()}
+if(!P.gift4&&(P.best>0||P.lvl>1)){P.gift4=1;const g=mkGem(pick(Object.keys(ELEM)),1);g.gift=1;let msg=ELEM[g.el].i+' Welcome back! A free '+ELEM[g.el].n+' gem is in your bag';if(bagN()<BAG){P.bag.push(g);const h=P.eq.hook;if(h&&(h.gems||[]).length>=h.sockets&&h.sockets<MAXSOCK){h.sockets++;msg+=' + a free hook socket'}}else msg='Welcome back!';P.welcome=msg;save()}
 if(!P.relMsg&&(P.depth||0)>UNL.relic){P.relMsg=1;P.welcome=(P.welcome?P.welcome+'. ':'')+'New: bosses can drop RELICS. Pick one to hunt in the Forge'}
+if(!P.recMsg&&(P.depth||0)>UNL.recipe){P.recMsg=1;P.welcome=(P.welcome?P.welcome+'. ':'')+'New: enemies drop MONSTER PARTS. See the recipes in the Forge'}
 compile();setTint(mult());
 if(P.welcome){const w=$('#welcomeTxt');w.textContent=P.welcome;w.classList.remove('hidden');delete P.welcome;save()}
 // title backdrop world (no run yet)
@@ -2889,7 +2987,7 @@ enemies=[];texts=[];parts=[];slashes=[];bolts=[];drops=[];orbs=[];projs=[];allie
 pl={x:0,y:0,face:0,r:15,hp:1,inv:0,flash:0,swing:0,hand:0,swingSide:1,roll:null,rc:ROLL.CH,blk:0,trail:[]};hook={st:'idle',pulled:[],cd:0,cdMax:3};
 run={wave:0,kills:0,souls:0,queue:[],active:false,boss:null,time:0,rest:1,dmg:mkDmg()};
 window.__dbg={MEDU,CERB,cerbMuzzle,get decor(){return decor},drawHero,MINO,BOSSES,get enemies(){return enemies},spawnEnemy,get run(){return run},get pl(){return pl},dropLoot,showVictory,unl,UNL,packSave,unpackSave,fbText,logRun,get dprCap(){return dprCap},get DPR(){return DPR},set adaptOn(v){adaptOn=v},ENDLESS,mult,curM,setTint,setBadge,eliteMods,mkLith,mkSkull,lithIcon,reforge,bestIl,sockFx,hurtPlayer,shieldEq,doRoll,get P(){return P},get S(){return S},get F(){return F},get run(){return run},get pl(){return pl},get hook(){return hook},get enemies(){return enemies},get state(){return state},set state(v){state=v},
- genItem,genGem,mkGem,compile,spawnEnemy,startRun,throwHook,update,render,equipItem,hurt,drops:()=>drops,orbs:()=>orbs,aimHook,startWave,parts:()=>parts,icon,drawWpn,armoryHtml,pad,padPoll,upgrade,upCost,upgradeSection,snapGear,weaponSolo,gemBreak,eqWith,cmpHtml,gemPanel,renderMenu,zones:()=>zones,applySlow,texts:()=>texts,save,switchProf,addProf,curProf,get PROF(){return PROF},get SAVEKEY(){return SAVEKEY},OPT,gy,gyroEv,gyroTick,gyroCenter,aimHit,sfx,sCount,SFX,get AC(){return AC},RELICS,RELIC,mkRelic,relQ,affQ,relicForge,forgeRelic,relicIcon,relicSection,dropRelic,curBi,TRK,mWant,get mCur(){return mCur},get mBuf(){return mBuf},get mFail(){return mFail},get gTrk(){return gTrk},music,openMenu,setTab(t){tab=t;renderMenu()},setSel(s){sel=s;renderMenu()}};
+ genItem,genGem,mkGem,compile,spawnEnemy,startRun,throwHook,update,render,equipItem,hurt,drops:()=>drops,orbs:()=>orbs,aimHook,startWave,parts:()=>parts,icon,drawWpn,armoryHtml,pad,padPoll,upgrade,upCost,upgradeSection,snapGear,weaponSolo,gemBreak,eqWith,cmpHtml,gemPanel,renderMenu,zones:()=>zones,applySlow,texts:()=>texts,save,switchProf,addProf,curProf,get PROF(){return PROF},get SAVEKEY(){return SAVEKEY},OPT,gy,gyroEv,gyroTick,gyroCenter,aimHit,sfx,sCount,SFX,get AC(){return AC},RELICS,RELIC,mkRelic,relQ,affQ,relicForge,forgeRelic,relicIcon,relicSection,dropRelic,curBi,TRK,mWant,get mCur(){return mCur},get mBuf(){return mBuf},get mFail(){return mFail},get gTrk(){return gTrk},music,openMenu,setTab(t){tab=t;renderMenu()},setSel(s){sel=s;renderMenu()},RECIPES,PARTS,recInfo,recMake,forgeRecipe,recipeSection,stacks,bagN,partIcon,calcDps,set eyeA(v){weyeA=v}};
 requestAnimationFrame(frame);
 })();
 </script>
