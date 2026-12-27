@@ -1,14 +1,14 @@
 /* Offline support. build.py fills in FILES (path: content hash) and writes sw.js.
    Every file is saved once and checked against its hash; an update only downloads files that changed. */
 const FILES = {
- "index.html": "1faf7bec4921",
+ "index.html": "b9f3f185163a",
  "manifest.webmanifest": "4781dbda1314",
  "fonts/bangers.woff2": "a858ef919a0f",
  "icon-180.png": "5c0b6839c482",
  "icon-192.png": "536baa2aa103",
  "icon-512.png": "47f17cab600e",
  "music/descent.mp3": "5b9bedd490cd",
- "music/gaze.mp3": "a7ab817f6a71",
+ "music/gaze.mp3": "9aad72b5a71d",
  "music/hour.mp3": "d74c20a12e61",
  "music/hungers.mp3": "c9a8e1e58664",
  "music/labyrinth.mp3": "da43538ecd6f",
