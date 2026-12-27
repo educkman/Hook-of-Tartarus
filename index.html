@@ -137,7 +137,7 @@ body.pad #rollBtn{opacity:.28}
 .slot.sel,.cell.sel{outline:3px solid #fff;outline-offset:1px}
 .cell i,.slot i{position:absolute;right:2px;top:0;font-style:normal;font-size:10px;color:#fff;text-shadow:1px 1px 0 #000}
 .cell.empty{opacity:.35;cursor:default}
-.bvs{display:flex;gap:6px;margin:12px 0 8px}.bvs button{flex:1;min-height:40px;font:inherit;font-size:18px;letter-spacing:.5px;color:#cfc6ee;background:#241c40;border:3px solid #4a4068;border-radius:6px;cursor:pointer;touch-action:manipulation}.bvs button.on{background:var(--y);color:#120d1e;border-color:#000}.bvA{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}.stE{border:2px dashed #4a4068;border-radius:6px;padding:18px 12px;text-align:center;color:#b9aedb;font-size:13px;line-height:1.5}.bagTitle small{font-size:13px;color:#b9aedb}
+.bvs{display:flex;gap:6px;margin:12px 0 8px}.bvs button{flex:1;min-height:40px;font:inherit;font-size:18px;letter-spacing:.5px;color:#cfc6ee;background:#241c40;border:3px solid #4a4068;border-radius:6px;cursor:pointer;touch-action:manipulation}.bvs button.on{background:var(--y);color:#120d1e;border-color:#000}.bvA{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}.stE{border:2px dashed #4a4068;border-radius:6px;padding:18px 12px;text-align:center;color:#b9aedb;font-size:13px;line-height:1.5}.bagTitle small{font-size:13px;color:#b9aedb}.inSt{color:#4fe0c0}.stF{border:2px dashed #4fe0c0;border-radius:6px;padding:4px 8px 8px;margin:6px 0}.stF .ln{margin:2px 0}
 .bagTitle{margin:12px 0 6px;font-size:18px;color:#cfc6ee}
 .hero{display:flex;gap:10px;margin-bottom:10px}
 .hero canvas{width:136px;height:136px;flex:none;border:3px solid #000;border-radius:8px;box-shadow:3px 3px 0 #000}
@@ -695,7 +695,7 @@ function loadProfile(){
  return defaultProfile();
 }
 function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(P))}catch(e){}}
-const BUILD='v22.3 alpha - 27 Dec 2026';
+const BUILD='v22.4 alpha - 27 Dec 2026';
 function logRun(win){const l=P.log||(P.log=[]);l.push({dp:(P.depth||0)-(win?1:0),w:run.wave,win:win?1:0,lv:P.lvl,k:run.kills,t:Math.round(run.time||0)});while(l.length>15)l.shift()}
 const ERRS=[];addEventListener('error',e=>{ERRS.push(String(e.message||'').slice(0,80)+' @'+(e.lineno||''));if(ERRS.length>3)ERRS.shift()});
 function xpNeed(l){return Math.round(36*Math.pow(l,1.45))}
@@ -899,7 +899,9 @@ const isJunk=i=>autoJunk(i)||!!i.junk&&!i.fav&&!isSock(i); /* junk = marked by t
 const junkSum=()=>{const l=P.bag.filter(isJunk);return{n:l.length,m:l.filter(i=>i.junk).length,v:l.reduce((s,i)=>s+sellVal(i),0)}};
 let jkArm=false;
 /* ---- stash: 60 places next to the bag. Nothing in it is sold, used by the forge or counted as bag space ---- */
-let bagV='bag';
+let bagV='bag',jkPick=false;
+/* rare gear that would lower the damage (red number). Favourites, upgraded and forged-on pieces are left alone */
+function redRares(){const base=snapGear(P.eq),refW=weaponSolo(P.eq.weapon);return P.bag.filter(i=>isGear(i)&&i.rar==='rare'&&!i.fav&&!i.up&&!i.spent&&badge(i,base,refW).includes('bdg dn'))}
 const stashed=()=>P.stash||(P.stash=[]);
 const favGear=()=>P.bag.filter(i=>isGear(i)&&i.fav);
 function toStash(it){const i=P.bag.indexOf(it);if(i<0||!isGear(it)||stashed().length>=STASH)return false;delete it.junk;P.bag.splice(i,1);retSock(it);P.stash.push(it);return true}
@@ -3812,7 +3814,7 @@ function updPips(){
 
 /* ================= menu ================= */
 let tab='gear',sel=null;
-function openMenu(from){menuFrom=from;state=from==='play'?'menu':state;$('#menu').classList.remove('hidden');if(from==='play')joy.on=false;renderMenu()}
+function openMenu(from){jkPick=false;menuFrom=from;state=from==='play'?'menu':state;$('#menu').classList.remove('hidden');if(from==='play')joy.on=false;renderMenu()}
 function closeMenu(){
  $('#menu').classList.add('hidden');compile();save();
  if(menuFrom==='play'){state='play';pl.hp=Math.min(pl.hp,S.maxHp)}
@@ -3866,14 +3868,18 @@ function nectarSection(){
  const lock=(P.depth||0)<NECTAR.from2,ok=P.souls>=NECTAR.s&&P.obols>=NECTAR.o;
  return'<div class="sec"><h3>NECTAR</h3><p>Your flask holds '+maxSips()+' sip'+(maxSips()>1?'s':'')+' per run. A sip heals '+Math.round(NECTAR.heal*100)+'% of your health over '+NECTAR.t+' seconds.</p>'+(P.flask2?'<p style="color:#8fe86a">The flask is fully upgraded.</p>':lock?'<p style="color:#7a7298">Second sip: beat the boss '+NECTAR.from2+' times to unlock.</p>':'<div class="rowb"><span>Second sip: '+NECTAR.s+'👻 + '+NECTAR.o+'🪙</span><button class="btn sm" data-a="flask" '+(ok?'':'disabled')+'>UPGRADE</button></div>')+'</div>'}
 let rcOpen={};
+/* the Forge never uses the stash by itself. It shows what is there: tap the weapon to see it in the stash, or take it to the bag */
+const stWeap=f=>stashed().filter(i=>i.slot==='weapon'&&!i.rec&&i.rar!=='set'&&f(i)).sort((a,b)=>weaponSolo(b)-weaponSolo(a));
+function stBlock(l,need){if(!l.length)return'';const t=l.slice(0,need),room=BAG-bagN()>=t.length;
+ return'<div class="stF"><div class="ln">📦 <b>In your STASH</b> <span class="dim">(tap a weapon to see it there)</span></div><div class="rcb">'+l.slice(0,8).map(i=>mlCell(i,false,'data-a="goSt"')).join('')+'</div><button class="btn sm alt" data-a="stTake" data-k="'+t.map(i=>i.id).join()+'" '+(room?'':'disabled')+'>'+(room?'TAKE '+(t.length>1?t.length+' ':'')+'TO BAG':'BAG IS FULL')+'</button></div>'}
 function recipeSection(){
  let h='<div class="sec"><h3>RECIPES</h3>';if(!unl('recipe'))return h+lockTxt('recipe')+'</div>';
  h+='<p>Monster parts + a weapon you own = a special weapon, as strong as a legendary and with its own attack. It comes out at your highest item level, with upgrades '+RECUP+' steps below your best weapon. The stats and gems of the weapon you put in stay, every stat is raised to at least '+Math.round(RECQ*100)+'% quality, and empty places get damage stats.<br>Tap a recipe to open it.</p>';
- for(const r in RECIPES){if(RECIPES[r].meld)continue;const f=recInfo(r),Q=f.Q,op=rcOpen[r]==null?f.ok:rcOpen[r],own=[P.eq.weapon,P.eq.offhand,...storedGear(),...P.bag,...stashed()].some(i=>i&&i.rec===r);
-  if(!op){h+='<div class="recipe rcs" data-a="rcO" data-r="'+r+'"><img alt="" src="'+icon({slot:'weapon',wt:Q.wt,v:Q.v||3,rar:'myth'}).url+'"><div><b style="color:'+RAR.myth.c+'">'+Q.n+'</b>'+(own?' <small style="color:#8fe86a">owned</small>':'')+'<br><small>'+Q.base+' - '+Object.entries(Q.need).map(([k,n])=>{const c=(P.parts||{})[k]||0;return'<img alt="'+PARTS[k].pl+'" src="'+partIcon(k).url+'"><span style="color:'+(c>=n?'#8fe86a':'#b9aedb')+'">'+c+'/'+n+'</span>'}).join(' ')+'</small></div><i>+</i></div>';continue}
+ for(const r in RECIPES){if(RECIPES[r].meld)continue;const f=recInfo(r),Q=f.Q,op=rcOpen[r]==null?f.ok:rcOpen[r],own=[P.eq.weapon,P.eq.offhand,...storedGear(),...P.bag,...stashed()].some(i=>i&&i.rec===r),sw=stWeap(i=>i.wt===Q.wt);
+  if(!op){h+='<div class="recipe rcs" data-a="rcO" data-r="'+r+'"><img alt="" src="'+icon({slot:'weapon',wt:Q.wt,v:Q.v||3,rar:'myth'}).url+'"><div><b style="color:'+RAR.myth.c+'">'+Q.n+'</b>'+(own?' <small style="color:#8fe86a">owned</small>':'')+'<br><small>'+Q.base+(!f.bs.length&&sw.length?' <span class="inSt">(in your stash)</span>':'')+' - '+Object.entries(Q.need).map(([k,n])=>{const c=(P.parts||{})[k]||0;return'<img alt="'+PARTS[k].pl+'" src="'+partIcon(k).url+'"><span style="color:'+(c>=n?'#8fe86a':'#b9aedb')+'">'+c+'/'+n+'</span>'}).join(' ')+'</small></div><i>+</i></div>';continue}
   h+='<div class="recipe"><div class="rchd" data-a="rcO" data-r="'+r+'"><img alt="" src="'+icon({slot:'weapon',wt:Q.wt,v:Q.v||3,rar:'myth'}).url+'"><div><b style="color:'+RAR.myth.c+'">'+Q.n+'</b><br><small>'+Q.p+'.</small></div></div><div class="rcp">'+
    Object.entries(Q.need).map(([k,n])=>{const c=(P.parts||{})[k]||0;return'<div class="'+(c>=n?'ok':'')+'"><img alt="" src="'+partIcon(k).url+'"><span><b>'+c+'/'+n+'</b> '+PARTS[k].pl+'<br><small>from '+PARTS[k].from+'</small></span></div>'}).join('')+'</div>'+
-   (f.bs.length?'<div class="ln dim" style="margin:6px 0 4px">'+(f.bs.length>1?'Choose the '+Q.base+' to use:':Q.base+' to use:')+'</div><div class="rcb">'+f.bs.slice(0,10).map(i=>'<div class="cell'+(i===f.b?' sel':'')+'" style="--c:'+itCol(i)+'" data-a="recB" data-r="'+r+'" data-k="'+i.id+'">'+iconOf(i)+(i.up?'<i>+'+i.up+'</i>':'')+'<span class="bdg eq">'+weaponSolo(i)+'</span></div>').join('')+'</div><div class="ln">'+tn(f.b)+', level '+f.b.ilvl+(n=>' → level '+n.ilvl+(n.up?' +'+n.up:'')+', DPS <b style="color:#7fe87f">about '+weaponSolo(n)+'</b>')(catchUp(recMake(r,f.b)))+(f.b.power?'. <span style="color:#ff8a8a">Its legendary power is replaced</span>':'')+'</div>':'<div class="ln" style="color:#ff8a8a;margin-top:6px">You need a '+Q.base+'. Any rarity works except set pieces.</div>')+
+   (f.bs.length?'<div class="ln dim" style="margin:6px 0 4px">'+(f.bs.length>1?'Choose the '+Q.base+' to use:':Q.base+' to use:')+'</div><div class="rcb">'+f.bs.slice(0,10).map(i=>'<div class="cell'+(i===f.b?' sel':'')+'" style="--c:'+itCol(i)+'" data-a="recB" data-r="'+r+'" data-k="'+i.id+'">'+iconOf(i)+(i.up?'<i>+'+i.up+'</i>':'')+'<span class="bdg eq">'+weaponSolo(i)+'</span></div>').join('')+'</div><div class="ln">'+tn(f.b)+', level '+f.b.ilvl+(n=>' → level '+n.ilvl+(n.up?' +'+n.up:'')+', DPS <b style="color:#7fe87f">about '+weaponSolo(n)+'</b>')(catchUp(recMake(r,f.b)))+(f.b.power?'. <span style="color:#ff8a8a">Its legendary power is replaced</span>':'')+'</div>':sw.length?'':'<div class="ln" style="color:#ff8a8a;margin-top:6px">You need a '+Q.base+'. Any rarity works except set pieces.</div>')+stBlock(sw,1)+
    '<div class="rowb"><span>Cost '+Q.s+'👻 + '+Q.o+'🪙</span><button class="btn sm" data-a="recF" data-r="'+r+'" '+(f.ok?'':'disabled')+'>'+(rcArm===r?'TAP AGAIN TO FORGE':'FORGE')+'</button></div></div>'}
  return h+'</div>'}
 /* ---- MELD: two different weapons become a new kind. COMBINE: three of the same type and rarity become one better ("masterwork").
@@ -3910,27 +3916,30 @@ function rngMake(wt){const fr=rmFree(wt),c=fr?0:rmCost();if(!rngOk()||!WEAP[wt]|
  (P.rmk=P.rmk||{})[wt]=1;P.bag.push(it);return it}
 function rngSection(){
  let h='<div class="sec"><h3>BOWS AND GUNS</h3>';if(!rngOk())return h+'<p style="color:#7a7298">Locked. Beat the first boss.</p></div>';
- const ks=rngKeys(),fr=ks.filter(rmFree);if(!ks.includes(rmSel))rmSel=fr[0]||ks[0];const W=WEAP[rmSel],f=rmFree(rmSel),c=f?0:rmCost(),full=bagN()>=BAG,own=allWeap().filter(i=>i.wt===rmSel).sort((a,b)=>weaponSolo(b)-weaponSolo(a))[0];
+ const ks=rngKeys(),fr=ks.filter(rmFree);if(!ks.includes(rmSel))rmSel=fr[0]||ks[0];const W=WEAP[rmSel],f=rmFree(rmSel),c=f?0:rmCost(),full=bagN()>=BAG,own=[...allWeap(),...stashed()].filter(i=>i.slot==='weapon'&&i.wt===rmSel).sort((a,b)=>weaponSolo(b)-weaponSolo(a))[0];
  h+='<p>'+(fr.length?'<b style="color:#8fe86a">The first one of each kind is free.</b> ':'')+'They shoot by themselves and come out at your highest item level. They do less damage than blades, because you can stay far away.</p><div class="rmg">'+ks.map(k=>'<div class="cell'+(k===rmSel?' sel':'')+'" style="--c:'+(k===rmSel?'#ffd84a':'#4a4068')+'" data-a="rmB" data-k="'+k+'"><img class="ic" alt="" src="'+icon({slot:'weapon',wt:k,v:1,rar:'rare'}).url+'">'+(rmFree(k)?'<b class="stk" style="color:#8fe86a">FREE</b>':'')+'</div>').join('')+'</div>'+
- '<div class="ln"><b style="color:#ffd84a">'+W.n+'</b> - '+(W.h===2?'two-handed':'one-handed')+', range '+W.range+'</div><div class="ln dim">'+W.tag+'</div>'+(own?'<div class="ln dim">Your best one: '+tn(own)+', DPS '+weaponSolo(own)+'</div>':'')+
+ '<div class="ln"><b style="color:#ffd84a">'+W.n+'</b> - '+(W.h===2?'two-handed':'one-handed')+', range '+W.range+'</div><div class="ln dim">'+W.tag+'</div>'+(own?'<div class="ln dim">Your best one: '+tn(own)+', DPS '+weaponSolo(own)+(stashed().includes(own)?' <span class="inSt">(in your stash)</span>':'')+'</div>':'')+
  '<div class="rowb"><span>'+(f?'<b style="color:#8fe86a">Free</b>':'Cost '+c+'👻<br><small>Magic, Rare or Legendary: luck decides</small>')+(full?'<br><small style="color:#ff8a8a">Your bag is full</small>':'')+'</span><button class="btn sm" data-a="rmF" '+(P.souls>=c&&!full?'':'disabled')+'>MAKE</button></div>';
  return h+'<div class="ln dim" style="margin-top:6px">To aim yourself: right stick, or tilt the phone with Gyro aim on (Settings). Columns stop your shots.</div></div>'}
 function meldSection(){
  let h='<div class="sec"><h3>MELD TWO WEAPONS</h3>';
  if(!unl('recipe'))h+='<p style="color:#7a7298">Locked. Opens together with the recipes, when you have beaten '+UNL.recipe+' bosses.</p></div>';
  else{h+='<p>Two different weapons become a new kind, as strong as a legendary. Both must be Rare or Legendary, and both are used up. It comes out at your highest item level.</p>';
-  for(const r in RECIPES){const Q=RECIPES[r];if(!Q.meld)continue;const f=mlInfo(r),op=mlOpen[r]==null?f.ok:mlOpen[r],ic='<img alt="" src="'+icon({slot:'weapon',wt:Q.wt,v:3,rar:'myth'}).url+'">',nm='<b style="color:'+RAR.myth.c+'">'+Q.n+'</b>'+(allWeap().some(i=>i.rec===r)?' <small style="color:#8fe86a">owned</small>':'');
-   if(!op){h+='<div class="recipe rcs" data-a="mlO" data-r="'+r+'">'+ic+'<div>'+nm+'<br><small>'+f.rows.map(q=>'<span style="color:'+(q.b?'#8fe86a':'#b9aedb')+'">'+WEAP[q.wt].n+'</span>').join(' + ')+'</small></div><i>+</i></div>';continue}
-   h+='<div class="recipe"><div class="rchd" data-a="mlO" data-r="'+r+'">'+ic+'<div>'+nm+'<br><small>'+Q.p+'.</small></div></div>'+f.rows.map((q,i)=>q.bs.length?'<div class="ln dim" style="margin:6px 0 4px">'+WEAP[q.wt].n+(q.bs.length>1?' - choose one:':':')+'</div><div class="rcb">'+q.bs.slice(0,10).map(w=>mlCell(w,w===q.b,'data-a="mlB" data-r="'+r+i+'"')).join('')+'</div>':'<div class="ln" style="color:#ff8a8a;margin-top:6px">You need a Rare or Legendary '+WEAP[q.wt].n+'</div>').join('');
+  for(const r in RECIPES){const Q=RECIPES[r];if(!Q.meld)continue;const f=mlInfo(r),op=mlOpen[r]==null?f.ok:mlOpen[r],ic='<img alt="" src="'+icon({slot:'weapon',wt:Q.wt,v:3,rar:'myth'}).url+'">',nm='<b style="color:'+RAR.myth.c+'">'+Q.n+'</b>'+([...allWeap(),...stashed()].some(i=>i.rec===r)?' <small style="color:#8fe86a">owned</small>':'');
+   if(!op){h+='<div class="recipe rcs" data-a="mlO" data-r="'+r+'">'+ic+'<div>'+nm+'<br><small>'+f.rows.map(q=>{const st=!q.b&&stWeap(w=>w.wt===q.wt&&(RANK[w.rar]||0)>=3).length;return'<span style="color:'+(q.b?'#8fe86a':st?'#4fe0c0':'#b9aedb')+'">'+WEAP[q.wt].n+(st?' (stash)':'')+'</span>'}).join(' + ')+'</small></div><i>+</i></div>';continue}
+   h+='<div class="recipe"><div class="rchd" data-a="mlO" data-r="'+r+'">'+ic+'<div>'+nm+'<br><small>'+Q.p+'.</small></div></div>'+f.rows.map((q,i)=>{const sw=stWeap(w=>w.wt===q.wt&&(RANK[w.rar]||0)>=3);return(q.bs.length?'<div class="ln dim" style="margin:6px 0 4px">'+WEAP[q.wt].n+(q.bs.length>1?' - choose one:':':')+'</div><div class="rcb">'+q.bs.slice(0,10).map(w=>mlCell(w,w===q.b,'data-a="mlB" data-r="'+r+i+'"')).join('')+'</div>':sw.length?'':'<div class="ln" style="color:#ff8a8a;margin-top:6px">You need a Rare or Legendary '+WEAP[q.wt].n+'</div>')+stBlock(sw,1)}).join('');
    if(f.have){const n=mlMake(r,f);h+=afChips(r,f)+'<div class="ln">Level '+n.ilvl+(n.up?' +'+n.up:'')+', DPS <b style="color:#7fe87f">about '+weaponSolo(n)+'</b>'+(f.its.some(i=>i.power)?'. <span style="color:#ff8a8a">Legendary powers are lost</span>':'')+'</div>'+worn(f.its)}
    h+='<div class="rowb"><span>Cost '+Q.s+'👻 + '+Q.o+'🪙</span><button class="btn sm" data-a="mlF" data-r="'+r+'" '+(f.ok?'':'disabled')+'>'+(rcArm==='m'+r?'TAP AGAIN TO MELD':'MELD')+'</button></div></div>'}
   h+='</div>'}
  h+='<div class="sec"><h3>COMBINE THREE</h3>';if((P.depth||0)<MW.from)return h+'<p style="color:#7a7298">Locked. Beat the first boss.</p></div>';
  h+='<p>Three weapons of the same type and rarity become one <b>Masterwork</b>: the best roll of every attribute, one attribute more than normal, and +'+Math.round((MW.dmg-1)*100)+'% base damage.</p>';
- const gs=c3Groups();if(!gs.some(g=>g.a.length>=MW.n))h+='<div class="ln dim">You have no three of a kind yet.</div>';
- for(const g of gs){const w0=g.a[0],k=g.a.length,ready=k>=MW.n;if(k<2)continue;const t='<b style="color:'+RAR[w0.rar].c+'">'+RAR[w0.rar].n+' '+WEAP[w0.wt].n+'</b>',op=ready&&mlOpen[g.key];
-  if(!op){h+='<div class="recipe rcs"'+(ready?' data-a="mlO" data-r="'+g.key+'"':' style="opacity:.55"')+'><img alt="" src="'+icon(w0).url+'"><div>'+t+'<br><small style="color:'+(ready?'#8fe86a':'#b9aedb')+'">'+k+'/'+MW.n+'</small></div><i>'+(ready?'+':'')+'</i></div>';continue}
-  const f=c3Info(g);h+='<div class="recipe"><div class="rchd" data-a="mlO" data-r="'+g.key+'"><img alt="" src="'+icon(w0).url+'"><div>'+t+'<br><small>'+(k>MW.n?'Choose three. ':'')+'All three are used up.</small></div></div><div class="rcb" style="margin-top:6px">'+g.a.slice(0,15).map(w=>mlCell(w,f.ids.includes(w.id),'data-a="c3B" data-r="'+g.key+'"')).join('')+'</div>';
+ const gs=c3Groups(),stm={};for(const w of stWeap(w=>MW.cost[w.rar]))(stm[w.wt+'|'+w.rar]=stm[w.wt+'|'+w.rar]||[]).push(w);
+ for(const key in stm)if(!gs.some(g=>g.key===key))gs.push({key,a:[]});
+ const tot=g=>g.a.length+(stm[g.key]||[]).length;gs.sort((x,y)=>(y.a.length>=MW.n)-(x.a.length>=MW.n)||(tot(y)>=MW.n)-(tot(x)>=MW.n));
+ if(!gs.some(g=>tot(g)>=MW.n))h+='<div class="ln dim">You have no three of a kind yet.</div>';
+ for(const g of gs){const sw=stm[g.key]||[],w0=g.a[0]||sw[0],k=g.a.length,ready=k>=MW.n;if(k+sw.length<2)continue;const t='<b style="color:'+RAR[w0.rar].c+'">'+RAR[w0.rar].n+' '+WEAP[w0.wt].n+'</b>',op=ready&&mlOpen[g.key];
+  if(!op){h+='<div class="recipe rcs"'+(ready?' data-a="mlO" data-r="'+g.key+'"':' style="opacity:.55"')+'><img alt="" src="'+icon(w0).url+'"><div>'+t+'<br><small style="color:'+(ready?'#8fe86a':'#b9aedb')+'">'+k+'/'+MW.n+'</small>'+(sw.length?' <small class="inSt">+ '+sw.length+' in stash</small>':'')+'</div><i>'+(ready?'+':'')+'</i></div>'+(!ready&&k+sw.length>=MW.n?stBlock(sw,MW.n-k):'');continue}
+  const f=c3Info(g);h+='<div class="recipe"><div class="rchd" data-a="mlO" data-r="'+g.key+'"><img alt="" src="'+icon(w0).url+'"><div>'+t+'<br><small>'+(k>MW.n?'Choose three. ':'')+'All three are used up.</small></div></div><div class="rcb" style="margin-top:6px">'+g.a.slice(0,15).map(w=>mlCell(w,f.ids.includes(w.id),'data-a="c3B" data-r="'+g.key+'"')).join('')+'</div>'+stBlock(sw,1);
   if(f.have){const n=c3Make(f);h+=afChips(g.key,f)+'<div class="ln">'+n.name+', level '+n.ilvl+(n.up?' +'+n.up:'')+', DPS '+Math.max(...f.its.map(weaponSolo))+' → <b style="color:#7fe87f">'+weaponSolo(n)+'</b></div>'+(f.its[0].power?'<div class="ln leg">Keeps the power of the strongest: '+POWERS[f.its[0].power]+'</div>':'')+worn(f.its)}
   h+='<div class="rowb"><span>Cost '+f.c[0]+'👻'+(f.c[1]?' + '+f.c[1]+'🪙':'')+'</span><button class="btn sm" data-a="c3F" data-r="'+g.key+'" '+(f.ok?'':'disabled')+'>'+(rcArm==='c'+g.key?'TAP AGAIN TO COMBINE':'COMBINE')+'</button></div></div>'}
  return h+'</div>'}
@@ -3994,6 +4003,7 @@ function renderDetail(){
 function gemDesc(g){const p=POT[g.tier];
  return{fire:'Burn over time, spreads to nearby enemies on death',cold:'Slows; '+(g.tier+1)+' frost stacks per pull (3 = freeze, next hit shatters)',light:'Chains to '+(1+Math.round(p))+' more enemies and pulls them in',poison:'Stacking poison (up to 6), weakens enemies'}[g.el]}
 function renderMenu(){
+ if(tab!=='gear'||bagV!=='bag')jkPick=false;
  $('#mcur').textContent='👻 '+P.souls+'   🪙 '+P.obols;
  $('#spBadge').textContent=P.points>0?'('+P.points+')':'';
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
@@ -4012,7 +4022,7 @@ function renderMenu(){
    h+='<div class="slot'+(sel&&sel.src==='eq'&&sel.k===s?' sel':'')+'" style="--c:'+c+(dis?';opacity:.35':'')+'" data-a="selEq" data-k="'+s+'">'+(it?iconOf(it):SLOTIC[s])+(it?'<span class="sp">'+sellVal(it)+'</span>':'')+(it&&it.slot==='weapon'?'<span class="dp">'+weaponSolo(it)+'</span>':'')+(it&&it.slot==='hook'?'<span class="dp">'+base.hook+'</span>':'')+'<small>'+SLOTN[s]+(isRelic(it)?' '+relQ(it)+'%':'')+'</small></div>'}
   h+='</div>';
   const cell=(it,n,src='bag')=>{const c=isSock(it)?sockCol(it):itCol(it);
-   return'<div class="cell'+(sel&&sel.src===src&&(sel.k===it.id||n&&sel.stk===stkKey(it))?' sel':'')+'" style="--c:'+c+'" data-a="'+(src==='st'?'selSt':'selBag')+'" data-k="'+it.id+'">'+(it.junk?'<span class="jd">'+iconOf(it)+'</span>':iconOf(it))+(it.fav?'<b class="fv">★</b>':it.junk?'<b class="fv jk">🗑️</b>':'')+(isSock(it)?(it.type==='lith'?'':'<i>'+ROM[it.tier]+'</i>'):(isRelic(it)?'<i>'+relQ(it)+'%</i>':it.up?'<i>+'+it.up+'</i>':''))+(it.slot==='weapon'&&it.h===2?'<b class="hh">2H</b>':'')+(n?(n>1?'<b class="stk">x'+n+'</b>':''):badge(it,base,refW))+'</div>'};
+   return'<div class="cell'+(sel&&sel.src===src&&(sel.k===it.id||n&&sel.stk===stkKey(it))?' sel':'')+'" style="--c:'+c+'" data-a="'+(src==='st'?'selSt':'selBag')+'" data-k="'+it.id+'">'+((q=>q?'<span class="jd">'+iconOf(it)+'</span>':iconOf(it))(it.junk||jkPick&&src==='bag'&&isGear(it)&&isJunk(it)))+(it.fav?'<b class="fv">★</b>':it.junk||jkPick&&src==='bag'&&isGear(it)&&isJunk(it)?'<b class="fv jk">🗑️</b>':'')+(isSock(it)?(it.type==='lith'?'':'<i>'+ROM[it.tier]+'</i>'):(isRelic(it)?'<i>'+relQ(it)+'%</i>':it.up?'<i>+'+it.up+'</i>':''))+(it.slot==='weapon'&&it.h===2?'<b class="hh">2H</b>':'')+(n?(n>1?'<b class="stk">x'+n+'</b>':''):badge(it,base,refW))+'</div>'};
   const gear=P.bag.filter(isGear),rel=P.bag.filter(isRelic).sort((a,b)=>a.rel-b.rel||relQ(b)-relQ(a)),st=stacks(),pt=Object.keys(PARTS).filter(k=>(P.parts||{})[k]);
   const jk=junkSum(),fv=favGear().length,room=stashed().length<STASH;
   h+='<div class="bvs bang"><button data-a="bagV" data-k="bag" class="'+(bagV==='bag'?'on':'')+'">BAG '+gear.length+'/'+BAG+'</button><button data-a="bagV" data-k="st" class="'+(bagV==='st'?'on':'')+'">STASH '+stashed().length+'/'+STASH+'</button></div>';
@@ -4020,7 +4030,8 @@ function renderMenu(){
    if(!stashed().length)h+='<div class="stE">The stash is empty.<br>In the bag: tap an item, then TO STASH. Or move all your favourites (★) at once.</div>';
    h+='<div class="stG">';for(const g of stashGroups())h+='<div><div class="bagTitle bang" style="color:'+g.c+'">'+g.n.toUpperCase()+' <small>'+g.x+'</small></div><div class="baggrid">'+g.a.map(i=>cell(i,0,'st')).join('')+'</div></div>';h+='</div>'}
   else{
-  if(jk.n||fv)h+='<div class="bvA">'+(fv?'<button class="btn sm alt" data-a="stFav" '+(room?'':'disabled')+'>'+(room?'STASH FAVOURITES ('+fv+')':'STASH IS FULL')+'</button>':'')+(jk.n?'<button class="btn sm alt" data-a="scrapQ">'+(jkArm?'TAP AGAIN: SELL '+jk.n+' FOR '+jk.v+'👻':'SELL JUNK ('+jk.n+')')+'</button>':'')+'</div>';h+='<div class="ln dim" style="margin:0 0 6px;font-size:11px">Gold = sell value, orange = weapon / hook DPS. Numbers in the bag: weapon DPS, hook DPS or DPS change if equipped (green = upgrade).</div>'+rarLegend()+'<div class="baggrid">'+gear.map(i=>cell(i)).join('')+'<div class="cell empty"></div>'.repeat(Math.max(0,Math.min(BAG,Math.max(12,Math.ceil((gear.length+1)/6)*6))-gear.length))+'</div>';
+  const rr=jkPick?redRares():[],rrOn=rr.length&&rr.every(i=>i.junk);
+  if(gear.length)h+='<div class="bvA"><button class="btn sm '+(jkPick?'':'alt')+'" data-a="jkPick">'+(jkPick?'DONE':'PICK JUNK')+'</button>'+(jkPick?'<button class="btn sm alt" data-a="jkRed" '+(rr.length?'':'disabled')+'>'+(rrOn?'UNMARK':'MARK')+' RED RARES ('+rr.length+')</button>':'')+(fv&&!jkPick?'<button class="btn sm alt" data-a="stFav" '+(room?'':'disabled')+'>'+(room?'STASH FAVOURITES ('+fv+')':'STASH IS FULL')+'</button>':'')+(jk.n?'<button class="btn sm alt" data-a="scrapQ">'+(jkArm?'TAP AGAIN: SELL '+jk.n+' FOR '+jk.v+'👻':'SELL JUNK ('+jk.n+')')+'</button>':'')+'</div>';if(jkPick)h+='<div class="ln g" style="margin:0 0 6px;font-size:12px">Tap items to mark or unmark them as junk, then SELL JUNK. ★ favourites are never sold.</div>';h+='<div class="ln dim" style="margin:0 0 6px;font-size:11px">Gold = sell value, orange = weapon / hook DPS. Numbers in the bag: weapon DPS, hook DPS or DPS change if equipped (green = upgrade).</div>'+rarLegend()+'<div class="baggrid">'+gear.map(i=>cell(i)).join('')+'<div class="cell empty"></div>'.repeat(Math.max(0,Math.min(BAG,Math.max(12,Math.ceil((gear.length+1)/6)*6))-gear.length))+'</div>';
   if(rel.length)h+='<div class="bagTitle bang" style="color:'+RAR.relic.c+'">RELICS '+rel.length+'</div><div class="baggrid">'+rel.map(i=>cell(i)).join('')+'</div>';
   if(st.length||pt.length)h+='<div class="bagTitle bang" style="color:#7fe8d8">MATERIALS</div><div class="ln dim" style="margin:-3px 0 6px;font-size:11px">Relics and materials take no gear space.</div><div class="baggrid">'+st.map(q=>cell(q[0],q.length)).join('')+pt.map(k=>'<div class="cell" style="--c:'+PARTS[k].c+'" data-a="part" data-k="'+k+'"><img class="ic" alt="'+PARTS[k].n+'" src="'+partIcon(k).url+'"><b class="stk">x'+P.parts[k]+'</b></div>').join('')+'</div>';
   }
@@ -4097,7 +4108,12 @@ $('#menu').addEventListener('click',e=>{
  else if(a==='useLo'){useLo(+t.dataset.i);sel=null}
  else if(a==='selAlt'){const k=t.dataset.k;const i=+t.dataset.i;useLo(i);sel=P.eq[k]?{src:'eq',k}:null}
  else if(a==='selEq'){const k=t.dataset.k;sel=P.eq[k]?{src:'eq',k}:null}
+ else if(a==='jkPick'){jkPick=!jkPick;sel=null}
+ else if(a==='jkRed'){const l=redRares(),on=l.every(i=>i.junk);for(const i of l)if(on)delete i.junk;else i.junk=1}
+ else if(a==='selBag'&&jkPick&&P.bag.some(i=>i.id===t.dataset.k&&isGear(i))){const i=P.bag.find(q=>q.id===t.dataset.k);sel=null;if(i.fav)toast('★ Favourite: it is never sold','#ffd84a');else if(autoJunk(i))toast('Common and Magic are always junk. To keep one, make it a favourite','#c9a8ff');else if(i.junk)delete i.junk;else i.junk=1}
  else if(a==='selBag'){sel={src:'bag',k:t.dataset.k}}
+ else if(a==='goSt'){tab='gear';bagV='st';sel={src:'st',k:t.dataset.k};setTimeout(()=>{const c=document.querySelector('#menu [data-a=selSt].sel');if(c)c.scrollIntoView({block:'center'})},60)}
+ else if(a==='stTake'){let n=0;for(const id of t.dataset.k.split(',')){const i=stashed().find(q=>q.id===id);if(i&&toBag(i))n++}if(n){sfx('loot');toast(n+' weapon'+(n>1?'s':'')+' moved to the bag','#4fe0c0')}}
  else if(a==='bagV'){bagV=t.dataset.k;sel=null}
  else if(a==='selSt'){sel={src:'st',k:t.dataset.k}}
  else if(a==='toStash'){const it=getSel();if(it&&toStash(it)){sfx('loot');toast(it.name+' is in the stash',itCol(it));sel=null}}
