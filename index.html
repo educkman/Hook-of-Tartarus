@@ -137,6 +137,7 @@ body.pad #rollBtn{opacity:.28}
 .slot.sel,.cell.sel{outline:3px solid #fff;outline-offset:1px}
 .cell i,.slot i{position:absolute;right:2px;top:0;font-style:normal;font-size:10px;color:#fff;text-shadow:1px 1px 0 #000}
 .cell.empty{opacity:.35;cursor:default}
+.bvs{display:flex;gap:6px;margin:12px 0 8px}.bvs button{flex:1;min-height:40px;font:inherit;font-size:18px;letter-spacing:.5px;color:#cfc6ee;background:#241c40;border:3px solid #4a4068;border-radius:6px;cursor:pointer;touch-action:manipulation}.bvs button.on{background:var(--y);color:#120d1e;border-color:#000}.bvA{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}.stE{border:2px dashed #4a4068;border-radius:6px;padding:18px 12px;text-align:center;color:#b9aedb;font-size:13px;line-height:1.5}.bagTitle small{font-size:13px;color:#b9aedb}
 .bagTitle{margin:12px 0 6px;font-size:18px;color:#cfc6ee}
 .hero{display:flex;gap:10px;margin-bottom:10px}
 .hero canvas{width:136px;height:136px;flex:none;border:3px solid #000;border-radius:8px;box-shadow:3px 3px 0 #000}
@@ -230,7 +231,7 @@ body.pad #hookBtn{opacity:.28}
  #mhead{grid-column:1/-1;padding:4px 10px}#mhead .t{font-size:20px}
  #tabs{grid-column:1;grid-row:2}#tabBody{grid-column:1;grid-row:3}
  #dtl{grid-column:2;grid-row:2/4;max-height:none;border-top:0;border-left:3px solid #000}
- .eqgrid{grid-template-columns:repeat(11,1fr)}.baggrid{grid-template-columns:repeat(10,1fr)}
+ .eqgrid{grid-template-columns:repeat(11,1fr)}.baggrid{grid-template-columns:repeat(10,1fr)}.stG{display:flex;flex-wrap:wrap;gap:0 26px}.stG .bagTitle{white-space:nowrap}.stG>div{max-width:100%}.stG .baggrid{display:flex;flex-wrap:wrap}.stG .cell{width:clamp(56px,8.2vw,88px);box-sizing:border-box}
  .slot small{display:none}.slot .ic{width:80%;height:80%;margin:0}
  .hero canvas{width:112px;height:112px}
 }
@@ -539,7 +540,7 @@ const EN={
  mage:{n:'Magos',r:14,hp:50,spd:46,dmg:14,xp:20,souls:[4,6],col:'#7a46c0',dk:'#3d1f70',mass:1},
  boss:{n:'Charon, the Ferryman',r:46,hp:1100,spd:40,dmg:24,xp:200,souls:[60,90],col:'#5fd1c0',dk:'#1f6d63',mass:9}
 };
-const BAG=30, BOSS_EVERY=10, MAXSOCK=6;let SAVEKEY='uwhook_v1';
+const BAG=30, STASH=60, BOSS_EVERY=10, MAXSOCK=6;let SAVEKEY='uwhook_v1';
 const SOCKCOST=[[80,0],[160,0],[320,1],[640,2],[1200,3],[2000,5]], SOCKFAIL=[0,0,0,.25,.35,.45];
 const BOSSES=[{n:'Charon, the Ferryman',col:'#5fd1c0',dk:'#1f6d63',el:'cold',kind:'charon'},{n:'The Minotaur, Labyrinth Butcher',col:'#8a523a',dk:'#4d2b1f',el:'light',kind:'mino'},{n:'Medusa, the Gorgon Queen',col:'#4b7a3c',dk:'#2a4a28',el:'poison',kind:'medusa'},{hpMin:1.25,n:'Cerberus, Hound of Hades',col:'#3a2d44',dk:'#1c1424',el:'fire',kind:'cerb'},{n:'Kronos, the Titan King',col:'#e8c24a',dk:'#8a6a12',el:'light',kind:'kron'}];
 /* hpMin = lowest health multiplier for that boss: Cerberus is boss 4, where the cycle starts over at 1; 1.25 puts him level with Medusa at their first meeting */
@@ -644,7 +645,7 @@ const sockCol=i=>i.type==='gem'?ELEM[i.el].c:i.type==='skull'?'#e8dcc0':LITH[i.t
 const sockKind=it=>it.slot==='weapon'?'w':(it.slot==='amulet'||it.slot==='ring')?'j':'a';
 /* The Inquisitor hits so hard on low health that it only has 1 socket. A second one opens by itself at hero level INQ2 */
 const INQ2=30;
-function inqSock(){let n=0;for(const i of[...P.bag,...Object.values(P.eq),...storedGear()])if(i&&i.rec==='inq'){i.gems=i.gems||[];i.sockets=maxSock(i);while(i.gems.length>i.sockets){P.bag.push(i.gems.pop());n++}}return n}
+function inqSock(){let n=0;for(const i of[...P.bag,...Object.values(P.eq),...storedGear(),...stashed()])if(i&&i.rec==='inq'){i.gems=i.gems||[];i.sockets=maxSock(i);while(i.gems.length>i.sockets){P.bag.push(i.gems.pop());n++}}return n}
 function maxSock(it){if(isRelic(it))return 0;if(it.rec==='inq')return P.lvl>=INQ2?2:1;if(it.slot==='hook')return MAXSOCK;if(it.slot==='weapon')return it.h===2?3:2;return{shield:3,chest:3,helmet:2}[it.slot]||1}
 const GSOCK=[[150,0],[450,1],[1200,3]];
 function fxText(fx){return Object.keys(fx).map(k=>k==='petri'?fx[k]+'% chance to petrify on hit':(AFFD[k].neg?'-':'+')+fx[k]+AFFD[k].u+' '+AFFD[k].n).join(', ')}
@@ -690,11 +691,11 @@ function curProf(){return PROF.list[PROF.cur]}
 function switchProf(i){save();PROF.cur=i;saveProfiles();location.reload()}
 function addProf(name,col){save();const key='uwhook_v1_'+Date.now().toString(36);PROF.list.push({name,col,key});PROF.cur=PROF.list.length-1;saveProfiles();location.reload()}
 function loadProfile(){
- try{const s=localStorage.getItem(SAVEKEY);if(s){const p=JSON.parse(s);if(p&&p.eq&&p.bag){p.depth=p.depth||0;p.alt=p.alt||{weapon:null,offhand:null};p.lo=p.lo||0;if(!p.alt2){const e={weapon:null,offhand:null};if(p.lo===1){p.alt2=p.alt;p.alt=e}else p.alt2=e} /* saves from before the third loadout */return p}}}catch(e){}
+ try{const s=localStorage.getItem(SAVEKEY);if(s){const p=JSON.parse(s);if(p&&p.eq&&p.bag){p.depth=p.depth||0;p.alt=p.alt||{weapon:null,offhand:null};p.lo=p.lo||0;p.stash=p.stash||[];if(!p.alt2){const e={weapon:null,offhand:null};if(p.lo===1){p.alt2=p.alt;p.alt=e}else p.alt2=e} /* saves from before the third loadout */return p}}}catch(e){}
  return defaultProfile();
 }
 function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(P))}catch(e){}}
-const BUILD='v22.2 alpha - 27 Dec 2026';
+const BUILD='v22.3 alpha - 27 Dec 2026';
 function logRun(win){const l=P.log||(P.log=[]);l.push({dp:(P.depth||0)-(win?1:0),w:run.wave,win:win?1:0,lv:P.lvl,k:run.kills,t:Math.round(run.time||0)});while(l.length>15)l.shift()}
 const ERRS=[];addEventListener('error',e=>{ERRS.push(String(e.message||'').slice(0,80)+' @'+(e.lineno||''));if(ERRS.length>3)ERRS.shift()});
 function xpNeed(l){return Math.round(36*Math.pow(l,1.45))}
@@ -826,7 +827,7 @@ function showVictory(){
 }
 function addPoison(e,st,dps){const p=e.poison||(e.poison={t:5,stacks:0,dps:dps});p.stacks=Math.min(6,p.stacks+st);p.t=5;p.dps=Math.max(p.dps,dps);e.weak=5}
 function gainXp(x){P.xp+=x;let lv=false;const l0=P.lvl;while(P.xp>=xpNeed(P.lvl)){P.xp-=xpNeed(P.lvl);P.lvl++;P.points++;lv=true}
- if(lv){sfx('level');if(l0<INQ2&&P.lvl>=INQ2){inqSock();if([...P.bag,...Object.values(P.eq),...storedGear()].some(i=>i&&i.rec==='inq'))toast('The Inquisitor opens its second socket!','#c9a8ff')}compile();pl.hp=Math.min(S.maxHp,pl.hp+S.maxHp*.3);banner('LEVEL '+P.lvl,'+1 skill point');toast('Level '+P.lvl+' - skill point earned','#ffd84a');save()}}
+ if(lv){sfx('level');if(l0<INQ2&&P.lvl>=INQ2){inqSock();if([...P.bag,...Object.values(P.eq),...storedGear(),...stashed()].some(i=>i&&i.rec==='inq'))toast('The Inquisitor opens its second socket!','#c9a8ff')}compile();pl.hp=Math.min(S.maxHp,pl.hp+S.maxHp*.3);banner('LEVEL '+P.lvl,'+1 skill point');toast('Level '+P.lvl+' - skill point earned','#ffd84a');save()}}
 /* ---- roll: tune here. T = seconds of invulnerability, CH = charges, RECH = seconds per charge, DIST = pixels ---- */
 function doRoll(dx,dy){
  if(state!=='play'||pl.roll||pl.stone>0||(pl.rc==null?ROLL.CH:pl.rc)<1)return false;
@@ -882,7 +883,7 @@ function dropLoot(e){
   if(r<.1&&unl('gem'))it=genGem(il);else if(r>=.1&&r<.14&&unl('skull'))it=mkSkull(il>=12&&Math.random()<.2?2:1);else it=genItem(il,boss&&i<2?{rar:Math.random()<Math.min(.8,.4+.05*xm)?'legend':'rare'}:{});
   spawnDrop(e.x,e.y,it)
  }
- if(boss&&unl('recipe')&&Math.random()<VOWDROP){const own=[...P.bag,...Object.values(P.eq),...storedGear(),...drops.map(d=>d.it)].filter(i=>i&&i.set==='inq').map(i=>i.slot),m=SETS.inq.items.map(q=>q.slot).filter(q=>!own.includes(q));spawnDrop(e.x,e.y,genItem(il,{rar:'set',set:'inq',piece:m.length?pick(m):null}))}
+ if(boss&&unl('recipe')&&Math.random()<VOWDROP){const own=[...P.bag,...Object.values(P.eq),...storedGear(),...stashed(),...drops.map(d=>d.it)].filter(i=>i&&i.set==='inq').map(i=>i.slot),m=SETS.inq.items.map(q=>q.slot).filter(q=>!own.includes(q));spawnDrop(e.x,e.y,genItem(il,{rar:'set',set:'inq',piece:m.length?pick(m):null}))}
  if(boss&&unl('relic')&&Math.random()<RELIC.drop)dropRelic(e.x,e.y,mkRelic(curBi(),il));
  const op=boss?1:(e.type==='brute'?.05:.012);
  if(Math.random()<op){const n=(boss?ri(2,3):1)+(boss?xm:0);spawnDrop(e.x,e.y,{type:'obol',n:Math.max(1,Math.round(n*(1+S.obolFind/100)))})}
@@ -897,6 +898,18 @@ const autoJunk=i=>!isSock(i)&&!i.up&&!i.fav&&!i.spent&&!(i.gems||[]).length&&(i.
 const isJunk=i=>autoJunk(i)||!!i.junk&&!i.fav&&!isSock(i); /* junk = marked by the player, any rarity */
 const junkSum=()=>{const l=P.bag.filter(isJunk);return{n:l.length,m:l.filter(i=>i.junk).length,v:l.reduce((s,i)=>s+sellVal(i),0)}};
 let jkArm=false;
+/* ---- stash: 60 places next to the bag. Nothing in it is sold, used by the forge or counted as bag space ---- */
+let bagV='bag';
+const stashed=()=>P.stash||(P.stash=[]);
+const favGear=()=>P.bag.filter(i=>isGear(i)&&i.fav);
+function toStash(it){const i=P.bag.indexOf(it);if(i<0||!isGear(it)||stashed().length>=STASH)return false;delete it.junk;P.bag.splice(i,1);retSock(it);P.stash.push(it);return true}
+function toBag(it){const i=stashed().indexOf(it);if(i<0||bagN()>=BAG)return false;P.stash.splice(i,1);P.bag.push(it);return true}
+/* the stash is shown in groups: every set by itself, then weapons, armour and jewellery */
+function stashGroups(){const l=stashed(),o=[],own=[...P.bag,...Object.values(P.eq),...storedGear(),...l],srt=a=>a.sort((x,y)=>(RANK[y.rar]||0)-(RANK[x.rar]||0)||y.ilvl-x.ilvl);
+ for(const k in SETS){const a=l.filter(i=>i.set===k);if(!a.length)continue;const N=SETS[k].items.length,n=SETS[k].items.filter(q=>own.some(i=>i&&i.set===k&&i.slot===q.slot)).length;o.push({n:SETS[k].n,x:'you own '+n+' of '+N,c:RAR.set.c,a:srt(a)})}
+ const rest=l.filter(i=>!i.set||!SETS[i.set]),ks=[['Weapons and hooks',['weapon','hook']],['Armour and shields',['helmet','chest','gloves','boots','shield']],['Amulets and rings',['amulet','ring']]];
+ for(const[n,sl]of ks){const a=rest.filter(i=>sl.includes(i.slot));if(a.length)o.push({n,x:''+a.length,c:'#cfc6ee',a:srt(a)})}
+ const seen=o.flatMap(g=>g.a),x=l.filter(i=>!seen.includes(i));if(x.length)o.push({n:'Other',x:''+x.length,c:'#cfc6ee',a:x});return o}
 /* never sold by a full bag: they go in even if that makes it more than full */
 const keepAlways=i=>isSock(i)||i.fav||i.rar==='legend'||i.rar==='set'||i.rar==='myth'||isRelic(i);
 /* only gear counts toward the bag limit: relics, gems, skulls, Lithos souls and parts have sections of their own */
@@ -3840,7 +3853,7 @@ function recMake(r,b){ /* legendary strength at the base's own level; keeps its 
  it.sockets=Math.max(it.sockets||0,1);it.gems=it.gems||[];return it}
 /* a forged weapon starts where the player is: highest item level found, upgrades 2 steps below the best weapon owned, at least 2 sockets */
 const RECUP=2,RECQ=.85; /* RECQ = every stat is at least this good */
-function bestUp(){let m=0;for(const i of[...P.bag,...Object.values(P.eq),...storedGear()])if(i&&i.slot==='weapon'&&!i.rec&&(i.up||0)>m)m=i.up;return m}
+function bestUp(){let m=0;for(const i of[...P.bag,...Object.values(P.eq),...storedGear(),...stashed()])if(i&&i.slot==='weapon'&&!i.rec&&(i.up||0)>m)m=i.up;return m}
 function catchUp(it){const nl=bestIl();if(nl>it.ilvl)reforge(it,nl);if(!it.d0)it.d0=it.dmg;it.up=Math.max(it.up||0,Math.min(MAXUP,bestUp()-RECUP));it.dmg=Math.round(it.d0*(1+.1*it.up));it.sockets=it.rec==='inq'?maxSock(it):Math.max(it.sockets||0,2);
  for(const a of it.aff){const d=AFFD[a.k];if(!d)continue;const m=(d.min+(d.max-d.min)*RECQ)*affSc(d,it.ilvl);if(a.v<m)a.v=d.dec?Math.round(m*10)/10:Math.round(m)}
  it.cu=1;return it}
@@ -3856,7 +3869,7 @@ let rcOpen={};
 function recipeSection(){
  let h='<div class="sec"><h3>RECIPES</h3>';if(!unl('recipe'))return h+lockTxt('recipe')+'</div>';
  h+='<p>Monster parts + a weapon you own = a special weapon, as strong as a legendary and with its own attack. It comes out at your highest item level, with upgrades '+RECUP+' steps below your best weapon. The stats and gems of the weapon you put in stay, every stat is raised to at least '+Math.round(RECQ*100)+'% quality, and empty places get damage stats.<br>Tap a recipe to open it.</p>';
- for(const r in RECIPES){if(RECIPES[r].meld)continue;const f=recInfo(r),Q=f.Q,op=rcOpen[r]==null?f.ok:rcOpen[r],own=[P.eq.weapon,P.eq.offhand,...storedGear(),...P.bag].some(i=>i&&i.rec===r);
+ for(const r in RECIPES){if(RECIPES[r].meld)continue;const f=recInfo(r),Q=f.Q,op=rcOpen[r]==null?f.ok:rcOpen[r],own=[P.eq.weapon,P.eq.offhand,...storedGear(),...P.bag,...stashed()].some(i=>i&&i.rec===r);
   if(!op){h+='<div class="recipe rcs" data-a="rcO" data-r="'+r+'"><img alt="" src="'+icon({slot:'weapon',wt:Q.wt,v:Q.v||3,rar:'myth'}).url+'"><div><b style="color:'+RAR.myth.c+'">'+Q.n+'</b>'+(own?' <small style="color:#8fe86a">owned</small>':'')+'<br><small>'+Q.base+' - '+Object.entries(Q.need).map(([k,n])=>{const c=(P.parts||{})[k]||0;return'<img alt="'+PARTS[k].pl+'" src="'+partIcon(k).url+'"><span style="color:'+(c>=n?'#8fe86a':'#b9aedb')+'">'+c+'/'+n+'</span>'}).join(' ')+'</small></div><i>+</i></div>';continue}
   h+='<div class="recipe"><div class="rchd" data-a="rcO" data-r="'+r+'"><img alt="" src="'+icon({slot:'weapon',wt:Q.wt,v:Q.v||3,rar:'myth'}).url+'"><div><b style="color:'+RAR.myth.c+'">'+Q.n+'</b><br><small>'+Q.p+'.</small></div></div><div class="rcp">'+
    Object.entries(Q.need).map(([k,n])=>{const c=(P.parts||{})[k]||0;return'<div class="'+(c>=n?'ok':'')+'"><img alt="" src="'+partIcon(k).url+'"><span><b>'+c+'/'+n+'</b> '+PARTS[k].pl+'<br><small>from '+PARTS[k].from+'</small></span></div>'}).join('')+'</div>'+
@@ -3921,8 +3934,8 @@ function meldSection(){
   if(f.have){const n=c3Make(f);h+=afChips(g.key,f)+'<div class="ln">'+n.name+', level '+n.ilvl+(n.up?' +'+n.up:'')+', DPS '+Math.max(...f.its.map(weaponSolo))+' → <b style="color:#7fe87f">'+weaponSolo(n)+'</b></div>'+(f.its[0].power?'<div class="ln leg">Keeps the power of the strongest: '+POWERS[f.its[0].power]+'</div>':'')+worn(f.its)}
   h+='<div class="rowb"><span>Cost '+f.c[0]+'👻'+(f.c[1]?' + '+f.c[1]+'🪙':'')+'</span><button class="btn sm" data-a="c3F" data-r="'+g.key+'" '+(f.ok?'':'disabled')+'>'+(rcArm==='c'+g.key?'TAP AGAIN TO COMBINE':'COMBINE')+'</button></div></div>'}
  return h+'</div>'}
-function getSel(){if(!sel)return null;if(sel.src==='eq')return P.eq[sel.k]||null;return P.bag.find(i=>i.id===sel.k)||null}
-function bestIl(){let m=P.maxIl||1;const all=[...P.bag,...Object.values(P.eq),...storedGear()];for(const i of all)if(i&&!isSock(i)&&i.ilvl>m)m=i.ilvl;return m}
+function getSel(){if(!sel)return null;if(sel.src==='eq')return P.eq[sel.k]||null;if(sel.src==='st')return stashed().find(i=>i.id===sel.k)||null;return P.bag.find(i=>i.id===sel.k)||null}
+function bestIl(){let m=P.maxIl||1;const all=[...P.bag,...Object.values(P.eq),...storedGear(),...stashed()];for(const i of all)if(i&&!isSock(i)&&i.ilvl>m)m=i.ilvl;return m}
 function rfCost(it,nl){const d=nl-it.ilvl;return{s:Math.round(40*d*UPMUL[it.rar]*(1+.03*nl)),o:Math.ceil(d/5)}}
 function reforge(it,nl){const ol=it.ilvl,f=a=>(1+a*(nl-1))/(1+a*(ol-1));
  if(it.slot==='weapon'||it.slot==='hook'){const b=Math.round((it.d0||it.dmg)*f(it.slot==='weapon'?.14:.12));if(it.up){it.d0=b;it.dmg=Math.round(b*(1+.1*it.up))}else{it.dmg=b;if(it.d0)it.d0=b}}
@@ -3953,7 +3966,7 @@ function renderDetail(){
   if(isGem(it))h+='<div class="ln"><b>In hook:</b> '+gemDesc(it)+'</div>'+gemGain(it)+'<div class="ln"><b>In weapon:</b> '+sockFx(it,'w')+'</div><div class="ln"><b>In armour or shield:</b> '+sockFx(it,'a')+'</div><div class="ln"><b>In amulet or ring:</b> '+sockFx(it,'j')+'</div>';
   else h+='<div class="ln"><b>In weapon:</b> '+sockFx(it,'w')+'</div><div class="ln"><b>In armour, shield, amulet or ring:</b> '+sockFx(it,'a')+'</div><div class="ln dim">Hooks only take gems.</div>';
  }else{
-  h+=(sel.src==='bag'?'<button class="btn sm jkb '+(it.junk?'':'alt')+'" data-a="junk" '+(it.fav?'disabled':'')+'>🗑️ '+(it.junk?'UNDO':'JUNK')+'</button>':'')+'<div class="dn" style="color:'+col+'">'+iconOf(it)+' '+tn(it)+'</div><div class="ds">'+RAR[it.rar].n+' - item level '+it.ilvl+(sel.src==='eq'?' - equipped':'')+' - sells '+sellVal(it)+'👻</div>'+itemLines(it,true)+(it.slot!=='hook'?gearSockHtml(it):'')+upHtml(it)+reforgeHtml(it)+(sel.src==='bag'?cmpHtml(it):'');
+  h+=(sel.src==='bag'?'<button class="btn sm jkb '+(it.junk?'':'alt')+'" data-a="junk" '+(it.fav?'disabled':'')+'>🗑️ '+(it.junk?'UNDO':'JUNK')+'</button>':'')+'<div class="dn" style="color:'+col+'">'+iconOf(it)+' '+tn(it)+'</div><div class="ds">'+RAR[it.rar].n+' - item level '+it.ilvl+(sel.src==='eq'?' - equipped':sel.src==='st'?' - in the stash':'')+' - sells '+sellVal(it)+'👻</div>'+itemLines(it,true)+(it.slot!=='hook'?gearSockHtml(it):'')+upHtml(it)+reforgeHtml(it)+(sel.src!=='eq'?cmpHtml(it):'');
   if(it.slot==='hook'){
    h+='<div class="sockets">';
    for(let i=0;i<it.sockets;i++){const g=it.gems[i];h+=g?'<div class="sock full" style="--c:'+ELEM[g.el].c+'" data-a="unsock" data-i="'+i+'" title="Remove">'+ELEM[g.el].i+'<small style="font-size:9px">'+ROM[g.tier]+'</small></div>':'<div class="sock"></div>'}
@@ -3968,11 +3981,12 @@ function renderDetail(){
   for(const k of EQORDER){if(k==='hook')continue;const e=P.eq[k];if(e&&(e.sockets||0)>0){any=true;const ng=(e.gems||[]).length;h+='<button class="btn sm" data-a="sockIn" data-k="'+k+'" '+(ng<e.sockets?'':'disabled')+'>'+(k==='ring1'?'RING 1':k==='ring2'?'RING 2':SLOTN[k].toUpperCase())+' '+ng+'/'+e.sockets+'</button>'}}
   if(!any||!isGem(it)&&!EQORDER.some(k=>k!=='hook'&&P.eq[k]&&P.eq[k].sockets))h+='<span class="ln dim">No equipped gear has sockets yet. Select a piece of gear and press ADD SOCKET.</span>';
   h+='<button class="btn sm alt" data-a="sell">SELL '+sellVal(it)+'👻</button>'}
- else if(sel.src==='bag'){
+ else if(sel.src!=='eq'){
   if(it.slot==='weapon'&&it.h===1)h+='<button class="btn sm" data-a="equip" data-h="main">MAIN HAND</button><button class="btn sm" data-a="equip" data-h="off">OFF HAND</button>';
   else if(it.slot==='ring')h+='<button class="btn sm" data-a="equip" data-h="r1">RING 1</button><button class="btn sm" data-a="equip" data-h="r2">RING 2</button>';
   else h+='<button class="btn sm" data-a="equip">EQUIP</button>';
-  h+='<button class="btn sm alt" data-a="sell" '+(it.fav?'disabled':'')+'>SELL '+sellVal(it)+'👻</button><button class="btn sm alt" data-a="fav">'+(it.fav?'★ FAVOURITE':'☆ FAVOURITE')+'</button>';
+  h+=sel.src==='st'?'<button class="btn sm alt" data-a="toBag" '+(bagN()<BAG?'':'disabled')+'>'+(bagN()<BAG?'TO BAG':'BAG IS FULL')+'</button>':(isGear(it)?'<button class="btn sm alt" data-a="toStash" '+(stashed().length<STASH?'':'disabled')+'>'+(stashed().length<STASH?'TO STASH':'STASH IS FULL')+'</button>':'')+'<button class="btn sm alt" data-a="sell" '+(it.fav?'disabled':'')+'>SELL '+sellVal(it)+'👻</button>';
+  h+='<button class="btn sm alt" data-a="fav">'+(it.fav?'★ FAVOURITE':'☆ FAVOURITE')+'</button>';
  }else{if(it.slot!=='hook')h+='<button class="btn sm alt" data-a="unequip">UNEQUIP</button>';const spare=it.slot!=='hook'||P.bag.some(x=>!isSock(x)&&x.slot==='hook');h+='<button class="btn sm alt" data-a="fav">'+(it.fav?'★ FAVOURITE':'☆ FAVOURITE')+'</button><button class="btn sm alt" data-a="sellEq" '+(spare&&!it.fav?'':'disabled')+'>'+(sel.conf?'TAP AGAIN TO SELL ':'SELL ')+sellVal(it)+'👻</button>';if(!spare)h+='<span class="ln dim" style="align-self:center">Need a spare hook to sell this one</span>'}
  h+='</div>';
  box.innerHTML=h;
@@ -3997,12 +4011,19 @@ function renderMenu(){
    const dis=s==='offhand'&&P.eq.weapon&&P.eq.weapon.h===2&&!shieldEq();
    h+='<div class="slot'+(sel&&sel.src==='eq'&&sel.k===s?' sel':'')+'" style="--c:'+c+(dis?';opacity:.35':'')+'" data-a="selEq" data-k="'+s+'">'+(it?iconOf(it):SLOTIC[s])+(it?'<span class="sp">'+sellVal(it)+'</span>':'')+(it&&it.slot==='weapon'?'<span class="dp">'+weaponSolo(it)+'</span>':'')+(it&&it.slot==='hook'?'<span class="dp">'+base.hook+'</span>':'')+'<small>'+SLOTN[s]+(isRelic(it)?' '+relQ(it)+'%':'')+'</small></div>'}
   h+='</div>';
-  const cell=(it,n)=>{const c=isSock(it)?sockCol(it):itCol(it);
-   return'<div class="cell'+(sel&&sel.src==='bag'&&(sel.k===it.id||n&&sel.stk===stkKey(it))?' sel':'')+'" style="--c:'+c+'" data-a="selBag" data-k="'+it.id+'">'+(it.junk?'<span class="jd">'+iconOf(it)+'</span>':iconOf(it))+(it.fav?'<b class="fv">★</b>':it.junk?'<b class="fv jk">🗑️</b>':'')+(isSock(it)?(it.type==='lith'?'':'<i>'+ROM[it.tier]+'</i>'):(isRelic(it)?'<i>'+relQ(it)+'%</i>':it.up?'<i>+'+it.up+'</i>':''))+(it.slot==='weapon'&&it.h===2?'<b class="hh">2H</b>':'')+(n?(n>1?'<b class="stk">x'+n+'</b>':''):badge(it,base,refW))+'</div>'};
+  const cell=(it,n,src='bag')=>{const c=isSock(it)?sockCol(it):itCol(it);
+   return'<div class="cell'+(sel&&sel.src===src&&(sel.k===it.id||n&&sel.stk===stkKey(it))?' sel':'')+'" style="--c:'+c+'" data-a="'+(src==='st'?'selSt':'selBag')+'" data-k="'+it.id+'">'+(it.junk?'<span class="jd">'+iconOf(it)+'</span>':iconOf(it))+(it.fav?'<b class="fv">★</b>':it.junk?'<b class="fv jk">🗑️</b>':'')+(isSock(it)?(it.type==='lith'?'':'<i>'+ROM[it.tier]+'</i>'):(isRelic(it)?'<i>'+relQ(it)+'%</i>':it.up?'<i>+'+it.up+'</i>':''))+(it.slot==='weapon'&&it.h===2?'<b class="hh">2H</b>':'')+(n?(n>1?'<b class="stk">x'+n+'</b>':''):badge(it,base,refW))+'</div>'};
   const gear=P.bag.filter(isGear),rel=P.bag.filter(isRelic).sort((a,b)=>a.rel-b.rel||relQ(b)-relQ(a)),st=stacks(),pt=Object.keys(PARTS).filter(k=>(P.parts||{})[k]);
-  const jk=junkSum();h+='<div class="bagTitle bang" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span>GEAR '+gear.length+'/'+BAG+'</span>'+(jk.n?'<button class="btn sm alt" data-a="scrapQ">'+(jkArm?'TAP AGAIN: SELL '+jk.n+' FOR '+jk.v+'👻':'SELL JUNK ('+jk.n+')')+'</button>':'')+'</div><div class="ln dim" style="margin:-3px 0 6px;font-size:11px">Gold = sell value, orange = weapon / hook DPS. Numbers in the bag: weapon DPS, hook DPS or DPS change if equipped (green = upgrade).</div>'+rarLegend()+'<div class="baggrid">'+gear.map(i=>cell(i)).join('')+'<div class="cell empty"></div>'.repeat(Math.max(0,Math.min(BAG,Math.max(12,Math.ceil((gear.length+1)/6)*6))-gear.length))+'</div>';
+  const jk=junkSum(),fv=favGear().length,room=stashed().length<STASH;
+  h+='<div class="bvs bang"><button data-a="bagV" data-k="bag" class="'+(bagV==='bag'?'on':'')+'">BAG '+gear.length+'/'+BAG+'</button><button data-a="bagV" data-k="st" class="'+(bagV==='st'?'on':'')+'">STASH '+stashed().length+'/'+STASH+'</button></div>';
+  if(bagV==='st'){h+='<div class="ln dim" style="margin:0 0 6px;font-size:11px">Safe place: never sold, and the Forge does not use what is here. Tap an item to equip it or move it to the bag.</div>';
+   if(!stashed().length)h+='<div class="stE">The stash is empty.<br>In the bag: tap an item, then TO STASH. Or move all your favourites (★) at once.</div>';
+   h+='<div class="stG">';for(const g of stashGroups())h+='<div><div class="bagTitle bang" style="color:'+g.c+'">'+g.n.toUpperCase()+' <small>'+g.x+'</small></div><div class="baggrid">'+g.a.map(i=>cell(i,0,'st')).join('')+'</div></div>';h+='</div>'}
+  else{
+  if(jk.n||fv)h+='<div class="bvA">'+(fv?'<button class="btn sm alt" data-a="stFav" '+(room?'':'disabled')+'>'+(room?'STASH FAVOURITES ('+fv+')':'STASH IS FULL')+'</button>':'')+(jk.n?'<button class="btn sm alt" data-a="scrapQ">'+(jkArm?'TAP AGAIN: SELL '+jk.n+' FOR '+jk.v+'👻':'SELL JUNK ('+jk.n+')')+'</button>':'')+'</div>';h+='<div class="ln dim" style="margin:0 0 6px;font-size:11px">Gold = sell value, orange = weapon / hook DPS. Numbers in the bag: weapon DPS, hook DPS or DPS change if equipped (green = upgrade).</div>'+rarLegend()+'<div class="baggrid">'+gear.map(i=>cell(i)).join('')+'<div class="cell empty"></div>'.repeat(Math.max(0,Math.min(BAG,Math.max(12,Math.ceil((gear.length+1)/6)*6))-gear.length))+'</div>';
   if(rel.length)h+='<div class="bagTitle bang" style="color:'+RAR.relic.c+'">RELICS '+rel.length+'</div><div class="baggrid">'+rel.map(i=>cell(i)).join('')+'</div>';
   if(st.length||pt.length)h+='<div class="bagTitle bang" style="color:#7fe8d8">MATERIALS</div><div class="ln dim" style="margin:-3px 0 6px;font-size:11px">Relics and materials take no gear space.</div><div class="baggrid">'+st.map(q=>cell(q[0],q.length)).join('')+pt.map(k=>'<div class="cell" style="--c:'+PARTS[k].c+'" data-a="part" data-k="'+k+'"><img class="ic" alt="'+PARTS[k].n+'" src="'+partIcon(k).url+'"><b class="stk">x'+P.parts[k]+'</b></div>').join('')+'</div>';
+  }
  }else if(tab==='skills'){
   h+='<div class="sec"><div class="rowb"><span class="bang" style="font-size:20px;color:var(--y)">SKILL POINTS</span><b style="font-size:20px">'+P.points+'</b></div><p>1 point per level. Each node has up to '+MAXRANK+' ranks. Nodes unlock in order.</p></div>';
   for(const t of TREES){
@@ -4058,6 +4079,7 @@ function drawPreview(){
  }finally{ctx=main}
 }
 function equipItem(it,hint){
+ {const j=stashed().indexOf(it);if(j>=0){P.stash.splice(j,1);P.bag.push(it)}}
  const idx=P.bag.indexOf(it);if(idx<0)return;delete it.junk;P.bag.splice(idx,1);
  const put=k=>{const old=P.eq[k];if(old){const was=(old.gems||[]).slice(),had=(it.gems||[]).length;it.gems=carryGems(it,old).gems||[];const rest=was.filter(g=>!it.gems.includes(g));P.bag.push(...rest);if(old.gems)old.gems=[];P.bag.push(old);const mv=it.gems.length-had;if(was.length)toast(mv?mv+' socketed '+(mv>1?'items':'item')+' moved over'+(rest.length?', '+rest.length+' to Materials':''):'Socketed items moved to Materials','#7fe8d8')}P.eq[k]=it};
  let k=it.slot;
@@ -4076,6 +4098,11 @@ $('#menu').addEventListener('click',e=>{
  else if(a==='selAlt'){const k=t.dataset.k;const i=+t.dataset.i;useLo(i);sel=P.eq[k]?{src:'eq',k}:null}
  else if(a==='selEq'){const k=t.dataset.k;sel=P.eq[k]?{src:'eq',k}:null}
  else if(a==='selBag'){sel={src:'bag',k:t.dataset.k}}
+ else if(a==='bagV'){bagV=t.dataset.k;sel=null}
+ else if(a==='selSt'){sel={src:'st',k:t.dataset.k}}
+ else if(a==='toStash'){const it=getSel();if(it&&toStash(it)){sfx('loot');toast(it.name+' is in the stash',itCol(it));sel=null}}
+ else if(a==='toBag'){const it=getSel();if(it&&toBag(it)){sfx('loot');toast(it.name+' is in the bag',itCol(it));sel=null}}
+ else if(a==='stFav'){let n=0;for(const i of favGear())if(toStash(i))n++;if(n){sfx('loot');toast(n+' favourite'+(n>1?'s':'')+' moved to the stash','#ffd84a');sel=null}}
  else if(a==='equip'){const it=getSel();if(it)equipItem(it,t.dataset.h)}
  else if(a==='unequip'){const it=getSel();if(it&&sel.src==='eq'){const n=(it.gems||[]).length;P.eq[sel.k]=null;stow(it);if(n)toast('Socketed items moved to Materials','#7fe8d8');sel=null;compile();vowWarn()}}
  else if(a==='sell'){const it=getSel();if(it&&sel.src==='bag'&&!it.fav){retSock(it);P.souls+=sellVal(it);P.bag.splice(P.bag.indexOf(it),1);const nx=isSock(it)&&P.bag.find(i=>isSock(i)&&stkKey(i)===stkKey(it));sel=nx?{src:'bag',k:nx.id}:null}}
@@ -4292,6 +4319,7 @@ P.have=P.have||{};for(const i of P.bag)if(i&&UNL[i.type]&&!i.gift)P.have[i.type]
 if(!P.gift4&&(P.best>0||P.lvl>1)){P.gift4=1;const g=mkGem(pick(Object.keys(ELEM)),1);g.gift=1;let msg=ELEM[g.el].i+' Welcome back! A free '+ELEM[g.el].n+' gem is in your bag';if(bagN()<BAG){P.bag.push(g);const h=P.eq.hook;if(h&&(h.gems||[]).length>=h.sockets&&h.sockets<MAXSOCK){h.sockets++;msg+=' + a free hook socket'}}else msg='Welcome back!';P.welcome=msg;save()}
 if(!P.relMsg&&(P.depth||0)>UNL.relic){P.relMsg=1;P.welcome=(P.welcome?P.welcome+'. ':'')+'New: bosses can drop RELICS. Pick one to hunt in the Forge'}
 if(!P.recMsg&&(P.depth||0)>UNL.recipe){P.recMsg=1;P.welcome=(P.welcome?P.welcome+'. ':'')+'New: enemies drop MONSTER PARTS. See the recipes in the Forge'}
+if(!P.stMsg&&bagN()>=8){P.stMsg=1;P.welcome=(P.welcome?P.welcome+'. ':'')+'New: a STASH with '+STASH+' safe places, next to the bag in Gear'}
 if(!P.rngMsg&&rngOk()){P.rngMsg=1;P.welcome=(P.welcome?P.welcome+'. ':'')+'New: BOWS AND GUNS. The first one of each kind is free in the Forge'}
 compile();setTint(mult());
 if(P.welcome){const w=$('#welcomeTxt');w.textContent=P.welcome;w.classList.remove('hidden');delete P.welcome;save()}
@@ -4300,7 +4328,7 @@ enemies=[];texts=[];parts=[];slashes=[];bolts=[];drops=[];orbs=[];projs=[];allie
 pl={x:0,y:0,face:0,r:15,hp:1,inv:0,flash:0,swing:0,hand:0,swingSide:1,roll:null,rc:ROLL.CH,blk:0,trail:[]};hook={st:'idle',pulled:[],cd:0,cdMax:3};
 run={wave:0,kills:0,souls:0,queue:[],active:false,boss:null,time:0,rest:1,dmg:mkDmg()};
 window.__dbg={UPD,updCheck,OFFW,handW,affW,WEAP,RNG,RNGD,RMK,RAIM,rngMake,rngOk,rmFree,rmCost,rngAim,isRng,shots:()=>shots,shfx:()=>shfx,weaponsEq,doSwap,colBlock,dmgMulMelee,drawTo(c,fa,wd){const o=ctx;ctx=c;try{drawHero(wd||0,0,fa,false,0,1,1,15)}finally{ctx=o}},setIcon,SETC,SETS,heroLook,iconOf,drops2:()=>drops,LTRK,get mRun(){return mRun},mlInfo,meldForge,c3Groups,c3Info,c3Forge,RANK,MW,gainXp,xpNeed,inqSock,maxSock,BTRK,get cut(){return cut},drawCut,showCut,endCut,bigLoot,pickupDrop,CUTS,tels:()=>tels,startWave,FOEART,useLo,nextLo,loSet,storedGear,doSwap2:doSwap,stoneFind,catchUp,bestIl,MEDU,CERB,cerbMuzzle,get decor(){return decor},drawHero,MINO,BOSSES,get enemies(){return enemies},spawnEnemy,get run(){return run},get pl(){return pl},dropLoot,showVictory,unl,UNL,packSave,unpackSave,fbText,logRun,get dprCap(){return dprCap},get DPR(){return DPR},set adaptOn(v){adaptOn=v},ENDLESS,mult,curM,setTint,setBadge,eliteMods,mkLith,mkSkull,lithIcon,reforge,bestIl,sockFx,hurtPlayer,shieldEq,doRoll,get P(){return P},get S(){return S},get F(){return F},get run(){return run},get pl(){return pl},get hook(){return hook},get enemies(){return enemies},get state(){return state},set state(v){state=v},
- genItem,genGem,mkGem,compile,spawnEnemy,startRun,throwHook,update,render,equipItem,hurt,drops:()=>drops,orbs:()=>orbs,aimHook,startWave,parts:()=>parts,icon,drawWpn,armoryHtml,pad,padPoll,upgrade,upCost,upgradeSection,snapGear,weaponSolo,gemBreak,eqWith,cmpHtml,gemPanel,renderMenu,zones:()=>zones,applySlow,texts:()=>texts,save,switchProf,addProf,curProf,get PROF(){return PROF},get SAVEKEY(){return SAVEKEY},OPT,gy,gyroEv,gyroTick,gyroCenter,aimHit,sfx,sCount,SFX,get AC(){return AC},RELICS,RELIC,mkRelic,relQ,affQ,relicForge,forgeRelic,relicIcon,relicSection,dropRelic,curBi,TRK,mWant,get mCur(){return mCur},get mBuf(){return mBuf},get mFail(){return mFail},get gTrk(){return gTrk},music,openMenu,setTab(t){tab=t;renderMenu()},setSel(s){sel=s;renderMenu()},RECIPES,PARTS,recInfo,recMake,forgeRecipe,recipeSection,stacks,bagN,partIcon,calcDps,set eyeA(v){weyeA=v},NECTAR,drinkNectar,nectarSection,maxSips,pad,setPrompts,projs:()=>projs,joy,colList,hitCol,colSpr,catchAim,losBlocked,carryGems,COLS_,CATCH,coverR,get hook(){return hook}};
+ toStash,toBag,stashGroups,setBagV:v=>{bagV=v;renderMenu()},allWeap,bagN,genItem,genGem,mkGem,compile,spawnEnemy,startRun,throwHook,update,render,equipItem,hurt,drops:()=>drops,orbs:()=>orbs,aimHook,startWave,parts:()=>parts,icon,drawWpn,armoryHtml,pad,padPoll,upgrade,upCost,upgradeSection,snapGear,weaponSolo,gemBreak,eqWith,cmpHtml,gemPanel,renderMenu,zones:()=>zones,applySlow,texts:()=>texts,save,switchProf,addProf,curProf,get PROF(){return PROF},get SAVEKEY(){return SAVEKEY},OPT,gy,gyroEv,gyroTick,gyroCenter,aimHit,sfx,sCount,SFX,get AC(){return AC},RELICS,RELIC,mkRelic,relQ,affQ,relicForge,forgeRelic,relicIcon,relicSection,dropRelic,curBi,TRK,mWant,get mCur(){return mCur},get mBuf(){return mBuf},get mFail(){return mFail},get gTrk(){return gTrk},music,openMenu,setTab(t){tab=t;renderMenu()},setSel(s){sel=s;renderMenu()},RECIPES,PARTS,recInfo,recMake,forgeRecipe,recipeSection,stacks,bagN,partIcon,calcDps,set eyeA(v){weyeA=v},NECTAR,drinkNectar,nectarSection,maxSips,pad,setPrompts,projs:()=>projs,joy,colList,hitCol,colSpr,catchAim,losBlocked,carryGems,COLS_,CATCH,coverR,get hook(){return hook}};
 requestAnimationFrame(frame);
 })();
 </script>
