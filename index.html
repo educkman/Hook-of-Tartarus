@@ -666,7 +666,7 @@ function loadProfile(){
  return defaultProfile();
 }
 function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(P))}catch(e){}}
-const BUILD='v19.4 alpha - 27 Dec 2026';
+const BUILD='v19.5 alpha - 27 Dec 2026';
 function logRun(win){const l=P.log||(P.log=[]);l.push({dp:(P.depth||0)-(win?1:0),w:run.wave,win:win?1:0,lv:P.lvl,k:run.kills,t:Math.round(run.time||0)});while(l.length>15)l.shift()}
 const ERRS=[];addEventListener('error',e=>{ERRS.push(String(e.message||'').slice(0,80)+' @'+(e.lineno||''));if(ERRS.length>3)ERRS.shift()});
 function xpNeed(l){return Math.round(36*Math.pow(l,1.45))}
@@ -1267,7 +1267,9 @@ function sfx(n){
 }
 const sCount={};
 /* ================= soundtrack: files in music/. Each file is one exact loop with half a second wrapped round on both sides, so it loops without a gap ================= */
-const TRK=[{f:'descent',n:'Descent',len:36*240/100},{f:'march',n:'March of the Damned',len:40*240/114},{f:'wrath',n:'Wrath of Kronos',len:48*240/152},{f:'styx',n:'River Styx',len:24*240/72}];
+const TRK=[{f:'descent',n:'Descent',len:36*240/100},{f:'march',n:'March of the Damned',len:40*240/114},{f:'wrath',n:'Wrath of Charon',len:48*240/152},{f:'styx',n:'River Styx',len:24*240/72},
+ {f:'labyrinth',n:'The Labyrinth',len:32*240/98},{f:'gaze',n:'Stone Gaze',len:28*240/84},{f:'hungers',n:'Three Hungers',len:64*240/172},{f:'hour',n:'The Last Hour',len:56*240/140}]; /* new songs go last: saves remember a picked song by its number */
+const BTRK=[2,4,5,6,7]; /* the song of each boss, in the order of BOSSES */
 const MVOL={low:.22,mid:.5,high:.8};
 let gTrk=null,mCur=null,mFail=false,mShuf=-1;const mBuf={},mBusy={};
 function mLoad(i){
@@ -1278,7 +1280,7 @@ function mLoad(i){
 }
 const mPlay=()=>state==='play'||state==='menu';
 /* which song: waves 1-5, waves 6-9, boss, and everything outside a run */
-function mLevel(){if(!mPlay()||!run)return 3;return run.wave>=BOSS_EVERY&&run.wave%BOSS_EVERY===0?2:run.wave>5?1:0}
+function mLevel(){if(!mPlay()||!run)return 3;return run.wave>=BOSS_EVERY&&run.wave%BOSS_EVERY===0?BTRK[curBi()]:run.wave>5?1:0}
 function mWant(){
  const m=OPT.mm||'level';if(m==='level')return mLevel();
  if(m!=='shuffle')return +m;
@@ -1288,7 +1290,7 @@ function mWant(){
 }
 function mStop(d){if(!mCur)return;const t=AC.currentTime,c=mCur;mCur=null;c.g.gain.cancelScheduledValues(t);c.g.gain.setValueAtTime(c.g.gain.value,t);c.g.gain.linearRampToValueAtTime(0,t+d);c.s.stop(t+d+.05)}
 function mStart(i){
- const t=AC.currentTime,d=mCur?(i===2?.5:1.6):.3;mStop(d);
+ const t=AC.currentTime,d=mCur?(BTRK.includes(i)?.5:1.6):.3;mStop(d);
  const s=AC.createBufferSource(),g=AC.createGain();s.buffer=mBuf[i];s.loop=true;s.loopStart=.3;s.loopEnd=.3+TRK[i].len;
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+d*.6);s.connect(g);g.connect(gTrk);s.start(t,.5);mCur={i,s,g,t};nowPlaying();
 }
@@ -1302,7 +1304,7 @@ function music(){
  gTrk.gain.setTargetAtTime(MVOL[OPT.mv||'mid']*(state==='menu'?.6:1),AC.currentTime,.15);
  const w=mWant();
  if(!mCur||mCur.i!==w){if(mBuf[w])mStart(w);else mLoad(w)}
- else if(AC.currentTime-mCur.t>4&&(OPT.mm||'level')==='level'){const nx={3:0,0:1,1:2}[w];if(nx!=null&&!mBuf[nx])mNextUp(nx)}
+ else if(AC.currentTime-mCur.t>4&&(OPT.mm||'level')==='level'){const nx={3:0,0:1,1:BTRK[curBi()]}[w];if(nx!=null&&!mBuf[nx])mNextUp(nx)}
 }
 function mNextUp(i){if(Object.keys(mBuf).length<3)mLoad(i)}
 /* fallback music: a small loop of drone, drum and lyre in E phrygian. Faster with more drum while a boss lives */
@@ -3787,7 +3789,7 @@ if(P.welcome){const w=$('#welcomeTxt');w.textContent=P.welcome;w.classList.remov
 enemies=[];texts=[];parts=[];slashes=[];bolts=[];drops=[];orbs=[];projs=[];allies=[];tels=[];zones=[];
 pl={x:0,y:0,face:0,r:15,hp:1,inv:0,flash:0,swing:0,hand:0,swingSide:1,roll:null,rc:ROLL.CH,blk:0,trail:[]};hook={st:'idle',pulled:[],cd:0,cdMax:3};
 run={wave:0,kills:0,souls:0,queue:[],active:false,boss:null,time:0,rest:1,dmg:mkDmg()};
-window.__dbg={get cut(){return cut},drawCut,showCut,endCut,bigLoot,pickupDrop,CUTS,tels:()=>tels,startWave,FOEART,useLo,nextLo,loSet,storedGear,doSwap2:doSwap,stoneFind,catchUp,bestIl,MEDU,CERB,cerbMuzzle,get decor(){return decor},drawHero,MINO,BOSSES,get enemies(){return enemies},spawnEnemy,get run(){return run},get pl(){return pl},dropLoot,showVictory,unl,UNL,packSave,unpackSave,fbText,logRun,get dprCap(){return dprCap},get DPR(){return DPR},set adaptOn(v){adaptOn=v},ENDLESS,mult,curM,setTint,setBadge,eliteMods,mkLith,mkSkull,lithIcon,reforge,bestIl,sockFx,hurtPlayer,shieldEq,doRoll,get P(){return P},get S(){return S},get F(){return F},get run(){return run},get pl(){return pl},get hook(){return hook},get enemies(){return enemies},get state(){return state},set state(v){state=v},
+window.__dbg={BTRK,get cut(){return cut},drawCut,showCut,endCut,bigLoot,pickupDrop,CUTS,tels:()=>tels,startWave,FOEART,useLo,nextLo,loSet,storedGear,doSwap2:doSwap,stoneFind,catchUp,bestIl,MEDU,CERB,cerbMuzzle,get decor(){return decor},drawHero,MINO,BOSSES,get enemies(){return enemies},spawnEnemy,get run(){return run},get pl(){return pl},dropLoot,showVictory,unl,UNL,packSave,unpackSave,fbText,logRun,get dprCap(){return dprCap},get DPR(){return DPR},set adaptOn(v){adaptOn=v},ENDLESS,mult,curM,setTint,setBadge,eliteMods,mkLith,mkSkull,lithIcon,reforge,bestIl,sockFx,hurtPlayer,shieldEq,doRoll,get P(){return P},get S(){return S},get F(){return F},get run(){return run},get pl(){return pl},get hook(){return hook},get enemies(){return enemies},get state(){return state},set state(v){state=v},
  genItem,genGem,mkGem,compile,spawnEnemy,startRun,throwHook,update,render,equipItem,hurt,drops:()=>drops,orbs:()=>orbs,aimHook,startWave,parts:()=>parts,icon,drawWpn,armoryHtml,pad,padPoll,upgrade,upCost,upgradeSection,snapGear,weaponSolo,gemBreak,eqWith,cmpHtml,gemPanel,renderMenu,zones:()=>zones,applySlow,texts:()=>texts,save,switchProf,addProf,curProf,get PROF(){return PROF},get SAVEKEY(){return SAVEKEY},OPT,gy,gyroEv,gyroTick,gyroCenter,aimHit,sfx,sCount,SFX,get AC(){return AC},RELICS,RELIC,mkRelic,relQ,affQ,relicForge,forgeRelic,relicIcon,relicSection,dropRelic,curBi,TRK,mWant,get mCur(){return mCur},get mBuf(){return mBuf},get mFail(){return mFail},get gTrk(){return gTrk},music,openMenu,setTab(t){tab=t;renderMenu()},setSel(s){sel=s;renderMenu()},RECIPES,PARTS,recInfo,recMake,forgeRecipe,recipeSection,stacks,bagN,partIcon,calcDps,set eyeA(v){weyeA=v},NECTAR,drinkNectar,nectarSection,maxSips,pad,setPrompts,projs:()=>projs,joy,colList,hitCol,colSpr,catchAim,losBlocked,carryGems,COLS_,CATCH,coverR,get hook(){return hook}};
 requestAnimationFrame(frame);
 })();

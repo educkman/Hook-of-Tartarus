@@ -1,16 +1,20 @@
 /* Offline support. build.py fills in FILES (path: content hash) and writes sw.js.
    Every file is saved once and checked against its hash; an update only downloads files that changed. */
 const FILES = {
- "index.html": "5e1ac7fee191",
+ "index.html": "aa32ae9463be",
  "manifest.webmanifest": "4781dbda1314",
  "fonts/bangers.woff2": "a858ef919a0f",
  "icon-180.png": "5c0b6839c482",
  "icon-192.png": "536baa2aa103",
  "icon-512.png": "47f17cab600e",
  "music/descent.mp3": "5b9bedd490cd",
+ "music/gaze.mp3": "a7ab817f6a71",
+ "music/hour.mp3": "d74c20a12e61",
+ "music/hungers.mp3": "c9a8e1e58664",
+ "music/labyrinth.mp3": "da43538ecd6f",
  "music/march.mp3": "2d2cafae348a",
  "music/styx.mp3": "2ea6c0576594",
- "music/wrath.mp3": "33aef57d8302"
+ "music/wrath.mp3": "b200fda04c9e"
 };
 const CACHE = 'hook-of-tartarus';
 const key = p => new URL(p + '?h=' + FILES[p], self.registration.scope).href;
