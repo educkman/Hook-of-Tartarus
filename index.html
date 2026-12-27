@@ -236,7 +236,7 @@ body.pad #hookBtn{opacity:.28}
 }
 #np{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 2px);z-index:40;pointer-events:none;display:flex;align-items:center;gap:9px;background:rgba(7,6,12,.9);border:2px solid #000;border-left:5px solid #ff7ad8;border-radius:4px;box-shadow:3px 3px 0 #000;padding:5px 13px 5px 9px;transform:translateX(-115%);opacity:0;transition:transform .35s ease-out,opacity .35s}
 #np.show{transform:none;opacity:1}#opts:not(.hidden)~#np,body:has(#opts:not(.hidden)) #np{visibility:hidden}@media(orientation:portrait){#np{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 150px)}}#np i{font:normal 24px/1 system-ui,sans-serif;color:#ff7ad8}#np small{display:block;font-size:10px;line-height:1.1;letter-spacing:.12em;color:#a89cc8}#np b{font:400 19px/1.1 Bangers,Impact,sans-serif;letter-spacing:.05em;color:#fff}
-#oMus{border:2px solid #4a4068;border-radius:10px;padding:8px 10px 10px;max-width:340px;text-align:center}#oMus .ln{font-size:13px;color:#a89cc8;margin:0 0 6px}#oTrk{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-bottom:9px}#oNow{margin:8px 0 0!important}
+#oMus{border:2px solid #4a4068;border-radius:10px;padding:8px 10px 10px;max-width:340px;text-align:center}#oMus .ln{font-size:13px;color:#a89cc8;margin:0 0 6px}#oTrk{margin-bottom:10px}#oTrk .mg{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}#oTrk .ln{margin:9px 0 5px}#oTrk .mt{display:grid;grid-template-columns:1fr 1fr}#oTrk .mt .btn{font-size:13px;padding:8px 4px;letter-spacing:.3px;min-height:36px;margin:0}#oTrk .mt .btn:last-child:nth-child(odd){grid-column:1/-1}#oNow{margin:8px 0 0!important}
 .stk{position:absolute;right:3px;bottom:1px;font-size:12px;color:#fff;text-shadow:1px 1px 0 #000,-1px 1px 0 #000,1px -1px 0 #000,-1px -1px 0 #000}
 .recipe{border-top:1px dashed #4a4068;padding:10px 0 8px}.rchd{display:flex;gap:10px;align-items:center}.rchd img{width:84px;height:84px;flex:none}.rchd b{font:400 21px/1.1 Bangers,Impact,sans-serif;letter-spacing:.04em}
 .rcs{display:flex;gap:10px;align-items:center;cursor:pointer}.rcs>img{width:52px;height:52px;flex:none}.rcs>div{flex:1}.rcs b{font:400 20px/1.1 Bangers,Impact,sans-serif;letter-spacing:.04em}.rcs small img{width:21px;height:21px;vertical-align:-5px;margin:0 2px 0 5px}.rcs>i{font-style:normal;font-size:26px;color:#8a7fb0;padding:0 6px}.rchd{cursor:pointer}
@@ -674,7 +674,7 @@ function loadProfile(){
  return defaultProfile();
 }
 function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(P))}catch(e){}}
-const BUILD='v20.1 alpha - 27 Dec 2026';
+const BUILD='v20.2 alpha - 27 Dec 2026';
 function logRun(win){const l=P.log||(P.log=[]);l.push({dp:(P.depth||0)-(win?1:0),w:run.wave,win:win?1:0,lv:P.lvl,k:run.kills,t:Math.round(run.time||0)});while(l.length>15)l.shift()}
 const ERRS=[];addEventListener('error',e=>{ERRS.push(String(e.message||'').slice(0,80)+' @'+(e.lineno||''));if(ERRS.length>3)ERRS.shift()});
 function xpNeed(l){return Math.round(36*Math.pow(l,1.45))}
@@ -1282,8 +1282,13 @@ function sfx(n){
 const sCount={};
 /* ================= soundtrack: files in music/. Each file is one exact loop with half a second wrapped round on both sides, so it loops without a gap ================= */
 const TRK=[{f:'descent',n:'Descent',len:36*240/100},{f:'march',n:'March of the Damned',len:40*240/114},{f:'wrath',n:'Wrath of Charon',len:48*240/152},{f:'styx',n:'River Styx',len:24*240/72},
- {f:'labyrinth',n:'The Labyrinth',len:32*240/98},{f:'gaze',n:'Stone Gaze',len:28*240/84},{f:'hungers',n:'Three Hungers',len:64*240/172},{f:'hour',n:'The Last Hour',len:56*240/140}]; /* new songs go last: saves remember a picked song by its number */
+ {f:'labyrinth',n:'The Labyrinth',len:32*240/98},{f:'gaze',n:'Stone Gaze',len:28*240/84},{f:'hungers',n:'Three Hungers',len:64*240/172},{f:'hour',n:'The Last Hour',len:56*240/140},
+ {f:'giant',n:'The Bronze Giant',len:35*240/100},{f:'below',n:'Below the Styx',len:36*240/104},{f:'arena',n:'Arena of the Dead',len:48*240/140},{f:'empusa',n:'Dance of the Empusa',len:48*240/132}]; /* new songs go last: saves remember a picked song by its number */
 const BTRK=[2,4,5,6,7]; /* the song of each boss, in the order of BOSSES */
+const LTRK=[[0,8,9],[1,10,11]]; /* songs for waves 1-5 and for waves 6-9. Each run gets one of each, never the same as the run before */
+let mRun=null,mUsed=false;
+function mPick(){const o=OPT.lt||[];mRun=LTRK.map((a,i)=>pick(a.filter(t=>t!==o[i])));mUsed=false}
+function mRunStart(){if(!mRun||mUsed)mPick();mUsed=true;OPT.lt=mRun.slice();saveOpt()}
 const MVOL={low:.22,mid:.5,high:.8};
 let gTrk=null,mCur=null,mFail=false,mShuf=-1;const mBuf={},mBusy={};
 function mLoad(i){
@@ -1294,7 +1299,8 @@ function mLoad(i){
 }
 const mPlay=()=>state==='play'||state==='menu';
 /* which song: waves 1-5, waves 6-9, boss, and everything outside a run */
-function mLevel(){if(!mPlay()||!run)return 3;return run.wave>=BOSS_EVERY&&run.wave%BOSS_EVERY===0?BTRK[curBi()]:run.wave>5?1:0}
+function mPart(){if(!mPlay()||!run)return 3;return run.wave>=BOSS_EVERY&&run.wave%BOSS_EVERY===0?2:run.wave>5?1:0}
+function mLevel(){const p=mPart();if(!mRun||p===3&&mUsed)mPick();return p===3?3:p===2?BTRK[curBi()]:mRun[p]}
 function mWant(){
  const m=OPT.mm||'level';if(m==='level')return mLevel();
  if(m!=='shuffle')return +m;
@@ -1318,7 +1324,7 @@ function music(){
  gTrk.gain.setTargetAtTime(MVOL[OPT.mv||'mid']*(state==='menu'?.6:1),AC.currentTime,.15);
  const w=mWant();
  if(!mCur||mCur.i!==w){if(mBuf[w])mStart(w);else mLoad(w)}
- else if(AC.currentTime-mCur.t>4&&(OPT.mm||'level')==='level'){const nx={3:0,0:1,1:BTRK[curBi()]}[w];if(nx!=null&&!mBuf[nx])mNextUp(nx)}
+ else if(AC.currentTime-mCur.t>4&&(OPT.mm||'level')==='level'){const nx=[mRun[1],BTRK[curBi()],null,mRun[0]][mPart()];if(nx!=null&&!mBuf[nx])mNextUp(nx)}
 }
 function mNextUp(i){if(Object.keys(mBuf).length<3)mLoad(i)}
 /* fallback music: a small loop of drone, drum and lyre in E phrygian. Faster with more drum while a boss lives */
@@ -3731,6 +3737,7 @@ $('#mClose').addEventListener('click',closeMenu);
 
 /* ================= flow ================= */
 function startRun(){
+ mRunStart();
  gyroCenter();
  $('#welcomeTxt').classList.add('hidden');
  $('#title').classList.add('hidden');$('#dead').classList.add('hidden');$('#hud').classList.remove('hidden');$('#hookBtn').disabled=false;
@@ -3778,7 +3785,8 @@ const ON={snd:'SOUND',mus:'MUSIC',aim:'AIM LINE',gyro:'GYRO AIM'};
 function optUI(){document.querySelectorAll('#opts [data-o]').forEach(b=>{const k=b.dataset.o,v=OPT[k];b.textContent=ON[k]+': '+(v?'ON':'OFF')+(k==='aim'&&!v&&OPT.gyro?' (on with gyro)':'');b.classList.toggle('alt',!v)});
  document.querySelectorAll('#oTrk [data-m]').forEach(b=>b.classList.toggle('alt',(OPT.mm||'level')!==b.dataset.m));$('#oVol').textContent='MUSIC VOLUME: '+(OPT.mv||'mid').toUpperCase();$('#oNow').textContent=!OPT.mus?'Music is off':mCur?'♪ Now playing: '+TRK[mCur.i].n:mFail?'♪ Songs could not load here, playing the simple loop':''}
 const MMODES=[['level','BY LEVEL'],['shuffle','SHUFFLE'],...TRK.map((t,i)=>[''+i,t.n.toUpperCase()])];
-$('#oTrk').innerHTML=MMODES.map(m=>'<button class="btn sm alt" data-m="'+m[0]+'">'+m[1]+'</button>').join('');
+{const mb=m=>'<button class="btn sm alt" data-m="'+m[0]+'">'+m[1]+'</button>',tb=i=>mb(MMODES[i+2]);
+ $('#oTrk').innerHTML='<div class="mg">'+mb(MMODES[0])+mb(MMODES[1])+'</div>'+[['WAVES 1-5',LTRK[0]],['WAVES 6-9',LTRK[1]],['BOSSES',BTRK],['TITLE',[3]]].map(g=>'<div class="ln">'+g[0]+'</div><div class="mg mt">'+g[1].map(tb).join('')+'</div>').join('')}
 $('#oTrk').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;OPT.mm=b.dataset.m;OPT.mus=1;mShuf=-1;saveOpt();optUI()});
 $('#oVol').addEventListener('click',()=>{OPT.mv={low:'mid',mid:'high',high:'low'}[OPT.mv||'mid'];saveOpt();optUI()});
 function openOpts(){$('#oMsg').textContent='';optUI();$('#opts').classList.remove('hidden')}
@@ -3866,7 +3874,7 @@ if(P.welcome){const w=$('#welcomeTxt');w.textContent=P.welcome;w.classList.remov
 enemies=[];texts=[];parts=[];slashes=[];bolts=[];drops=[];orbs=[];projs=[];allies=[];tels=[];zones=[];
 pl={x:0,y:0,face:0,r:15,hp:1,inv:0,flash:0,swing:0,hand:0,swingSide:1,roll:null,rc:ROLL.CH,blk:0,trail:[]};hook={st:'idle',pulled:[],cd:0,cdMax:3};
 run={wave:0,kills:0,souls:0,queue:[],active:false,boss:null,time:0,rest:1,dmg:mkDmg()};
-window.__dbg={mlInfo,meldForge,c3Groups,c3Info,c3Forge,RANK,MW,gainXp,xpNeed,inqSock,maxSock,BTRK,get cut(){return cut},drawCut,showCut,endCut,bigLoot,pickupDrop,CUTS,tels:()=>tels,startWave,FOEART,useLo,nextLo,loSet,storedGear,doSwap2:doSwap,stoneFind,catchUp,bestIl,MEDU,CERB,cerbMuzzle,get decor(){return decor},drawHero,MINO,BOSSES,get enemies(){return enemies},spawnEnemy,get run(){return run},get pl(){return pl},dropLoot,showVictory,unl,UNL,packSave,unpackSave,fbText,logRun,get dprCap(){return dprCap},get DPR(){return DPR},set adaptOn(v){adaptOn=v},ENDLESS,mult,curM,setTint,setBadge,eliteMods,mkLith,mkSkull,lithIcon,reforge,bestIl,sockFx,hurtPlayer,shieldEq,doRoll,get P(){return P},get S(){return S},get F(){return F},get run(){return run},get pl(){return pl},get hook(){return hook},get enemies(){return enemies},get state(){return state},set state(v){state=v},
+window.__dbg={LTRK,get mRun(){return mRun},mlInfo,meldForge,c3Groups,c3Info,c3Forge,RANK,MW,gainXp,xpNeed,inqSock,maxSock,BTRK,get cut(){return cut},drawCut,showCut,endCut,bigLoot,pickupDrop,CUTS,tels:()=>tels,startWave,FOEART,useLo,nextLo,loSet,storedGear,doSwap2:doSwap,stoneFind,catchUp,bestIl,MEDU,CERB,cerbMuzzle,get decor(){return decor},drawHero,MINO,BOSSES,get enemies(){return enemies},spawnEnemy,get run(){return run},get pl(){return pl},dropLoot,showVictory,unl,UNL,packSave,unpackSave,fbText,logRun,get dprCap(){return dprCap},get DPR(){return DPR},set adaptOn(v){adaptOn=v},ENDLESS,mult,curM,setTint,setBadge,eliteMods,mkLith,mkSkull,lithIcon,reforge,bestIl,sockFx,hurtPlayer,shieldEq,doRoll,get P(){return P},get S(){return S},get F(){return F},get run(){return run},get pl(){return pl},get hook(){return hook},get enemies(){return enemies},get state(){return state},set state(v){state=v},
  genItem,genGem,mkGem,compile,spawnEnemy,startRun,throwHook,update,render,equipItem,hurt,drops:()=>drops,orbs:()=>orbs,aimHook,startWave,parts:()=>parts,icon,drawWpn,armoryHtml,pad,padPoll,upgrade,upCost,upgradeSection,snapGear,weaponSolo,gemBreak,eqWith,cmpHtml,gemPanel,renderMenu,zones:()=>zones,applySlow,texts:()=>texts,save,switchProf,addProf,curProf,get PROF(){return PROF},get SAVEKEY(){return SAVEKEY},OPT,gy,gyroEv,gyroTick,gyroCenter,aimHit,sfx,sCount,SFX,get AC(){return AC},RELICS,RELIC,mkRelic,relQ,affQ,relicForge,forgeRelic,relicIcon,relicSection,dropRelic,curBi,TRK,mWant,get mCur(){return mCur},get mBuf(){return mBuf},get mFail(){return mFail},get gTrk(){return gTrk},music,openMenu,setTab(t){tab=t;renderMenu()},setSel(s){sel=s;renderMenu()},RECIPES,PARTS,recInfo,recMake,forgeRecipe,recipeSection,stacks,bagN,partIcon,calcDps,set eyeA(v){weyeA=v},NECTAR,drinkNectar,nectarSection,maxSips,pad,setPrompts,projs:()=>projs,joy,colList,hitCol,colSpr,catchAim,losBlocked,carryGems,COLS_,CATCH,coverR,get hook(){return hook}};
 requestAnimationFrame(frame);
 })();
