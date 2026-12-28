@@ -242,7 +242,7 @@ body.pad #hookBtn{opacity:.28}
 .stk{position:absolute;right:3px;bottom:1px;font-size:12px;color:#fff;text-shadow:1px 1px 0 #000,-1px 1px 0 #000,1px -1px 0 #000,-1px -1px 0 #000}
 .recipe{border-top:1px dashed #4a4068;padding:10px 0 8px}.rchd{display:flex;gap:10px;align-items:center}.rchd img{width:84px;height:84px;flex:none}.rchd b{font:400 21px/1.1 Bangers,Impact,sans-serif;letter-spacing:.04em}
 .rcs{display:flex;gap:10px;align-items:center;cursor:pointer}.rcs>img{width:52px;height:52px;flex:none}.rcs>div{flex:1}.rcs b{font:400 20px/1.1 Bangers,Impact,sans-serif;letter-spacing:.04em}.rcs small img{width:21px;height:21px;vertical-align:-5px;margin:0 2px 0 5px}.rcs>i{font-style:normal;font-size:26px;color:#8a7fb0;padding:0 6px}.rchd{cursor:pointer}
-.afc{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.afc span{font:700 13px/1 sans-serif;padding:8px 10px;border-radius:8px;border:2px solid #4a4068;color:#8a7fb0;cursor:pointer}.afc span.on{border-color:#8bff3a;color:#8bff3a;background:rgba(139,255,58,.08)}
+.afc{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.afc span{font:700 13px/1 sans-serif;padding:8px 10px;border-radius:8px;border:2px solid #4a4068;color:#8a7fb0;cursor:pointer}.afc.pw span{font-weight:600;line-height:1.3}.rcE{width:52px;height:52px;flex:none;display:grid;place-items:center;font-size:38px;line-height:1}.rcE img{width:52px;height:52px}.rchd .rcE{width:74px;height:74px;font-size:54px}.rchd .rcE img{width:74px;height:74px}.afc span.on{border-color:#8bff3a;color:#8bff3a;background:rgba(139,255,58,.08)}
 .rcp{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}.rcp>div{display:flex;gap:7px;align-items:center;flex:1 1 140px;border:2px solid #4a4068;border-radius:6px;padding:4px 7px;font-size:12px;line-height:1.25}.rcp>div.ok{border-color:#5fd43a}.rcp img{width:34px;height:34px;flex:none}.rmg{display:grid;grid-template-columns:repeat(4,minmax(0,82px));gap:7px;margin:9px 0}.rcb{display:flex;gap:6px;overflow-x:auto;padding:4px}.rcb .cell{width:52px;flex:none}
 .relrow img{width:52px;height:52px}.relb{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 4px}
 .updMsg{font-size:13px;line-height:1.4;color:#8fe86a;text-align:center}.updMsg:not(:empty){margin:8px auto 0;max-width:320px}.btn.upd.rdy{background:#5fd43a;color:#07060c;animation:updp 1.2s ease-in-out infinite}@keyframes updp{50%{filter:brightness(1.3)}}@media(prefers-reduced-motion:reduce){.btn.upd.rdy{animation:none}}
@@ -726,7 +726,7 @@ function loadProfile(){
  return defaultProfile();
 }
 function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(P))}catch(e){}}
-const BUILD='v24.1 alpha - 28 Dec 2026';
+const BUILD='v24.2 alpha - 28 Dec 2026';
 function logRun(win){const l=P.log||(P.log=[]);l.push({dp:(P.depth||0)-(win?1:0),w:run.wave,win:win?1:0,lv:P.lvl,k:run.kills,t:Math.round(run.time||0)});while(l.length>15)l.shift()}
 const ERRS=[];addEventListener('error',e=>{ERRS.push(String(e.message||'').slice(0,80)+' @'+(e.lineno||''));if(ERRS.length>3)ERRS.shift()});
 function xpNeed(l){return Math.round(36*Math.pow(l,1.45))}
@@ -4093,7 +4093,7 @@ function itemLines(it,rr){
  {const c=rr&&!isRelic(it)?rrCost(it):null,ok=c&&P.souls>=c.s&&P.obols>=c.o;it.aff.forEach((a,i)=>{h+='<div class="ln g">'+aff2s(a)+qTag(affQ(it,i))+(c?'<button class="rr" data-a="reroll" data-i="'+i+'" '+(ok?'':'disabled')+' title="Reroll this affix">↻ '+c.s+'👻'+(c.o?'+'+c.o+'🪙':'')+'</button>':'')+'</div>'})}
  if(it.slot==='weapon'&&it.aff.length)h+='<div class="ln dim">'+(it.h===2?'Two-handed: its attributes count '+(1+OFFW)+' times':'In the off hand, its attributes count '+Math.round(OFFW*100)+'%')+'</div>';
  if(it.rec)h+='<div class="ln" style="color:'+RAR.myth.c+'">★ '+RECIPES[it.rec].p+'</div>';
- if(it.mw)h+='<div class="ln" style="color:#ffe9a0">★ Masterwork: made of three, +'+Math.round((MW.dmg-1)*100)+'% base damage</div>';
+ if(it.mw)h+='<div class="ln" style="color:#ffe9a0">★ Masterwork: made of three, one attribute more than normal'+(it.slot==='ring'||it.slot==='amulet'?'':', +'+Math.round((MW.dmg-1)*100)+'% base '+(it.slot==='weapon'||it.slot==='hook'?'damage':'armor'))+'</div>';
  if(it.power)h+='<div class="ln leg">★ '+POWERS[it.power]+'</div>';
  if(it.set){const sd=SETS[it.set],c=S.setCount[it.set]||0;const sc=c=>'" style="color:'+SETC[it.set][0]+c;h+='<div class="ln'+sc(';margin-top:4px')+'"><b>'+sd.n+'</b> ('+c+' equipped)</div><div class="ln '+(c>=2?sc(''):'dim')+'">Set power: '+[2,3,4,5].slice(0,Math.max(1,sd.items.length-1)+(it.set==='inq'?1:0)).map(n=>(c===n||n===5&&c>5?'<b>':'')+n+' pieces +'+SETP[n]+'%'+(c===n||n===5&&c>5?'</b>':'')).join(', ')+' weapon and hook damage</div>';for(const b of sd.b)h+='<div class="ln '+(c>=b[0]?sc(''):'dim')+'">('+b[0]+') '+b[1]+'</div>'}
  return h;
@@ -4132,7 +4132,7 @@ const readyTxt=l=>{const n=l.filter(q=>q.f.ok).length;return n?'<div class="ln" 
 /* the Forge never uses the stash by itself. It shows what is there: tap the weapon to see it in the stash, or take it to the bag */
 const stWeap=f=>stashed().filter(i=>i.slot==='weapon'&&!i.rec&&i.rar!=='set'&&f(i)).sort((a,b)=>weaponSolo(b)-weaponSolo(a));
 function stBlock(l,need){if(!l.length)return'';const t=l.slice(0,need),room=BAG-bagN()>=t.length;
- return'<div class="stF"><div class="ln">📦 <b>In your STASH</b> <span class="dim">(tap a weapon to see it there)</span></div><div class="rcb">'+l.slice(0,8).map(i=>mlCell(i,false,'data-a="goSt"')).join('')+'</div><button class="btn sm alt" data-a="stTake" data-k="'+t.map(i=>i.id).join()+'" '+(room?'':'disabled')+'>'+(room?'TAKE '+(t.length>1?t.length+' ':'')+'TO BAG':'BAG IS FULL')+'</button></div>'}
+ return'<div class="stF"><div class="ln">📦 <b>In your STASH</b> <span class="dim">(tap an item to see it there)</span></div><div class="rcb">'+l.slice(0,8).map(i=>mlCell(i,false,'data-a="goSt"')).join('')+'</div><button class="btn sm alt" data-a="stTake" data-k="'+t.map(i=>i.id).join()+'" '+(room?'':'disabled')+'>'+(room?'TAKE '+(t.length>1?t.length+' ':'')+'TO BAG':'BAG IS FULL')+'</button></div>'}
 function recipeSection(){
  let h='<div class="sec"><h3>RECIPES</h3>';if(!unl('recipe'))return h+lockTxt('recipe')+'</div>';
  h+='<p>Monster parts + a weapon you own = a special weapon, as strong as a legendary and with its own attack. It comes out at your highest item level, with upgrades '+RECUP+' steps below your best weapon. The stats and gems of the weapon you put in stay, every stat is raised to at least '+Math.round(RECQ*100)+'% quality, and empty places get damage stats.<br>Tap a recipe to open it.</p>';
@@ -4143,31 +4143,43 @@ function recipeSection(){
    (f.bs.length?'<div class="ln dim" style="margin:6px 0 4px">'+(f.bs.length>1?'Choose the '+Q.base+' to use:':Q.base+' to use:')+'</div><div class="rcb">'+f.bs.slice(0,10).map(i=>'<div class="cell'+(i===f.b?' sel':'')+'" style="--c:'+itCol(i)+'" data-a="recB" data-r="'+r+'" data-k="'+i.id+'">'+iconOf(i)+(i.up?'<i>+'+i.up+'</i>':'')+'<span class="bdg eq">'+weaponSolo(i)+'</span></div>').join('')+'</div><div class="ln">'+tn(f.b)+', level '+f.b.ilvl+(n=>' → level '+n.ilvl+(n.up?' +'+n.up:'')+', DPS <b style="color:#7fe87f">about '+weaponSolo(n)+'</b>')(catchUp(recMake(r,f.b)))+(f.b.power?'. <span style="color:#ff8a8a">Its legendary power is replaced</span>':'')+'</div>':sw.length?'':'<div class="ln" style="color:#ff8a8a;margin-top:6px">You need a '+Q.base+'. Any rarity works except set pieces.</div>')+stBlock(sw,1)+
    '<div class="rowb"><span>Cost '+Q.s+'👻 + '+Q.o+'🪙</span><button class="btn sm" data-a="recF" data-r="'+r+'" '+(f.ok?'':'disabled')+'>'+(rcArm===r?'TAP AGAIN TO FORGE':'FORGE')+'</button></div></div>'}
  return h+'</div>'}
-/* ---- MELD: two different weapons become a new kind. COMBINE: three of the same type and rarity become one better ("masterwork").
+/* ---- MELD: two different weapons become a new kind. THREE: three of the same kind and rarity become one better ("masterwork"): weapons by type, everything else by slot. Not set pieces, forged weapons or relics.
    Both keep the best roll of every attribute, and the player picks which ones stay ---- */
-const MW={n:3,dmg:1.08,extra:1,cost:{magic:[100,0],rare:[600,0],legend:[3000,2]},from:1}; /* dmg = bonus on base damage, extra = attributes above the normal maximum, from = bosses beaten */
-const AFW={dmg:1,critDmg:1,atkSpeed:1,crit:1,faith:.85,fire:.8,cold:.8,light:.8,poison:.8,lifeHit:.6}; /* what is picked first */
+const MW={n:3,dmg:1.08,extra:1,cost:{magic:[100,0],rare:[600,0],legend:[3000,2]},from:1}; /* dmg = bonus on base damage, armour and health, extra = attributes above the normal maximum, from = bosses beaten */
+const AFW={dmg:1,critDmg:1,atkSpeed:1,crit:1,hp:.75,armor:.7,faith:.85,fire:.8,cold:.8,light:.8,poison:.8,lifeHit:.6}; /* what is picked first */
 const allWeap=()=>[P.eq.weapon,P.eq.offhand,P.bag,storedGear()].flat().filter(i=>i&&i.slot==='weapon');
-const mlPick={},mlAf={},mlOpen={};
+const allC3=()=>[...Object.values(P.eq),...P.bag,...storedGear()].filter(i=>i&&!isSock(i)&&!isRelic(i)&&!i.rec&&MW.cost[i.rar]),c3Kind=i=>i.slot==='weapon'?i.wt:i.slot,c3Key=i=>c3Kind(i)+'|'+i.rar;
+const C3N={helmet:'Helmet',chest:'Chest',gloves:'Gloves',boots:'Boots',amulet:'Amulet',ring:'Ring',hook:'Hook',shield:'Shield'},c3Nm=i=>RAR[i.rar].n+' '+(i.slot==='weapon'?WEAP[i.wt].n:C3N[i.slot]);
+/* how good an item is, to sort them: weapons by DPS, the rest by level and by its attributes */
+const c3Val=i=>i.slot==='weapon'?weaponSolo(i):(1+.1*(i.ilvl-1))*i.aff.reduce((t,a,j)=>t+(AFW[a.k]||.5)*(50+(affQ(i,j)||0)),0);
+const mlPick={},mlAf={},mlOpen={},mlPw={};
 function afPool(its){const m={};for(const it of its)it.aff.forEach((a,i)=>{const q=affQ(it,i);if(q==null)return;if(!m[a.k]||q>m[a.k].q)m[a.k]={k:a.k,q}});return Object.values(m).sort((a,b)=>(AFW[b.k]||.5)*(50+b.q)-(AFW[a.k]||.5)*(50+a.q))}
 function afKeep(key,pool,n){const w=(mlAf[key]||[]).filter(k=>pool.some(a=>a.k===k));for(const a of pool)if(w.length<n&&!w.includes(a.k)&&!(mlAf[key+'x']||[]).includes(a.k))w.push(a.k);for(const a of pool)if(w.length<n&&!w.includes(a.k))w.push(a.k);return w.slice(0,n)}
-const afMake=(pool,ks,il)=>ks.map(k=>{const a=pool.find(q=>q.k===k),d=AFFD[k],v=(d.min+(d.max-d.min)*a.q/100)*affSc(d,il);return{k,v:d.dec?Math.round(v*10)/10:Math.round(v)}});
+const afMake=(pool,ks,il,slot)=>ks.map(k=>{const a=pool.find(q=>q.k===k),d=AFFD[k],v=(d.min+(d.max-d.min)*a.q/100)*affSc(d,il)*(slot==='shield'&&BIGK[k]?SHIELD_BIG:1);return{k,v:d.dec?Math.round(v*10)/10:Math.round(v)}});
 /* the one that stays in place: in the hands first, then a stored set, then the bag */
-function mainOf(its){const st=storedGear();return its.find(i=>i===P.eq.weapon)||its.find(i=>i===P.eq.offhand)||its.find(i=>st.includes(i))||its[0]}
-function eatOthers(main,its,n){for(const it of its){if(it===main)continue;retSock(it);for(const o of[P.eq,P.alt,P.alt2])if(o)for(const k in o)if(o[k]===it)o[k]=null;const i=P.bag.indexOf(it);if(i>=0)P.bag.splice(i,1)}
+function mainOf(its){const st=storedGear();return its.find(i=>i===P.eq.weapon)||its.find(i=>i===P.eq.offhand)||its.find(i=>Object.values(P.eq).includes(i))||its.find(i=>st.includes(i))||its[0]}
+function eatOthers(main,its,n){for(const it of its){if(it===main)continue;if(it.slot==='hook'&&it.gems)P.bag.push(...it.gems.splice(0));retSock(it);for(const o of[P.eq,P.alt,P.alt2])if(o)for(const k in o)if(o[k]===it)o[k]=null;const i=P.bag.indexOf(it);if(i>=0)P.bag.splice(i,1)}
  n.gems=n.gems||[];while(n.gems.length>(n.sockets||0))P.bag.push(n.gems.pop());for(const k in main)delete main[k];Object.assign(main,n);if(P.bag.includes(main))retSock(main);sel=null;compile();return main}
 function mlInfo(r){const Q=RECIPES[r],rows=Q.meld.map((wt,i)=>{const bs=allWeap().filter(w=>w.wt===wt&&!w.rec&&(RANK[w.rar]||0)>=3&&w.rar!=='set').sort((a,b)=>weaponSolo(b)-weaponSolo(a));return{wt,bs,b:bs.find(w=>w.id===mlPick[r+i])||bs[0]||null}}),its=rows.map(q=>q.b),have=its.every(Boolean);
  const pool=have?afPool(its):[],n=4,ks=afKeep(r,pool,n);return{Q,rows,its,have,pool,n,ks,ok:have&&P.souls>=Q.s&&P.obols>=Q.o}}
 function mlMake(r,f){const Q=f.Q,main=mainOf(f.its),b=JSON.parse(JSON.stringify(main));b.wt=Q.wt;b.h=WEAP[Q.wt].h;b.ilvl=Math.max(...f.its.map(i=>i.ilvl));b.up=Math.max(...f.its.map(i=>i.up||0));b.sockets=Math.max(...f.its.map(i=>i.sockets||0));b.aff=afMake(f.pool,f.ks,b.ilvl);delete b.mw;return catchUp(recMake(r,b))}
 function meldForge(r){const f=mlInfo(r);if(!f.ok)return null;const n=mlMake(r,f);P.souls-=f.Q.s;P.obols-=f.Q.o;delete mlAf[r];delete mlAf[r+'x'];return eatOthers(mainOf(f.its),f.its,n)}
-function c3Groups(){const m={};for(const w of allWeap())if(!w.rec&&MW.cost[w.rar])(m[w.wt+'|'+w.rar]=m[w.wt+'|'+w.rar]||[]).push(w);return Object.entries(m).map(([key,a])=>({key,a:a.sort((x,y)=>weaponSolo(y)-weaponSolo(x))})).sort((x,y)=>(y.a.length>=MW.n)-(x.a.length>=MW.n)||RANK[y.a[0].rar]-RANK[x.a[0].rar]||y.a.length-x.a.length)}
-function c3Info(g){let ids=(mlPick[g.key]||[]).filter(id=>g.a.some(w=>w.id===id));for(const w of g.a)if(!mlPick[g.key]&&ids.length<MW.n)ids.push(w.id);const its=g.a.filter(w=>ids.includes(w.id)),rar=g.a[0].rar,c=MW.cost[rar],have=its.length===MW.n,pool=have?afPool(its):[],n=RAR[rar].aff[1]+MW.extra;return{ids,its,rar,c,have,pool,n,ks:afKeep(g.key,pool,n),ok:have&&P.souls>=c[0]&&P.obols>=c[1]}}
-function c3Make(f){const main=mainOf(f.its),best=f.its[0],n=JSON.parse(JSON.stringify(best));n.id=main.id;n.gems=JSON.parse(JSON.stringify(main.gems||[]));n.ilvl=Math.max(...f.its.map(i=>i.ilvl));n.up=Math.max(...f.its.map(i=>i.up||0));n.sockets=Math.max(...f.its.map(i=>i.sockets||0));n.aff=afMake(f.pool,f.ks,n.ilvl);
- n.d0=Math.round(WEAP[n.wt].dmg*(1+.14*(n.ilvl-1))*RAR[n.rar].m*MW.dmg);n.dmg=Math.round(n.d0*(1+.1*n.up));n.mw=1;n.fav=true;delete n.junk;n.rr=0;n.name='Masterwork '+best.name.replace(/^Masterwork /,'');return n}
-function c3Forge(key){const g=c3Groups().find(q=>q.key===key),f=g&&c3Info(g);if(!f||!f.ok)return null;const n=c3Make(f);P.souls-=f.c[0];P.obols-=f.c[1];delete mlPick[key];delete mlAf[key];delete mlAf[key+'x'];return eatOthers(mainOf(f.its),f.its,n)}
+function c3Groups(){const m={};for(const w of allC3()){const k=c3Key(w);(m[k]=m[k]||[]).push(w)}return Object.entries(m).map(([key,a])=>({key,a:a.map(i=>[i,a.length>1?c3Val(i):0]).sort((x,y)=>y[1]-x[1]).map(q=>q[0])})).sort((x,y)=>(y.a.length>=MW.n)-(x.a.length>=MW.n)||RANK[y.a[0].rar]-RANK[x.a[0].rar]||y.a.length-x.a.length)}
+function c3Info(g){let ids=(mlPick[g.key]||[]).filter(id=>g.a.some(w=>w.id===id));for(const w of g.a)if(!mlPick[g.key]&&ids.length<MW.n)ids.push(w.id);const its=g.a.filter(w=>ids.includes(w.id)),pws=[...new Set(its.map(w=>w.power).filter(Boolean))],pw=pws.includes(mlPw[g.key])?mlPw[g.key]:pws[0],rar=g.a[0].rar,c=MW.cost[rar],have=its.length===MW.n,pool=have?afPool(its):[],n=RAR[rar].aff[1]+MW.extra;return{ids,its,rar,c,have,pws,pw,pool,n,ks:afKeep(g.key,pool,n),ok:have&&P.souls>=c[0]&&P.obols>=c[1]}}
+function c3Make(f){const main=mainOf(f.its),best=f.its[0],n=JSON.parse(JSON.stringify(best));n.id=main.id;n.gems=JSON.parse(JSON.stringify(main.gems||[]));n.ilvl=Math.max(...f.its.map(i=>i.ilvl));n.up=Math.max(...f.its.map(i=>i.up||0));n.sockets=Math.max(...f.its.map(i=>i.sockets||0));n.aff=afMake(f.pool,f.ks,n.ilvl,n.slot);if(f.pw)n.power=f.pw;
+ const m=RAR[n.rar].m*MW.dmg,ar=n.slot==='shield'?SHD[n.st].arm:BASEARM[n.slot],g=1+.12*(n.ilvl-1);
+ if(n.slot==='weapon'||n.slot==='hook'){n.d0=Math.round((n.slot==='hook'?14*g:WEAP[n.wt].dmg*(1+.14*(n.ilvl-1)))*m);n.dmg=Math.round(n.d0*(1+.1*n.up))}else if(!n.up)delete n.up;
+ if(ar)n.armor=Math.round(ar*g*m);if(n.slot==='chest')n.baseHp=Math.round(15*g*m);if(n.slot==='shield')n.blk=Math.max(...f.its.filter(i=>i.st===n.st).map(i=>i.blk));
+ n.mw=1;n.fav=true;delete n.junk;n.rr=0;n.name='Masterwork '+best.name.replace(/^Masterwork /,'');return n}
+function c3Forge(key){const g=c3Groups().find(q=>q.key===key),f=g&&c3Info(g);if(!f||!f.ok)return null;const n=c3Make(f);P.souls-=f.c[0];P.obols-=f.c[1];delete mlPick[key];delete mlAf[key];delete mlAf[key+'x'];delete mlPw[key];return eatOthers(mainOf(f.its),f.its,n)}
+function c3Gain(f,n){const inEq=k=>f.its.includes(P.eq[k]),ks=Object.keys(P.eq).filter(inEq),a=snapGear(P.eq),th=q=>q.maxHp*(1+q.armor/100);let b;
+ if(ks.length){const eq=Object.assign({},P.eq),mk=ks.find(k=>P.eq[k]===mainOf(f.its));for(const k of ks)eq[k]=null;eq[mk]=n;b=snapGear(eq)}
+ else for(const h of n.slot==='ring'?['r1','r2']:[undefined]){const q=snapGear(eqWith(n,h));if(!b||q.total>b.total)b=q}
+ const p=(x,y)=>{const d=Math.round((y/Math.max(1,x)-1)*100);return'<b style="color:'+(d>0?'#7fe87f':d<0?'#ff8a8a':'#cfc6ee')+'">'+(d>0?'+':'')+d+'%</b>'};
+ return(ks.length?'Compared with now':'If you wear it')+': DPS '+p(a.total,b.total)+', 🛡 Toughness '+p(th(a),th(b))}
 const afChips=(key,f)=>f.pool.length?'<div class="ln dim" style="margin:8px 0 4px">'+(f.pool.length>f.n?'Tap to choose which '+f.n+' attributes to keep:':'Attributes that stay:')+'</div><div class="afc">'+f.pool.map(a=>'<span class="'+(f.ks.includes(a.k)?'on':'')+'" data-a="mlAf" data-r="'+key+'" data-k="'+a.k+'" data-n="'+f.n+'">'+AFFD[a.k].n.replace(/ \(.*/,'')+' '+a.q+'%</span>').join('')+'</div>':'';
-const mlCell=(i,on,at)=>'<div class="cell'+(on?' sel':'')+'" style="--c:'+itCol(i)+'" '+at+' data-k="'+i.id+'">'+iconOf(i)+(i.up?'<i>+'+i.up+'</i>':'')+(i.fav?'<b class="fv">★</b>':'')+'<span class="bdg eq">'+weaponSolo(i)+'</span></div>';
-const worn=its=>its.some(i=>!P.bag.includes(i))?'<div class="ln dim">One of these is in a loadout. The new weapon takes its place.</div>':'';
+const mlCell=(i,on,at)=>'<div class="cell'+(on?' sel':'')+'" style="--c:'+itCol(i)+'" '+at+' data-k="'+i.id+'">'+iconOf(i)+(i.up?'<i>+'+i.up+'</i>':'')+(i.fav?'<b class="fv">★</b>':'')+'<span class="bdg eq">'+(i.slot==='weapon'?fmtB(weaponSolo(i)):'Lv '+i.ilvl)+'</span></div>';
+const worn=its=>its.some(i=>!P.bag.includes(i))?'<div class="ln dim">One of these is on you or in a loadout. The new item takes its place.</div>':'';
 /* ---- bows and guns: the first of each kind is free, after that they cost souls. rare = depth where the free one is Rare instead of Magic; w = chances for the bought ones ---- */
 const RMK={s:500,k:.04,rare:3,w:{magic:50,rare:42,legend:8}};let rmSel='';
 const rngKeys=()=>Object.keys(WEAP).filter(k=>WEAP[k].rng),rmFree=k=>!(P.rmk&&P.rmk[k]),rmCost=()=>Math.round(RMK.s*(1+RMK.k*(bestIl()-1))/10)*10;
@@ -4192,17 +4204,23 @@ function meldSection(){
    if(f.have){const n=mlMake(r,f);h+=afChips(r,f)+'<div class="ln">Level '+n.ilvl+(n.up?' +'+n.up:'')+', DPS <b style="color:#7fe87f">about '+weaponSolo(n)+'</b>'+(f.its.some(i=>i.power)?'. <span style="color:#ff8a8a">Legendary powers are lost</span>':'')+'</div>'+worn(f.its)}
    h+='<div class="rowb"><span>Cost '+Q.s+'👻 + '+Q.o+'🪙</span><button class="btn sm" data-a="mlF" data-r="'+r+'" '+(f.ok?'':'disabled')+'>'+(rcArm==='m'+r?'TAP AGAIN TO MELD':'MELD')+'</button></div></div>'}
   h+='</div>'}
- h+='<div class="sec"><h3>COMBINE THREE</h3>';if((P.depth||0)<MW.from)return h+'<p style="color:#7a7298">Locked. Beat the first boss.</p></div>';
- h+='<p>Three weapons of the same type and rarity become one <b>Masterwork</b>: the best roll of every attribute, one attribute more than normal, and +'+Math.round((MW.dmg-1)*100)+'% base damage.</p>';
- const gs=c3Groups(),stm={};for(const w of stWeap(w=>MW.cost[w.rar]))(stm[w.wt+'|'+w.rar]=stm[w.wt+'|'+w.rar]||[]).push(w);
+ return h}
+function meld3Section(){
+ let h='<div class="sec"><h3>MELD THREE OF A KIND</h3>';if((P.depth||0)<MW.from)return h+'<p style="color:#7a7298">Locked. Beat the first boss.</p></div>';
+ h+='<p>Three of the same kind and rarity become one <b>Masterwork</b>: the best roll of every attribute, one attribute more than normal, and +'+Math.round((MW.dmg-1)*100)+'% base damage or armor. Works for weapons, armor, shields, hooks, rings and amulets, but not for set pieces.</p>';
+ const gs=c3Groups(),stm={};for(const w of stashed().filter(i=>!i.rec&&MW.cost[i.rar]))(stm[c3Key(w)]=stm[c3Key(w)]||[]).push(w);
  for(const key in stm)if(!gs.some(g=>g.key===key))gs.push({key,a:[]});
- const tot=g=>g.a.length+(stm[g.key]||[]).length;gs.sort((x,y)=>(y.a.length>=MW.n)-(x.a.length>=MW.n)||(tot(y)>=MW.n)-(tot(x)>=MW.n));
+ const sto=g=>stm[g.key]||[],tot=g=>g.a.length+sto(g).length,rk=g=>RANK[(g.a[0]||sto(g)[0]).rar];gs.sort((x,y)=>(y.a.length>=MW.n)-(x.a.length>=MW.n)||(tot(y)>=MW.n)-(tot(x)>=MW.n)||rk(y)-rk(x));
+ const nr=gs.filter(g=>g.a.length>=MW.n).length,near=gs.filter(g=>tot(g)===MW.n-1);
+ if(nr)h+='<div class="ln" style="color:#8fe86a;margin:2px 0 6px"><b>'+nr+' ready to make</b></div>';
  if(!gs.some(g=>tot(g)>=MW.n))h+='<div class="ln dim">You have no three of a kind yet.</div>';
- for(const g of gs){const sw=stm[g.key]||[],w0=g.a[0]||sw[0],k=g.a.length,ready=k>=MW.n;if(k+sw.length<2)continue;const t='<b style="color:'+RAR[w0.rar].c+'">'+RAR[w0.rar].n+' '+WEAP[w0.wt].n+'</b>',op=ready&&mlOpen[g.key];
-  if(!op){h+='<div class="recipe rcs"'+(ready?' data-a="mlO" data-r="'+g.key+'"':' style="opacity:.55"')+'><img alt="" src="'+icon(w0).url+'"><div>'+t+'<br><small style="color:'+(ready?'#8fe86a':'#b9aedb')+'">'+k+'/'+MW.n+'</small>'+(sw.length?' <small class="inSt">+ '+sw.length+' in stash</small>':'')+'</div><i>'+(ready?'+':'')+'</i></div>'+(!ready&&k+sw.length>=MW.n?stBlock(sw,MW.n-k):'');continue}
-  const f=c3Info(g);h+='<div class="recipe"><div class="rchd" data-a="mlO" data-r="'+g.key+'"><img alt="" src="'+icon(w0).url+'"><div>'+t+'<br><small>'+(k>MW.n?'Choose three. ':'')+'All three are used up.</small></div></div><div class="rcb" style="margin-top:6px">'+g.a.slice(0,15).map(w=>mlCell(w,f.ids.includes(w.id),'data-a="c3B" data-r="'+g.key+'"')).join('')+'</div>'+stBlock(sw,1);
-  if(f.have){const n=c3Make(f);h+=afChips(g.key,f)+'<div class="ln">'+n.name+', level '+n.ilvl+(n.up?' +'+n.up:'')+', DPS '+Math.max(...f.its.map(weaponSolo))+' → <b style="color:#7fe87f">'+weaponSolo(n)+'</b></div>'+(f.its[0].power?'<div class="ln leg">Keeps the power of the strongest: '+POWERS[f.its[0].power]+'</div>':'')+worn(f.its)}
-  h+='<div class="rowb"><span>Cost '+f.c[0]+'👻'+(f.c[1]?' + '+f.c[1]+'🪙':'')+'</span><button class="btn sm" data-a="c3F" data-r="'+g.key+'" '+(f.ok?'':'disabled')+'>'+(rcArm==='c'+g.key?'TAP AGAIN TO COMBINE':'COMBINE')+'</button></div></div>'}
+ for(const g of gs){if(tot(g)<MW.n)continue;const sw=sto(g),w0=g.a[0]||sw[0],k=g.a.length,ready=k>=MW.n,t='<b style="color:'+RAR[w0.rar].c+'">'+c3Nm(w0)+'</b>',op=ready&&mlOpen[g.key],ic=w0.slot==='weapon'?'<img alt="" src="'+icon(w0).url+'">':'<span class="rcE">'+iconOf(w0)+'</span>';
+  if(!op){h+='<div class="recipe rcs"'+(ready?' data-a="mlO" data-r="'+g.key+'"':' style="opacity:.55"')+'>'+ic+'<div>'+t+'<br><small style="color:'+(ready?'#8fe86a':'#b9aedb')+'">'+k+'/'+MW.n+'</small>'+(sw.length?' <small class="inSt">+ '+sw.length+' in stash</small>':'')+'</div><i>'+(ready?'+':'')+'</i></div>'+(!ready?stBlock(sw,MW.n-k):'');continue}
+  const f=c3Info(g);h+='<div class="recipe" id="c3op"><div class="rchd" data-a="mlO" data-r="'+g.key+'">'+ic+'<div>'+t+'<br><small>'+(k>MW.n?'Choose three. ':'')+'All three are used up.</small></div></div><div class="rcb" style="margin-top:6px">'+g.a.slice(0,15).map(w=>mlCell(w,f.ids.includes(w.id),'data-a="c3B" data-r="'+g.key+'"')).join('')+'</div>'+stBlock(sw,1);
+  if(f.have){const n=c3Make(f);h+=afChips(g.key,f)+(f.pws.length>1?'<div class="ln dim" style="margin:8px 0 4px">Tap the power to keep:</div><div class="afc pw">'+f.pws.map(q=>'<span class="'+(q===f.pw?'on':'')+'" data-a="mlPw" data-r="'+g.key+'" data-k="'+q+'">'+POWERS[q]+'</span>').join('')+'</div>':f.pw?'<div class="ln leg">Keeps its power: '+POWERS[f.pw]+'</div>':'')+
+    '<div class="ln">'+n.name+', level '+n.ilvl+(n.up?' +'+n.up:'')+(w0.slot==='weapon'?', DPS '+Math.max(...f.its.map(weaponSolo))+' → <b style="color:#7fe87f">'+weaponSolo(n)+'</b>':'')+'</div><div class="ln">'+c3Gain(f,n)+'</div>'+worn(f.its)}
+  h+='<div class="rowb"><span>Cost '+f.c[0]+'👻'+(f.c[1]?' + '+f.c[1]+'🪙':'')+'</span><button class="btn sm" data-a="c3F" data-r="'+g.key+'" '+(f.ok?'':'disabled')+'>'+(rcArm==='c'+g.key?'TAP AGAIN TO MELD':'MELD')+'</button></div></div>'}
+ if(near.length)h+='<div class="ln dim" style="margin-top:8px">One more needed: '+near.map(g=>{const i=g.a[0]||sto(g)[0];return'<span style="color:'+RAR[i.rar].c+'">'+c3Nm(i)+'</span>'}).join(', ')+'</div>';
  return h+'</div>'}
 function getSel(){if(!sel)return null;if(sel.src==='eq')return P.eq[sel.k]||null;if(sel.src==='st')return stashed().find(i=>i.id===sel.k)||null;return P.bag.find(i=>i.id===sel.k)||null}
 function bestIl(){let m=P.maxIl||1;const all=[...P.bag,...Object.values(P.eq),...storedGear(),...stashed()];for(const i of all)if(i&&!isSock(i)&&i.ilvl>m)m=i.ilvl;return m}
@@ -4225,6 +4243,7 @@ function gearSockHtml(it){
  if(n<mx&&unl('gem')){const c=GSOCK[n];h+='<div class="rowb"><span>Sockets '+n+'/'+mx+'. Add one: '+c[0]+'👻'+(c[1]?' + '+c[1]+'🪙':'')+'</span><span><button class="btn sm" data-a="addsockG" '+(P.souls>=c[0]&&P.obols>=c[1]?'':'disabled')+'>ADD SOCKET</button>'+(P.chisels>0?' <button class="btn sm alt" data-a="chiselG">CHISEL ('+P.chisels+')</button>':'')+'</span></div>'}
  return h;
 }
+const c3Btn=it=>{if((P.depth||0)<MW.from||it.rec||isRelic(it)||!MW.cost[it.rar])return'';const k=c3Key(it),n=allC3().filter(i=>c3Key(i)===k).length;return n>=MW.n?'<button class="btn sm" style="background:#c78bff" data-a="goC3" data-r="'+k+'" data-k="'+it.id+'">MELD THREE ('+n+')</button>':''};
 function renderDetail(){
  const box=$('#dtl'),it=tab==='gear'?getSel():null;
  if(!it){box.classList.add('hidden');return}
@@ -4255,9 +4274,10 @@ function renderDetail(){
   if(it.slot==='weapon'&&it.h===1)h+='<button class="btn sm" data-a="equip" data-h="main">MAIN HAND</button><button class="btn sm" data-a="equip" data-h="off">OFF HAND</button>';
   else if(it.slot==='ring')h+='<button class="btn sm" data-a="equip" data-h="r1">RING 1</button><button class="btn sm" data-a="equip" data-h="r2">RING 2</button>';
   else h+='<button class="btn sm" data-a="equip">EQUIP</button>';
+  if(sel.src==='bag')h+=c3Btn(it);
   h+=sel.src==='st'?'<button class="btn sm alt" data-a="toBag" '+(bagN()<BAG?'':'disabled')+'>'+(bagN()<BAG?'TO BAG':'BAG IS FULL')+'</button>':(isGear(it)?'<button class="btn sm alt" data-a="toStash" '+(stashed().length<STASH?'':'disabled')+'>'+(stashed().length<STASH?'TO STASH':'STASH IS FULL')+'</button>':'')+'<button class="btn sm alt" data-a="sell" '+(it.fav?'disabled':'')+'>SELL '+sellVal(it)+'👻</button>';
   h+='<button class="btn sm alt" data-a="fav">'+(it.fav?'★ FAVOURITE':'☆ FAVOURITE')+'</button>';
- }else{if(it.slot!=='hook')h+='<button class="btn sm alt" data-a="unequip">UNEQUIP</button>';const spare=it.slot!=='hook'||P.bag.some(x=>!isSock(x)&&x.slot==='hook');h+='<button class="btn sm alt" data-a="fav">'+(it.fav?'★ FAVOURITE':'☆ FAVOURITE')+'</button><button class="btn sm alt" data-a="sellEq" '+(spare&&!it.fav?'':'disabled')+'>'+(sel.conf?'TAP AGAIN TO SELL ':'SELL ')+sellVal(it)+'👻</button>';if(!spare)h+='<span class="ln dim" style="align-self:center">Need a spare hook to sell this one</span>'}
+ }else{if(it.slot!=='hook')h+='<button class="btn sm alt" data-a="unequip">UNEQUIP</button>';h+=c3Btn(it);const spare=it.slot!=='hook'||P.bag.some(x=>!isSock(x)&&x.slot==='hook');h+='<button class="btn sm alt" data-a="fav">'+(it.fav?'★ FAVOURITE':'☆ FAVOURITE')+'</button><button class="btn sm alt" data-a="sellEq" '+(spare&&!it.fav?'':'disabled')+'>'+(sel.conf?'TAP AGAIN TO SELL ':'SELL ')+sellVal(it)+'👻</button>';if(!spare)h+='<span class="ln dim" style="align-self:center">Need a spare hook to sell this one</span>'}
  h+='</div>';
  box.innerHTML=h;
 }
@@ -4321,7 +4341,7 @@ function renderMenu(){
   if(unl('skull'))for(let tr=1;tr<3;tr++){const sf=stoneFind('skull',null,tr),c=sf.n;if(c){any2=true;const f=SKFUSE(tr);h+='<div class="rowb"><span>💀 '+SKULLN[tr]+' '+stoneCnt(sf)+' → '+SKULLN[tr+1]+'<br><small>'+f.s+'👻</small></span><button class="btn sm" data-a="fuseL" data-ty="skull" data-t="'+tr+'" '+(c>=3&&P.souls>=f.s?'':'disabled')+'>FUSE</button></div>'}}
   if(!unl('skull'))h+=lockTxt('skull')+(unl('lith')?'':lockTxt('lith'));else if(!unl('lith'))h+=lockTxt('lith');else if(!any2)h+='<p style="color:#7a7298">No Lithos souls or skulls in the bag.</p>';
   h+='</div>';
-  if(!rsTop)h+=rs;h+=recipeSection();h+=meldSection();h+=nectarSection();h+=upgradeSection();h+=relicSection();
+  if(!rsTop)h+=rs;h+=meld3Section();h+=recipeSection();h+=meldSection();h+=nectarSection();h+=upgradeSection();h+=relicSection();
   h+='<div class="sec"><h3>ADD HOOK SOCKET</h3>';
   if(!unl('gem'))h+=lockTxt('gem');
   else if(!hk)h+='<p>Equip a hook first.</p>';
@@ -4379,7 +4399,7 @@ $('#menu').addEventListener('click',e=>{
  else if(a==='selBag'&&jkPick&&P.bag.some(i=>i.id===t.dataset.k&&isGear(i))){const i=P.bag.find(q=>q.id===t.dataset.k);sel=null;if(i.fav)toast('★ Favourite: it is never sold','#ffd84a');else if(autoJunk(i))toast('Common and Magic are always junk. To keep one, make it a favourite','#c9a8ff');else if(i.junk)delete i.junk;else i.junk=1}
  else if(a==='selBag'){sel={src:'bag',k:t.dataset.k}}
  else if(a==='goSt'){tab='gear';bagV='st';sel={src:'st',k:t.dataset.k};setTimeout(()=>{const c=document.querySelector('#menu [data-a=selSt].sel');if(c)c.scrollIntoView({block:'center'})},60)}
- else if(a==='stTake'){let n=0;for(const id of t.dataset.k.split(',')){const i=stashed().find(q=>q.id===id);if(i&&toBag(i))n++}if(n){sfx('loot');toast(n+' weapon'+(n>1?'s':'')+' moved to the bag','#4fe0c0')}}
+ else if(a==='stTake'){let n=0;for(const id of t.dataset.k.split(',')){const i=stashed().find(q=>q.id===id);if(i&&toBag(i))n++}if(n){sfx('loot');toast(n+' item'+(n>1?'s':'')+' moved to the bag','#4fe0c0')}}
  else if(a==='bagV'){bagV=t.dataset.k;sel=null}
  else if(a==='selSt'){sel={src:'st',k:t.dataset.k}}
  else if(a==='toStash'){const it=getSel();if(it&&toStash(it)){sfx('loot');toast(it.name+' is in the stash',itCol(it));sel=null}}
@@ -4411,6 +4431,8 @@ $('#menu').addEventListener('click',e=>{
  else if(a==='rmB')rmSel=t.dataset.k;
  else if(a==='rmF'){const b=rngMake(rmSel);if(b){sfx('rare');vib([30,30,60]);toast(b.name+' is in your bag',itCol(b));const n=rngKeys().find(rmFree);if(n)rmSel=n}}
  else if(a==='mlO'){const r=t.dataset.r;mlOpen[r]=!(mlOpen[r]==null?(RECIPES[r]?isOpen(mlOpen,mlList(),r):false):mlOpen[r]);renderMenu()}
+ else if(a==='mlPw')mlPw[t.dataset.r]=t.dataset.k;
+ else if(a==='goC3'){const r=t.dataset.r,k=t.dataset.k,g=c3Groups().find(q=>q.key===r);if(g){mlPick[r]=[k,...g.a.map(i=>i.id).filter(i=>i!==k)].slice(0,MW.n);for(const q in mlOpen)if(q.includes('|'))mlOpen[q]=false;mlOpen[r]=true;tab='forge';sel=null;setTimeout(()=>{const c=$('#c3op');if(c)c.scrollIntoView({block:'start'})},60)}}
  else if(a==='mlB')mlPick[t.dataset.r]=t.dataset.k;
  else if(a==='c3B'){const r=t.dataset.r,k=t.dataset.k,g=c3Groups().find(q=>q.key===r);let ids=g?c3Info(g).ids.slice():[];if(ids.includes(k))ids=ids.filter(i=>i!==k);else{ids.push(k);if(ids.length>MW.n)ids.shift()}mlPick[r]=ids}
  else if(a==='mlAf'){const r=t.dataset.r,k=t.dataset.k,N=+t.dataset.n,g=RECIPES[r]?null:c3Groups().find(q=>q.key===r),f=RECIPES[r]?mlInfo(r):c3Info(g);if(f.pool.length>N){let w=f.ks.slice();if(w.includes(k)){w=w.filter(q=>q!==k);mlAf[r+'x']=[k]}else{mlAf[r+'x']=[];if(w.length>=N)w.pop();w.unshift(k)}mlAf[r]=w}}
@@ -4606,6 +4628,7 @@ if(!P.recMsg&&(P.depth||0)>UNL.recipe){P.recMsg=1;P.welcome=(P.welcome?P.welcome
  if(n){compile();save();P.welcome=(P.welcome?P.welcome+'. ':'')+'BREATH OF FAITH is for melee only now. On your bows and guns it became another attribute, just as good'}} /* v23.2 */
 if(!P.deepMsg&&(P.depth||0)>=DEEP.from){P.deepMsg=1;P.welcome=(P.welcome?P.welcome+'. ':'')+'THE DEEP IS HARDER NOW: enemies hit harder, and bosses are tougher the stronger you are. Look for health and armour too'}
 if(!P.rec2Msg&&unl('recipe')){P.rec2Msg=1;P.welcome=(P.welcome?P.welcome+'. ':'')+'New in the Forge: 8 RECIPES and 4 MELDS'}
+if(!P.m3Msg&&(P.depth||0)>=MW.from){P.m3Msg=1;P.welcome=(P.welcome?P.welcome+'. ':'')+'New: MELD THREE rings, amulets, hooks, shields or armor pieces into one Masterwork'}
 if(!P.stMsg&&bagN()>=8){P.stMsg=1;P.welcome=(P.welcome?P.welcome+'. ':'')+'New: a STASH with '+STASH+' safe places, next to the bag in Gear'}
 if(!P.rngMsg&&rngOk()){P.rngMsg=1;P.welcome=(P.welcome?P.welcome+'. ':'')+'New: BOWS AND GUNS. The first one of each kind is free in the Forge'}
 compile();setTint(mult());
@@ -4614,7 +4637,7 @@ if(P.welcome){const w=$('#welcomeTxt');w.textContent=P.welcome;w.classList.remov
 enemies=[];texts=[];parts=[];slashes=[];bolts=[];drops=[];orbs=[];projs=[];allies=[];tels=[];zones=[];
 pl={x:0,y:0,face:0,r:15,hp:1,inv:0,flash:0,swing:0,hand:0,swingSide:1,roll:null,rc:ROLL.CH,blk:0,trail:[]};hook={st:'idle',pulled:[],cd:0,cdMax:3};
 run={wave:0,kills:0,souls:0,queue:[],active:false,boss:null,time:0,rest:1,dmg:mkDmg()};
-window.__dbg={UPD,updCheck,OFFW,handW,affW,WEAP,RNG,RNGD,RMK,RAIM,rngMake,rngOk,rmFree,rmCost,rngAim,isRng,shots:()=>shots,shfx:()=>shfx,weaponsEq,doSwap,colBlock,dmgMulMelee,drawTo(c,fa,wd){const o=ctx;ctx=c;try{drawHero(wd||0,0,fa,false,0,1,1,15)}finally{ctx=o}},setIcon,SETC,SETS,heroLook,iconOf,drops2:()=>drops,LTRK,get mRun(){return mRun},mlInfo,meldForge,c3Groups,c3Info,c3Forge,RANK,MW,gainXp,xpNeed,inqSock,maxSock,BTRK,get cut(){return cut},drawCut,showCut,endCut,bigLoot,pickupDrop,CUTS,tels:()=>tels,startWave,FOEART,useLo,nextLo,loSet,storedGear,doSwap2:doSwap,stoneFind,catchUp,bestIl,MEDU,CERB,cerbMuzzle,get decor(){return decor},drawHero,MINO,BOSSES,get enemies(){return enemies},spawnEnemy,get run(){return run},get pl(){return pl},dropLoot,showVictory,unl,UNL,packSave,unpackSave,fbText,logRun,get dprCap(){return dprCap},get DPR(){return DPR},set adaptOn(v){adaptOn=v},ENDLESS,mult,curM,setTint,setBadge,eliteMods,mkLith,mkSkull,lithIcon,reforge,bestIl,sockFx,hurtPlayer,shieldEq,doRoll,get P(){return P},get S(){return S},get F(){return F},get run(){return run},get pl(){return pl},get hook(){return hook},get enemies(){return enemies},get state(){return state},set state(v){state=v},
+window.__dbg={c3Info,c3Make,c3Key,c3Val,c3Gain,allC3,MW,mlPick,mlPw,mlOpen,UPD,updCheck,OFFW,handW,affW,WEAP,RNG,RNGD,RMK,RAIM,rngMake,rngOk,rmFree,rmCost,rngAim,isRng,shots:()=>shots,shfx:()=>shfx,weaponsEq,doSwap,colBlock,dmgMulMelee,drawTo(c,fa,wd){const o=ctx;ctx=c;try{drawHero(wd||0,0,fa,false,0,1,1,15)}finally{ctx=o}},setIcon,SETC,SETS,heroLook,iconOf,drops2:()=>drops,LTRK,get mRun(){return mRun},mlInfo,meldForge,c3Groups,c3Info,c3Forge,RANK,MW,gainXp,xpNeed,inqSock,maxSock,BTRK,get cut(){return cut},drawCut,showCut,endCut,bigLoot,pickupDrop,CUTS,tels:()=>tels,startWave,FOEART,useLo,nextLo,loSet,storedGear,doSwap2:doSwap,stoneFind,catchUp,bestIl,MEDU,CERB,cerbMuzzle,get decor(){return decor},drawHero,MINO,BOSSES,get enemies(){return enemies},spawnEnemy,get run(){return run},get pl(){return pl},dropLoot,showVictory,unl,UNL,packSave,unpackSave,fbText,logRun,get dprCap(){return dprCap},get DPR(){return DPR},set adaptOn(v){adaptOn=v},ENDLESS,mult,curM,setTint,setBadge,eliteMods,mkLith,mkSkull,lithIcon,reforge,bestIl,sockFx,hurtPlayer,shieldEq,doRoll,get P(){return P},get S(){return S},get F(){return F},get run(){return run},get pl(){return pl},get hook(){return hook},get enemies(){return enemies},get state(){return state},set state(v){state=v},
  toStash,toBag,stashGroups,setBagV:v=>{bagV=v;renderMenu()},allWeap,bagN,SETDROP,setChance,rollRarity,PREV,deepBoss,deepFoe,deepOver,deepDmg,deepSpd,heroPower,powerCheck,closeMenu,bossHp0,DEEP,affSc,setAff,SETSIG,SETP,SETQ,RAR,setPow,affQ,wpnHit,CBURST,allies:()=>allies,spawnAlly,sellVal,bestIl,reforge,MCOL,REC2BB,REC3,R2,recMake,partIcon,PARTS,RECIPES,weaponSolo,recSpecial,updSp2,rcList,mlList,genItem,genGem,mkGem,compile,spawnEnemy,startRun,throwHook,update,render,equipItem,hurt,drops:()=>drops,orbs:()=>orbs,aimHook,startWave,parts:()=>parts,icon,drawWpn,armoryHtml,pad,padPoll,upgrade,upCost,upgradeSection,snapGear,weaponSolo,gemBreak,eqWith,cmpHtml,gemPanel,renderMenu,zones:()=>zones,applySlow,texts:()=>texts,save,switchProf,addProf,curProf,get PROF(){return PROF},get SAVEKEY(){return SAVEKEY},OPT,gy,gyroEv,gyroTick,gyroCenter,aimHit,sfx,sCount,SFX,get AC(){return AC},RELICS,RELIC,mkRelic,relQ,affQ,relicForge,forgeRelic,relicIcon,relicSection,dropRelic,curBi,TRK,mWant,get mCur(){return mCur},get mBuf(){return mBuf},get mFail(){return mFail},get gTrk(){return gTrk},music,openMenu,setTab(t){tab=t;renderMenu()},setSel(s){sel=s;renderMenu()},RECIPES,PARTS,recInfo,recMake,forgeRecipe,recipeSection,stacks,bagN,partIcon,calcDps,set eyeA(v){weyeA=v},NECTAR,drinkNectar,nectarSection,maxSips,pad,setPrompts,projs:()=>projs,joy,colList,hitCol,colSpr,catchAim,losBlocked,carryGems,COLS_,CATCH,coverR,get hook(){return hook}};
 requestAnimationFrame(frame);
 })();
