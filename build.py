@@ -1,6 +1,7 @@
 """Copies the game into this repo, links the files that only exist here (manifest, icons, font)
 and writes sw.js, which makes the game work offline.
-Usage: python3 build.py /path/to/index.html"""
+Usage: python3 build.py /path/to/index.html [--no-moira]
+--no-moira makes a build without the returning killers (Moira's Mark), for example for an app store"""
 import glob, hashlib, json, os, shutil, sys
 here = os.path.dirname(os.path.abspath(__file__))
 src = os.path.abspath(sys.argv[1])
@@ -12,6 +13,8 @@ def swap(old, new):
     assert s.count(old) == 1, (s.count(old), old)
     s = s.replace(old, new)
 
+if '--no-moira' in sys.argv:
+    swap('let MOIRA=true;', 'let MOIRA=false;')
 swap('</title>\n', '</title>\n<link rel="manifest" href="manifest.webmanifest">\n'
      '<link rel="icon" href="icon-192.png">\n<link rel="apple-touch-icon" href="icon-180.png">\n')
 swap('<link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet">',

@@ -253,7 +253,7 @@ body.pad #hookBtn{opacity:.28}
 #dead.wait,#dead.wait *{pointer-events:none!important}
 @keyframes fellB{from{background-color:rgba(120,0,8,.5);opacity:0}to{opacity:1}}@keyframes fellT{from{opacity:0;transform:scale(1.12)}to{opacity:1;transform:none}}
 .kl{display:flex;align-items:center;gap:12px;text-align:left;margin:4px auto 12px;padding:8px 12px 8px 6px;max-width:400px;background:rgba(7,6,12,.62);border:3px solid var(--c);border-radius:8px;box-shadow:3px 3px 0 #000;line-height:1.3}
-.kl canvas{width:112px;height:112px;flex:none}.kl>div{min-width:0}.kl small{display:block;font-size:12px;letter-spacing:.12em;color:#ffb0a0}.kl b{display:block;font-weight:400;font-size:25px;line-height:1.05;color:var(--c);text-shadow:2px 2px 0 #000}.kl span{display:block;font-size:14px;color:#fff;margin-top:3px}.kl p{margin:3px 0 0;font-size:13px;color:#cfc6ee}
+.kl canvas{width:112px;height:112px;flex:none}.kl>div{min-width:0}.kl small{display:block;font-size:12px;letter-spacing:.12em;color:#ffb0a0}.kl b{display:block;font-weight:400;font-size:25px;line-height:1.05;color:var(--c);text-shadow:2px 2px 0 #000}.kl b i{font-style:normal;color:#fff;font-size:.8em;white-space:nowrap}.kl span{display:block;font-size:14px;color:#fff;margin-top:3px}.kl p{margin:3px 0 0;font-size:13px;color:#cfc6ee}
 .kl.sm{margin:8px 0 0;max-width:none;padding:5px 10px 5px 4px;border-width:2px}.kl.sm canvas{width:66px;height:66px}.kl.sm b{font-size:19px}.kl.sm span{font-size:13px;margin-top:1px}.kl.sm p{font-size:12px;margin-top:1px}.kl.gone{opacity:.6}
 @media(max-height:620px){.kl canvas{width:84px;height:84px}.kl{margin-bottom:8px}}
 @media(orientation:landscape) and (max-height:560px){#dead.fell .box{width:min(100%,800px);display:grid;grid-template-columns:1fr 1fr;column-gap:18px;align-items:center;padding:8px 14px}#dead.fell h1{font-size:min(7.4vw,60px);grid-column:1/-1}#dead.fell #killer{grid-column:1;grid-row:2/4}#dead.fell .st{grid-column:2;margin:4px 0 8px;font-size:14px;line-height:1.4}#dead.fell .db{grid-column:2}#dead.fell .btn{font-size:18px;padding:6px 12px}#dead.fell .btn.sm{font-size:15px}}
@@ -743,7 +743,8 @@ function loadProfile(){
  return defaultProfile();
 }
 function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(P))}catch(e){}}
-const BUILD='v27 alpha - 28 Dec 2026';
+const BUILD='v28 alpha - 28 Dec 2026';
+let MOIRA=true; /* Moira's Mark, the returning killers. false = a build without them: the death screen still shows who struck the last blow */
 function logRun(win){const l=P.log||(P.log=[]);l.push({dp:(P.depth||0)-(win?1:0),w:run.wave,win:win?1:0,lv:P.lvl,k:run.kills,t:Math.round(run.time||0),by:!win&&run.killer?run.killer.type:undefined});while(l.length>15)l.shift()}
 const ERRS=[];addEventListener('error',e=>{ERRS.push(String(e.message||'').slice(0,80)+' @'+(e.lineno||''));if(ERRS.length>3)ERRS.shift()});
 function xpNeed(l){return Math.round(36*Math.pow(l,1.45))}
@@ -1270,7 +1271,7 @@ function spawnEnemy(type){
  if(type==='mage')e.me=pick(ELK);
  e.od=Math.random()<.5?-1:1;e.fa=Math.atan2(pl.y-y,pl.x-x);if(type==='proma'){e.sh=true;e.shp=PROMA.hp}if(type==='hippeus')e.mnt=true;if(type==='drakon'){drakAway(e);e.sT=1.2}
  enemies.push(e);puff(x,y,d.col,8,80,.5,3);
- if(e.boss){run.boss=e;const g=(P.gr||[]).find(q=>q.t==='boss'&&q.bi===curBi()&&!q.sl);if(g){e.gr=g;if(dp>0)e.dmg*=1+NEM.boss[Math.min(3,g.r)]}}
+ if(e.boss){run.boss=e;const g=MOIRA&&(P.gr||[]).find(q=>q.t==='boss'&&q.bi===curBi()&&!q.sl);if(g){e.gr=g;if(dp>0)e.dmg*=1+NEM.boss[Math.min(3,g.r)]}}
 }
 /* ---- cutscenes: a new enemy the first time you meet it, and every boss. secs = how long they stay, lock = seconds before a tap can skip.
    Numbers come from the real enemy at this depth and wave; hit = its main attack against its basic damage ---- */
@@ -1361,7 +1362,7 @@ function startWave(){
  let nw=null;if(w%BOSS_EVERY){for(const t of['shade','spitter','brute',...Object.keys(INTRO)])if(!met[t]&&(q.includes(t)||(run.stages||[]).some(z=>z.includes(t)))){if(!nw)nw=t;else for(let i=0;i<q.length;i++)if(q[i]===t)q[i]='shade'}for(const S_ of run.stages||[])for(let i=0;i<S_.length;i++)if(!met[S_[i]]&&S_[i]!==nw)S_[i]='shade'} /* one new enemy per wave */
  run.queue=q;run.spawnT=.3;run.active=true;
  const isB=w%BOSS_EVERY===0;sfx(isB?'roar':'wave');run.theme=th;banner(isB?'BOSS FIGHT':'WAVE '+w,isB?BOSSES[curBi()].n:waveName());
- {const g=(run.gp||(run.gp=grudgePlan()))[w];run.nem=g&&!g.sl?{g,t:NEM.wait}:null}
+ {const l=((run.gp||(run.gp=grudgePlan()))[w]||[]).filter(g=>!g.sl);run.nem=l.length?{l,t:NEM.wait}:null}
  if(nw){met[nw]=1;save()}if(isB||nw)showCut(isB?'boss':nw);
 }
 const AI26={proma:promaAI,hippeus:hippeusAI,erinys:erinysAI,kyklops:kyklopsAI,empusa:empusaAI,drakon:()=>0};
@@ -2081,7 +2082,7 @@ function padPoll(){
  const menuOpen=!$('#menu').classList.contains('hidden');
  if(menuOpen){
   if(pr(1)||pr(9))closeMenu();
-  else if(pr(4)||pr(5)){const TB=['gear','skills','forge','foes'];tab=TB[(TB.indexOf(tab)+(pr(5)?1:3))%4];renderMenu();$('#tabBody').scrollTop=0}
+  else if(pr(4)||pr(5)){const TB=['gear','skills','forge'];if(MOIRA)TB.push('foes');tab=TB[(TB.indexOf(tab)+(pr(5)?1:TB.length-1))%TB.length];renderMenu();$('#tabBody').scrollTop=0}
  }else if(cut){if(cur.some((x,i)=>x&&!prev[i]))skipCut();
  }else if(state==='play'){
   if(pr(0)||pr(5)||pr(7))throwHook();
@@ -2179,7 +2180,8 @@ function update(dt){
  if(run.victoryT>0){run.victoryT-=dt;if(run.victoryT<=0)showVictory()}
  if(!run.active){run.rest-=dt;if(run.rest<=0)startWave()}
  else{
-  if(run.nem&&(run.nem.t-=dt)<=0){const g=run.nem.g;run.nem=null;spawnGrudge(g)}
+  if(run.nem){const N=run.nem;N.t-=dt;if(!enemies.length&&!run.queue.length)N.t=Math.min(N.t,1);
+   if(N.t<=0&&enemies.reduce((n,e)=>n+(e.gr&&!e.dead?1:0),0)<NEM.at){N.t=NEM.gap;const g=N.l.shift();if(!N.l.length)run.nem=null;spawnGrudge(g)}} /* more than one on the same wave: they come one by one */
   if(run.queue.length){run.spawnT-=dt;if(run.spawnT<=0&&enemies.length<(run.gapk<1?42:36)){spawnEnemy(run.queue.shift());run.spawnT=.38*(run.gapk||1)/(1+DEEP.gap*Math.max(0,(P.depth||0)-DEEP.from+1))}}
   else if(run.stages&&run.stages.length){run.stT=(run.stT||0)+dt;if(enemies.length<=5||run.stT>16){run.stT=0;run.queue=run.stages.shift();run.spawnT=.8;sfx('wave');banner(run.stages.length?'THEY KEEP COMING':'THE LAST OF THEM','',{fs:'34px'})}}
   else if(enemies.length===0&&!run.nem){
@@ -3599,7 +3601,7 @@ function setPal(){const t=redT();if(PAL&&PAL.t===t)return;
 /* ================= named killers =================
    Only the enemy that struck the last blow changes, and only through what he did himself: he gets a name and a rank.
    No other enemy is ever changed by it, and there is no pecking order between them. Tune here */
-const NEM={run:3,max:120,hp:[0,1.5,1.8,2.1,2.4,2.7],min:[0,.8,1,1.2,1.45,1.7],dmg:[0,.1,.17,.24,.31,.38],boss:[0,.04,.07,.1],esh:[0,0,.25,.3,.35,.4],spd:.03,soft:3,elFrom:3,wait:2.1,heal:.25,
+const NEM={run:8,at:2,gap:4,max:120,hp:[0,1.5,1.8,2.1,2.4,2.7],min:[0,.8,1,1.2,1.45,1.7],dmg:[0,.1,.17,.24,.31,.38],boss:[0,.04,.07,.1],esh:[0,0,.25,.3,.35,.4],spd:.03,soft:3,elFrom:3,wait:2.1,heal:.25,
  c:['','#e0924e','#dfe8f6','#ffd03a','#ff4038','#c884ff'],n:['','Blooded','Slayer','Champion','Warlord','Bane'],rom:['','I','II','III','IV','V']};
 const NEM_M=['Agron','Alkon','Bryas','Deimas','Doros','Euryx','Gorgias','Karkinos','Kleon','Ktesias','Leukon','Lykos','Melas','Morsimos','Myrtilos','Nikandros','Oxylos','Phorbas','Phrixos','Pyrros','Rhoikos','Sarkon','Skiron','Skylax','Stygon','Telon','Teukros','Thersandros','Thrax','Xanthos','Zoilos'],
  NEM_F=['Aella','Erinna','Ianthe','Kalyke','Lysippe','Melanthe','Myrrine','Nyktis','Philyra','Phoibe','Rhoda','Thoosa','Xenia','Zosime'],
@@ -3611,6 +3613,7 @@ let rkS=0; /* rank of the enemy being drawn: the sprite caches add its colours *
 /* the killer gets his name, or one more rank */
 function blame(e){
  if(!e||!e.def)return null;if(e.copy&&e.own)e=e.own;
+ if(!MOIRA)return{t:e.type,bi:e.boss?curBi():null,r:0,k:1,n:(e.boss?BOSSES[curBi()]:EN[e.type]).n,ep:'',me:e.me};
  const L=P.gr||(P.gr=[]),bi=e.boss?curBi():null;let g=e.gr||(e.boss?L.find(q=>q.t==='boss'&&q.bi===bi&&!q.sl):null);
  if(g){g.k++;g.up=g.r<5?1:0;g.r=Math.min(5,g.r+1);g.sl=0}
  else{g={t:e.type,r:1,k:1,up:0,sl:0,d0:(P.depth||0)+1};
@@ -3619,10 +3622,10 @@ function blame(e){
   L.push(g);if(L.length>NEM.max){const i=L.findIndex(q=>q.sl);L.splice(i<0?0:i,1)}}
  if(!e.boss&&e.elem&&!g.el)g.el=e.elem;
  g.w=run.wave;g.d=(P.depth||0)+1;g.at=Date.now();return g}
-/* who waits on which wave of this run: the highest ranks first, on the wave where they killed you */
-function grudgePlan(){const o={},dp=P.depth||0,n=NEM.run+(dp>=6?1:0)+(dp>=12?1:0);
- for(const g of(P.gr||[]).filter(g=>!g.sl&&g.t!=='boss'&&EN[g.t]).sort((a,b)=>b.r-a.r||b.at-a.at).slice(0,n)){let w=clamp(g.w,2,BOSS_EVERY-1);const w0=w;while(o[w]&&w>2)w--;if(o[w]){w=w0;while(o[w]&&w<BOSS_EVERY-1)w++}if(!o[w])o[w]=g}
- return o}
+/* who waits on which wave of this run. Everybody keeps his own wave, the one where he killed you, also when another one waits there.
+   Room for NEM.run in one run, first come first served: a new killer never moves an older one or takes his place, he waits for his turn */
+const nemOn=()=>(P.gr||[]).filter(g=>!g.sl&&g.t!=='boss'&&EN[g.t]),nemW=g=>clamp(g.w,2,BOSS_EVERY-1),nemTurn=g=>g.t!=='boss'&&nemOn().indexOf(g)>=NEM.run;
+function grudgePlan(){const o={};if(MOIRA)for(const g of nemOn().slice(0,NEM.run))(o[nemW(g)]||(o[nemW(g)]=[])).push(g);return o}
 function spawnGrudge(g){
  spawnEnemy(g.t);const e=enemies[enemies.length-1],r=g.r,dp=P.depth||0,s=dp<NEM.soft?.5:1;e.gr=g;
  e.hp=e.mhp=e.hp/e.def.hp*Math.max(e.def.hp*(1+(NEM.hp[r]-1)*(s+1)/2),EN.brute.hp*NEM.min[r]*(s+1)/2);
@@ -3653,15 +3656,18 @@ function drawEnemy(e){const g=grOf(e);if(!g){drawEnemy0(e);return}if(e.hid&&!e.c
 /* a still picture of him: death screen and FOES list */
 function foeFace(cv,g){
  const k=Math.min(2,devicePixelRatio||1),w=+cv.dataset.w,h=+cv.dataset.h;cv.width=w*k;cv.height=h*k;const b=g.t==='boss',d=b?{...EN.boss,...BOSSES[g.bi]}:EN[g.t];if(!d)return;
- const e={type:g.t,def:d,x:0,y:0,r:d.r,hp:1,mhp:1,mass:1,t:1.1,spawn:0,flash:0,frozen:0,stun:0,slow:0,cold:0,weak:0,burn:null,poison:null,bleed:null,elem:null,res:null,st:'',sT:0,sM:1,cut:true,fa:0,sA:0,atkT:1,chgW:0,chgD:0,chgA:0,slamT:5,ringT:5,me:g.me||'fire',sh:true,mnt:true,fly:true,boss:b,gr:g,dead:false};
- try{const x=cv.getContext('2d');faceDraw(x,e,cv.width,cv.height,Math.min(w,h/.86)*k);if(['shade','spitter','brute'].includes(g.t))rankCol(x,cv,g.r)}catch(x){ERRS.push('face '+g.t+' '+x.message)}}
-function killerBox(g){if(!g)return'';const c=NEM.c[g.r],H=nemHe(g),again=g.k>1;
- return'<div class="kl" style="--c:'+c+'"><canvas data-w="112" data-h="112"></canvas><div><small>SLAIN BY</small><b class="bang">'+nemName(g).toUpperCase()+'</b><span>'+(g.t==='boss'?'':nemKind(g)+' - ')+(g.up?'Rank '+NEM.rom[g.r-1]+' &#8594; '+nemRank(g).slice(5):nemRank(g))+'</span><p>'+
-  (again?H+' has killed you '+nemTimes(g)+'.':g.t==='boss'?H+' will remember you.':H+' has a name now.')+(g.t==='boss'?'':' '+H+' waits for you on wave '+clamp(g.w,2,BOSS_EVERY-1)+'.')+'</p></div></div>'}
+ const e={type:g.t,def:d,x:0,y:0,r:d.r,hp:1,mhp:1,mass:1,t:1.1,spawn:0,flash:0,frozen:0,stun:0,slow:0,cold:0,weak:0,burn:null,poison:null,bleed:null,elem:null,res:null,st:'',sT:0,sM:1,cut:true,fa:0,sA:0,atkT:1,chgW:0,chgD:0,chgA:0,slamT:5,ringT:5,me:g.me||'fire',sh:true,mnt:true,fly:true,boss:b,gr:g.r?g:null,dead:false};
+ try{const x=cv.getContext('2d');faceDraw(x,e,cv.width,cv.height,Math.min(w,h/.86)*k);if(g.r&&['shade','spitter','brute'].includes(g.t))rankCol(x,cv,g.r)}catch(x){ERRS.push('face '+g.t+' '+x.message)}}
+function killerBox(g){if(!g)return'';
+ const pic='<canvas data-w="112" data-h="112"></canvas>',c=NEM.c[g.r]||'#cfc6ee',H=nemHe(g),b=g.t==='boss';
+ if(!g.r)return'<div class="kl" style="--c:'+c+'">'+pic+'<div><small>SLAIN BY</small><b class="bang">'+g.n.toUpperCase()+'</b></div></div>';
+ const more=b?(P.depth||0)>0&&g.r<=3&&(g.k===1||g.up):g.k===1||g.up; /* only promise more strength when he really gets it */
+ return'<div class="kl" style="--c:'+c+'">'+pic+'<div><small>MOIRA&#8217;S MARK</small><b class="bang">'+nemName(g).toUpperCase()+' <i>DEFEATED YOU!</i></b><span>'+(b?'':nemKind(g)+' - ')+(g.up?'Rank '+NEM.rom[g.r-1]+' &#8594; '+nemRank(g).slice(5):nemRank(g))+'</span><p>'+
+  (g.k>1?H+' has killed you '+nemTimes(g)+' and learned your rhythm. ':H+' has learned your rhythm. ')+H+' will return'+(more?' stronger':'')+(b?'':nemTurn(g)?' when it is '+(H==='He'?'his':H==='She'?'her':'its')+' turn':' on wave '+nemW(g))+'.</p></div></div>'}
 function foesTab(){
  const L=(P.gr||[]),on=L.filter(g=>!g.sl).sort((a,b)=>b.r-a.r||b.at-a.at),off=L.filter(g=>g.sl).sort((a,b)=>b.at-a.at),
- card=(g,i)=>'<div class="kl sm'+(g.sl?' gone':'')+'" style="--c:'+NEM.c[g.r]+'"><canvas data-w="66" data-h="66" data-g="'+L.indexOf(g)+'"></canvas><div><b class="bang">'+nemName(g).toUpperCase()+'</b><span>'+(g.t==='boss'?'':nemKind(g)+' - ')+nemRank(g)+(g.el&&!g.sl?' - '+ELEM[g.el].n:'')+'</span><p>Killed you '+nemTimes(g)+'. '+(g.sl?'You got even on depth '+g.sl+'.':g.t==='boss'?'Waits for you in the boss fight.':'Waits on wave '+clamp(g.w,2,BOSS_EVERY-1)+'.')+'</p></div></div>';
- return'<div class="sec"><h3>STILL OUT THERE'+(on.length?' ('+on.length+')':'')+'</h3><p>Whoever kills you gets a name and a rank, and waits for you until you get even. If he kills you again, he goes up one rank and hits a bit harder. Kill him for a sure rare item, extra XP and some health.</p>'+(on.length?on.slice(0,30).map(card).join(''):'<p style="color:#7fe8d8">Nobody. Keep it that way.</p>')+'</div>'+
+ card=(g,i)=>'<div class="kl sm'+(g.sl?' gone':'')+'" style="--c:'+NEM.c[g.r]+'"><canvas data-w="66" data-h="66" data-g="'+L.indexOf(g)+'"></canvas><div><b class="bang">'+nemName(g).toUpperCase()+'</b><span>'+(g.t==='boss'?'':nemKind(g)+' - ')+nemRank(g)+(g.el&&!g.sl?' - '+ELEM[g.el].n:'')+'</span><p>Killed you '+nemTimes(g)+'. '+(g.sl?'You got even on depth '+g.sl+'.':g.t==='boss'?'Waits for you in the boss fight.':nemTurn(g)?'Waits for a free place, '+NEM.run+' come in each run.':'Waits on wave '+nemW(g)+'.')+'</p></div></div>';
+ return'<div class="sec"><h3>MOIRA&#8217;S MARK</h3><p>Whoever defeats you earns the right to return. He gets a name and a rank, and waits on the wave where he got you, run after run, until you get even. If he kills you again, he goes up one rank and hits a bit harder. Kill him for a sure rare item, extra XP and some health.</p></div><div class="sec"><h3>STILL OUT THERE'+(on.length?' ('+on.length+')':'')+'</h3>'+(on.length?on.slice(0,30).map(card).join(''):'<p style="color:#7fe8d8">Nobody. Keep it that way.</p>')+'</div>'+
   (off.length?'<div class="sec"><h3>REVENGE TAKEN ('+off.length+')</h3>'+off.slice(0,20).map(card).join('')+'</div>':'')}
 const drawFoesTab=()=>document.querySelectorAll('#tabBody canvas[data-g]').forEach(c=>foeFace(c,P.gr[+c.dataset.g]));
 function drawEnemy0(e){
@@ -4733,7 +4739,7 @@ function updHud(){
  const hp=Math.max(0,Math.ceil(pl.hp));setW('hpFill',pl.hp/S.maxHp*100);{const lw=pl.lowHp&&state==='play'?'1':'';if(hc.low!==lw){hc.low=lw;$('#hpBar').classList.toggle('low',!!lw)}}setTxt('hpTxt',hp+' / '+S.maxHp);
  setW('xpFill',P.xp/xpNeed(P.lvl)*100);setTxt('lvTxt','LV '+P.lvl);setTxt('dpsTxt','DPS '+liveDps());
  setTxt('soulTxt','👻 '+P.souls);setTxt('obolTxt','🪙 '+P.obols);
- setTxt('waveTxt',run.victoryT>0?'VICTORY!':run.boss?'BOSS FIGHT':run.active?'WAVE '+run.wave+'/'+BOSS_EVERY+' - '+(enemies.length+run.queue.length+stN()+(run.nem?1:0))+' LEFT':(run.wave?'WAVE '+run.wave+' CLEARED':'GET READY'));
+ setTxt('waveTxt',run.victoryT>0?'VICTORY!':run.boss?'BOSS FIGHT':run.active?'WAVE '+run.wave+'/'+BOSS_EVERY+' - '+(enemies.length+run.queue.length+stN()+(run.nem?run.nem.l.length:0))+' LEFT':(run.wave?'WAVE '+run.wave+' CLEARED':'GET READY'));
  const cdp=hook.cd>0?Math.min(100,hook.cd/hook.cdMax*100):0;
  {const pv=cdp.toFixed(1);if(hc.hp!==pv){hc.hp=pv;$('#hookBtn').style.setProperty('--p',pv)}const rd=cdp===0&&hook.st==='idle';if(hc.hr!==rd){hc.hr=rd;$('#hookBtn').classList.toggle('ready',rd)}}
  const b=run.boss;$('#bossBar').classList.toggle('hidden',!b);if(b){setTxt('bossName',b.gr?b.def.n.split(',')[0]+' - rank '+NEM.rom[b.gr.r]+', killed you '+nemTimes(b.gr):b.def.n);setTxt('bossRes',resTxt(b).trim());setW('bossFill',Math.max(0,b.hp/b.mhp*100))}
@@ -5098,7 +5104,7 @@ function renderMenu(){
  if(tab!=='gear'||bagV!=='bag')jkPick=false;
  $('#mcur').textContent='👻 '+P.souls+'   🪙 '+P.obols;
  $('#spBadge').textContent=P.points>0?'('+P.points+')':'';
- document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+ document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===tab);if(b.dataset.tab==='foes')b.style.display=MOIRA?'':'none'});
  const body=$('#tabBody');let h='';
  if(tab==='gear'){
   h+='<div class="hero"><canvas id="prev" width="270" height="270"></canvas><div class="hs">'+heroStats()+'</div></div>';
@@ -5129,7 +5135,7 @@ function renderMenu(){
   if(st.length||pt.length)h+='<div class="bagTitle bang" style="color:#7fe8d8">MATERIALS</div><div class="ln dim" style="margin:-3px 0 6px;font-size:11px">Relics and materials take no gear space.</div><div class="baggrid">'+st.map(q=>cell(q[0],q.length)).join('')+pt.map(k=>'<div class="cell" style="--c:'+PARTS[k].c+'" data-a="part" data-k="'+k+'"><img class="ic" alt="'+PARTS[k].n+'" src="'+partIcon(k).url+'"><b class="stk">x'+P.parts[k]+'</b></div>').join('')+'</div>';
   }
   h+=low+gemPanel();
- }else if(tab==='foes'){h+=foesTab();
+ }else if(tab==='foes'&&MOIRA){h+=foesTab();
  }else if(tab==='skills'){
   h+='<div class="sec"><div class="rowb"><span class="bang" style="font-size:20px;color:var(--y)">SKILL POINTS</span><b style="font-size:20px">'+P.points+'</b></div><p>1 point per level. Each node has up to '+MAXRANK+' ranks. Nodes unlock in order.</p></div>';
   for(const t of TREES){
@@ -5449,7 +5455,7 @@ if(P.welcome){const w=$('#welcomeTxt');w.textContent=P.welcome;w.classList.remov
 enemies=[];texts=[];parts=[];slashes=[];bolts=[];drops=[];orbs=[];projs=[];allies=[];tels=[];zones=[];
 pl={x:0,y:0,face:0,r:15,hp:1,inv:0,flash:0,swing:0,hand:0,swingSide:1,roll:null,rc:ROLL.CH,blk:0,trail:[]};hook={st:'idle',pulled:[],cd:0,cdMax:3};
 run={wave:0,kills:0,souls:0,queue:[],active:false,boss:null,time:0,rest:1,dmg:mkDmg(),deb:[],bolt:[],rem:[]};
-window.__dbg={NEM,blame,grudgePlan,spawnGrudge,revenge,foeFace,foesTab,die,setPal,redT,hurtPlayer1:hurtPlayer,get PAL(){return PAL},INTRO,soft,REALMS,PROMA,HIPP,DRAK,ERIN,KYKL,EMPU,REM,splitUp,leave,sinkRemains,shieldOff,rockLand,applyHook1:applyHook,IATROS,NEKRO,CURSES,THEME,wavePlan,themeWave,lastStand,foeOn,raiseDead,curseHero,startWave,drawCut,clearCut,killE:kill,GROW,gemK,thornFire,thornsHit,gemBreak,applyHook,c3Info,c3Make,c3Key,c3Val,c3Gain,allC3,MW,mlPick,mlPw,mlOpen,UPD,updCheck,OFFW,handW,affW,WEAP,RNG,RNGD,RMK,RAIM,rngMake,rngOk,rmFree,rmCost,rngAim,isRng,shots:()=>shots,shfx:()=>shfx,weaponsEq,doSwap,colBlock,dmgMulMelee,drawTo(c,fa,wd){const o=ctx;ctx=c;try{drawHero(wd||0,0,fa,false,0,1,1,15)}finally{ctx=o}},setIcon,SETC,SETS,heroLook,iconOf,drops2:()=>drops,LTRK,get mRun(){return mRun},mlInfo,meldForge,c3Groups,c3Info,c3Forge,RANK,MW,gainXp,xpNeed,inqSock,maxSock,BTRK,get cut(){return cut},drawCut,showCut,endCut,bigLoot,pickupDrop,CUTS,tels:()=>tels,startWave,FOEART,useLo,nextLo,loSet,storedGear,doSwap2:doSwap,stoneFind,catchUp,bestIl,MEDU,CERB,cerbMuzzle,get decor(){return decor},drawHero,MINO,BOSSES,get enemies(){return enemies},spawnEnemy,get run(){return run},get pl(){return pl},dropLoot,showVictory,unl,UNL,packSave,unpackSave,fbText,logRun,get dprCap(){return dprCap},get DPR(){return DPR},set adaptOn(v){adaptOn=v},ENDLESS,mult,curM,setTint,setBadge,eliteMods,mkLith,mkSkull,lithIcon,reforge,bestIl,sockFx,hurtPlayer,shieldEq,doRoll,get P(){return P},get S(){return S},get F(){return F},get run(){return run},get pl(){return pl},get hook(){return hook},get enemies(){return enemies},get state(){return state},set state(v){state=v},
+window.__dbg={get MOIRA(){return MOIRA},set MOIRA(v){MOIRA=v},nemOn,nemTurn,killerBox,NEM,blame,grudgePlan,spawnGrudge,revenge,foeFace,foesTab,die,setPal,redT,hurtPlayer1:hurtPlayer,get PAL(){return PAL},INTRO,soft,REALMS,PROMA,HIPP,DRAK,ERIN,KYKL,EMPU,REM,splitUp,leave,sinkRemains,shieldOff,rockLand,applyHook1:applyHook,IATROS,NEKRO,CURSES,THEME,wavePlan,themeWave,lastStand,foeOn,raiseDead,curseHero,startWave,drawCut,clearCut,killE:kill,GROW,gemK,thornFire,thornsHit,gemBreak,applyHook,c3Info,c3Make,c3Key,c3Val,c3Gain,allC3,MW,mlPick,mlPw,mlOpen,UPD,updCheck,OFFW,handW,affW,WEAP,RNG,RNGD,RMK,RAIM,rngMake,rngOk,rmFree,rmCost,rngAim,isRng,shots:()=>shots,shfx:()=>shfx,weaponsEq,doSwap,colBlock,dmgMulMelee,drawTo(c,fa,wd){const o=ctx;ctx=c;try{drawHero(wd||0,0,fa,false,0,1,1,15)}finally{ctx=o}},setIcon,SETC,SETS,heroLook,iconOf,drops2:()=>drops,LTRK,get mRun(){return mRun},mlInfo,meldForge,c3Groups,c3Info,c3Forge,RANK,MW,gainXp,xpNeed,inqSock,maxSock,BTRK,get cut(){return cut},drawCut,showCut,endCut,bigLoot,pickupDrop,CUTS,tels:()=>tels,startWave,FOEART,useLo,nextLo,loSet,storedGear,doSwap2:doSwap,stoneFind,catchUp,bestIl,MEDU,CERB,cerbMuzzle,get decor(){return decor},drawHero,MINO,BOSSES,get enemies(){return enemies},spawnEnemy,get run(){return run},get pl(){return pl},dropLoot,showVictory,unl,UNL,packSave,unpackSave,fbText,logRun,get dprCap(){return dprCap},get DPR(){return DPR},set adaptOn(v){adaptOn=v},ENDLESS,mult,curM,setTint,setBadge,eliteMods,mkLith,mkSkull,lithIcon,reforge,bestIl,sockFx,hurtPlayer,shieldEq,doRoll,get P(){return P},get S(){return S},get F(){return F},get run(){return run},get pl(){return pl},get hook(){return hook},get enemies(){return enemies},get state(){return state},set state(v){state=v},
  toStash,toBag,stashGroups,setBagV:v=>{bagV=v;renderMenu()},allWeap,bagN,SETDROP,setChance,rollRarity,PREV,deepBoss,deepFoe,deepOver,deepDmg,deepSpd,heroPower,powerCheck,closeMenu,bossHp0,DEEP,affSc,setAff,SETSIG,SETP,SETQ,RAR,setPow,affQ,wpnHit,CBURST,allies:()=>allies,spawnAlly,sellVal,bestIl,reforge,MCOL,REC2BB,REC3,R2,recMake,partIcon,PARTS,RECIPES,weaponSolo,recSpecial,updSp2,rcList,mlList,genItem,genGem,mkGem,compile,spawnEnemy,startRun,throwHook,update,render,equipItem,hurt,drops:()=>drops,orbs:()=>orbs,aimHook,startWave,parts:()=>parts,icon,drawWpn,armoryHtml,pad,padPoll,upgrade,upCost,upgradeSection,snapGear,weaponSolo,gemBreak,eqWith,cmpHtml,gemPanel,renderMenu,zones:()=>zones,applySlow,texts:()=>texts,save,switchProf,addProf,curProf,get PROF(){return PROF},get SAVEKEY(){return SAVEKEY},OPT,gy,gyroEv,gyroTick,gyroCenter,aimHit,sfx,sCount,SFX,get AC(){return AC},RELICS,RELIC,mkRelic,relQ,affQ,relicForge,forgeRelic,relicIcon,relicSection,dropRelic,curBi,TRK,mWant,get mCur(){return mCur},get mBuf(){return mBuf},get mFail(){return mFail},get gTrk(){return gTrk},music,openMenu,setTab(t){tab=t;renderMenu()},setSel(s){sel=s;renderMenu()},RECIPES,PARTS,recInfo,recMake,forgeRecipe,recipeSection,stacks,bagN,partIcon,calcDps,set eyeA(v){weyeA=v},NECTAR,drinkNectar,nectarSection,maxSips,pad,setPrompts,projs:()=>projs,joy,colList,hitCol,colSpr,catchAim,losBlocked,carryGems,COLS_,CATCH,coverR,get hook(){return hook}};
 requestAnimationFrame(frame);
 })();
