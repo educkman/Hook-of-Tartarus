@@ -568,7 +568,7 @@ const BCYC=3,BMUL=[{hpm:1,spm:1,dm:1},{hpm:1.7,spm:1.2,dm:1.2},{hpm:2.6,spm:1.3,
 /* ---- endless: tune here. One step = one full boss cycle (all bosses beaten). x1 = unchanged early game.
    hp/dmg = extra per step, cnt = more enemies per step, soul = more souls per step,
    elemAt/resAt/res2At/immAt = step where elite brutes + bosses get: element hits / a resist / a 2nd resist / immunity ---- */
-const ENDLESS={hp:.8,dmg:.1,cnt:.12,soul:.3,elemAt:5,resAt:8,res2At:11,immAt:14,resv:.4,share:[.4,.08,.8]};
+const ENDLESS={hp:.8,dmg:.1,cnt:.12,soul:.3,elemAt:5,resAt:8,res2At:11,immAt:14,resv:.4,immv:.75,share:[.2,.06,.55]};
 const ELK=['fire','cold','light','poison'];
 /* relic hunt: pick a boss you have already beaten. A hunt run does not raise the depth */
 const huntOk=i=>unl('relic')&&(P.depth||0)>i;
@@ -579,7 +579,7 @@ function elemShare(){const E=ENDLESS;return Math.min(E.share[2],E.share[0]+E.sha
 function eliteMods(e,M){
  const E=ENDLESS;if(M<E.elemAt)return;
  const own=e.boss&&e.def.el?e.def.el:pick(ELK);e.elem=own;if(e.type==='brute')e.kv=own==='fire'?2:1;
- if(M>=E.resAt){e.res={};e.res[own]=M>=E.immAt?1:E.resv}
+ if(M>=E.resAt){e.res={};e.res[own]=M>=E.immAt?E.immv:E.resv}
  if(M>=E.res2At){const o=pick(ELK.filter(k=>k!==own));e.res[o]=Math.max(e.res[o]||0,E.resv)}
 }
 function resTxt(e){if(!e.res)return'';let t='';for(const k in e.res)t+='  '+ELEM[k].i+(e.res[k]>=1?' IMMUNE':' -'+Math.round(e.res[k]*100)+'%');return t}
@@ -596,8 +596,14 @@ const ENDMSG={5:'Kobaloi and bosses now strike with elements',8:'Kobaloi and bos
 const mkGem=(el,tier)=>({id:uid(),type:'gem',el,tier});
 const gemName=g=>TIERN[g.tier-1]+' '+ELEM[g.el].n+' Gem';
 function mkWeapon(wt,name){const W=WEAP[wt];return{id:uid(),slot:'weapon',rar:'common',ilvl:1,wt,v:0,h:W.h,dmg:W.dmg,aff:[],name:name||W.n}}
+/* SETDROP = bosses you must have beaten before pieces of a set drop, and how often they do (1 = as often as before v24).
+   Until then legendaries are the best you can find. The Vow of the Inquisitor also comes from bosses (VOWDROP) */
+const LEGDMG=['dmg','crit','critDmg','atkSpeed'];
+const SETDROP={venom:{at:5,w:.5},cerb:{at:6,w:.5},hades:{at:7,w:.5},inq:{at:5,w:1}};
+const setChance=()=>{const dp=P&&P.depth||0,n=Object.keys(SETDROP).length;let t=0;for(const k in SETDROP)if(dp>=SETDROP[k].at)t+=SETDROP[k].w;return t/n};
+const setKind=()=>{const dp=P&&P.depth||0,l=Object.keys(SETDROP).filter(k=>dp>=SETDROP[k].at);if(!l.length)return pick(Object.keys(SETS));let t=0;for(const k of l)t+=SETDROP[k].w;let q=Math.random()*t;for(const k of l){q-=SETDROP[k].w;if(q<=0)return k}return l[0]};
 function rollRarity(il){
- const xm=Math.max(0,curM()-1),w={common:Math.max(30,54-il*.8),magic:32,rare:11+il*.6+4*xm,legend:1.2+il*.15+.8*xm,set:1.4+il*.1+.4*xm};
+ const xm=Math.max(0,curM()-1),w={common:Math.max(30,54-il*.8),magic:32,rare:11+il*.6+4*xm,legend:1.2+il*.15+.8*xm,set:(1.4+il*.1+1.2*xm)*setChance()};
  let t=0;for(const k in w)t+=w[k];let r=Math.random()*t;for(const k in w){r-=w[k];if(r<=0)return k}return'common';
 }
 function rollAff(pool,n,il,slot){
@@ -615,14 +621,14 @@ function genItem(il,o={}){
  const rar=o.rar||rollRarity(il),R=RAR[rar];
  let slot=o.slot||pick(['weapon','weapon','helmet','chest','gloves','boots','amulet','ring','ring','hook','shield']);
  const it={id:uid(),slot,rar,ilvl:il,aff:[]};
- if(rar==='set'){const sk=o.set||pick(Object.keys(SETS)),sd=o.piece&&SETS[sk].items.find(q=>q.slot===o.piece)||pick(SETS[sk].items);it.set=sk;it.slot=slot=sd.slot;it.name=sd.n}
+ if(rar==='set'){const sk=o.set||setKind(),sd=o.piece&&SETS[sk].items.find(q=>q.slot===o.piece)||pick(SETS[sk].items);it.set=sk;it.slot=slot=sd.slot;it.name=sd.n}
  if(slot==='weapon'){const wt=o.wt||rollWt(),W=WEAP[wt];it.wt=wt;it.v=ri(0,2);it.h=W.h;it.dmg=Math.round(W.dmg*(1+.14*(il-1))*R.m)}
  else if(slot==='shield'){const st=it.set?'tower':o.st||pick(Object.keys(SHD)),D=SHD[st];it.st=st;it.v=it.set?3:ri(0,2);it.blk=Math.round(rand(D.blk[0],D.blk[1])*(.85+.15*RANK[rar]));it.armor=Math.round(D.arm*(1+.12*(il-1))*R.m);if(D.mv)it.mv=D.mv}
  else if(BASEARM[slot]){it.armor=Math.round(BASEARM[slot]*(1+.12*(il-1))*R.m);if(slot==='chest')it.baseHp=Math.round(15*(1+.12*(il-1))*R.m)}
  else if(slot==='hook'){it.dmg=Math.round(14*(1+.12*(il-1))*R.m);it.sockets=rar==='common'?ri(0,1):rar==='magic'?1:rar==='rare'?(Math.random()<.25?3:ri(1,2)):rar==='legend'?(Math.random()<.12?4:Math.random()<.4?3:2):1;it.gems=[]}
  it.aff=rollAff(it.set?poolFor(slot).filter(k=>k!==SETSIG[it.set]):poolOf(it),it.set?3:ri(R.aff[0],R.aff[1]),il,slot);if(it.set)setAff(it);
  if(slot!=='hook'){const pr=rar==='common'?0:rar==='magic'?.25:rar==='rare'?.5:1;let n=Math.random()<pr?1:0;if(rar==='legend'&&Math.random()<.4)n++;if(rar==='rare'&&Math.random()<.12)n++;it.sockets=Math.min(n,maxSock(it));it.gems=[]}
- if(rar==='legend')it.power=pick(Object.keys(POWERS));
+ if(rar==='legend'){const g=poolOf(it).filter(k=>LEGDMG.includes(k));if(g.length&&!it.aff.some(a=>g.includes(a.k)))it.aff[0]=rollAff([pick(g)],1,il,slot)[0];for(const a of it.aff)affFloor(it,a,.5);it.power=pick(Object.keys(POWERS))}
  if(!it.name){
   const base=slot==='weapon'?(rar!=='common'&&WEAP[it.wt].sn||WEAP[it.wt].n):slot==='shield'?SHD[it.st].names[it.v]:pick(BASES[slot]);
   it.name=rar==='common'?base:rar==='magic'?pick(ADJ)+' '+base:rar==='rare'?pick(ADJ)+' '+base+' '+pick(SUF):pick(ADJ)+' '+base+' '+pick(LEGSUF);
@@ -719,7 +725,7 @@ function loadProfile(){
  return defaultProfile();
 }
 function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(P))}catch(e){}}
-const BUILD='v23.2 alpha - 28 Dec 2026';
+const BUILD='v24 alpha - 28 Dec 2026';
 function logRun(win){const l=P.log||(P.log=[]);l.push({dp:(P.depth||0)-(win?1:0),w:run.wave,win:win?1:0,lv:P.lvl,k:run.kills,t:Math.round(run.time||0)});while(l.length>15)l.shift()}
 const ERRS=[];addEventListener('error',e=>{ERRS.push(String(e.message||'').slice(0,80)+' @'+(e.lineno||''));if(ERRS.length>3)ERRS.shift()});
 function xpNeed(l){return Math.round(36*Math.pow(l,1.45))}
@@ -814,9 +820,9 @@ let shotNow=false; /* true while a shot is hitting: Breath of Faith does not cou
 function hurt(e,amt,type,o){
  o=o||{};if(e.dead)return 0;let a=amt,rsd=false;
  if(e.res&&e.res[type]){const rv=e.res[type];if(rv>=1){if(!o.quiet&&T-(e.imT||0)>.35){e.imT=T;ftext(e.x,e.y-e.r,'IMMUNE','#9a9aaa',15)}return 0}a*=1-rv;rsd=true}
- if(S.faith&&!shotNow&&onEdge())a*=1+S.faith/100;
- if(e.poison&&F.venom3)a*=1.3;
- if(e.vuln>0)a*=MINO.vulnMul;
+ if(S.faith&&!shotNow&&!o.part&&onEdge())a*=1+S.faith/100;
+ if(e.poison&&F.venom3&&!o.part)a*=1.3;
+ if(e.vuln>0&&!o.part)a*=MINO.vulnMul; /* part = damage worked out from a hit that already had these */
  let shat=false;
  if(e.frozen>0&&type==='phys'&&!o.noShatter){a*=2;e.frozen=0;shat=true;puff(e.x,e.y,'#bfeaff',14,150,.5,3.5);}
  let crit=false;
@@ -872,9 +878,9 @@ function hurtPlayer(raw,src,type){
  if(S.blockC>0&&shieldEq()&&Math.random()*100<S.blockC){pl.inv=.2;pl.blkFx=.3;sfx('block');ftext(pl.x,pl.y-pl.r-6,'BLOCK','#ffd84a',17);puff(pl.x,pl.y,'#ffe88a',6,90,.25,2.5);thornsHit(src,2);return false}
  let a,ecol=null;const rk=RESK[type];
  if(!type&&src&&src.elem&&!src.dead){const sh=elemShare();a=raw*(1-sh)*100/(100+S.armor)+raw*sh*(1-S[RESK[src.elem]]/100);ecol=ELEM[src.elem].c}
- else{a=raw*100/(100+S.armor);if(rk)a*=1-S[rk]/100}
+ else{const sh=rk&&curM()>=ENDLESS.elemAt?elemShare()*DEEP.typ:0;a=raw*((1-sh)*100/(100+S.armor)+sh);if(rk)a*=1-S[rk]/100}
  if(pl.stone>0)a*=.5;
- a=Math.max(1,Math.round(a));sfx('ouch');
+ if((P.depth||0)>=DEEP.from)a=Math.min(a,S.maxHp*(run.boss?DEEP.cap:DEEP.capFoe));a=Math.max(1,Math.round(a));sfx('ouch');
  pl.hp-=a;pl.inv=.35;pl.flash=.12;shake(6,.16);ftext(pl.x,pl.y-pl.r,'-'+a,ecol||(rk?ELEM[type].c:'#ff5a4d'),17);if(ecol)puff(pl.x,pl.y,ecol,6,110,.3,3);
  thornsHit(src,1);
  if(pl.hp<=0&&F.rel0&&!run.coin){run.coin=1;pl.hp=Math.round(S.maxHp*.4);pl.inv=2;sfx('relic');shake(9,.3);puff(pl.x,pl.y,'#ffd84a',26,200,.8,4);banner('THE FERRYMAN IS PAID','You return',{c:'#5fd1c0'});return true}
@@ -895,6 +901,7 @@ function die(){
 function spawnAlly(x,y,life){if(allies.length>6)allies.shift();allies.push({x,y,life,max:life,atkT:0,r:11});puff(x,y,'#9a6bff',8,90,.5,3)}
 
 /* ---- drops ---- */
+const LOOTX=.1; /* extra drops per endless step (was .25: 60 pieces of gear in one run at x6) */
 const VOWDROP=.35; /* chance that a boss drops a piece of the Vow of the Inquisitor; a piece you miss comes first */
 function dropLoot(e){
  const d=e.def,boss=e.boss;
@@ -904,7 +911,7 @@ function dropLoot(e){
  for(const k in PARTS)if(PARTS[k].e===e.type&&unl('recipe')&&Math.random()<PARTS[k].ch)spawnDrop(e.x,e.y,{type:'part',k});
  let chance=e.type==='serpent'?.04:e.type==='shade'?.07:e.type==='spitter'?.09:e.type==='brute'?.3:FOE[e.type]?.14:1;
  const il=run.wave+(boss?1:0)+(P.depth||0)*5;
- const cnt=boss?4+Math.min(3,xm>>1):(Math.random()<Math.min(1,chance*(1+.25*xm))?1:0);
+ const cnt=boss?4+Math.min(3,xm>>1):(Math.random()<Math.min(1,chance*(1+LOOTX*xm))?1:0);
  for(let i=0;i<cnt;i++){
   let it;const r=Math.random();
   if(r<.1&&unl('gem'))it=genGem(il);else if(r>=.1&&r<.14&&unl('skull'))it=mkSkull(il>=12&&Math.random()<.2?2:1);else it=genItem(il,boss&&i<2?{rar:Math.random()<Math.min(.8,.4+.05*xm)?'legend':'rare'}:{});
@@ -948,6 +955,7 @@ function pickupDrop(d){
  sfx(it.type!=='obol'&&(isSock(it)||it.type==='chisel'||(it.rar!=='common'&&it.rar!=='magic'))?'rare':'loot');
  if(it.type==='obol'){P.obols+=it.n;toast('+'+it.n+' Obol'+(it.n>1?'s':''),'#ffd84a');return}
  if(it.type==='chisel'){P.chisels++;toast("Titan's Chisel!",'#ff8a1f');return}
+ if(bagN()>=BAG&&!keepAlways(it)&&!autoJunk(it)){const j=P.bag.filter(i=>isGear(i)&&isJunk(i)).sort((a,b)=>sellVal(a)-sellVal(b))[0];if(j){const v=sellVal(j);retSock(j);P.bag.splice(P.bag.indexOf(j),1);P.souls+=v;toast('Bag full - sold '+j.name+' for '+v+' souls','#9c92c4')}}
  if(bagN()>=BAG&&!keepAlways(it)){const v=sellVal(it);P.souls+=v;toast('Bag full - sold for '+v+' souls','#9c92c4');return}
  P.bag.push(it);
  if(BIGR[it.rar]&&!isSock(it))bigLoot(it);else toast(isSock(it)?sockName(it):it.name,isSock(it)?sockCol(it):itCol(it));
@@ -1011,18 +1019,31 @@ function toxoAI(e,dt,d,ux,uy,sp,dm){
  if(e.cd<=0&&d<400&&busy('toxo',['aim'])<TOXO.pack){e.st='aim';e.sT=TOXO.aim;e.sA=Math.atan2(uy,ux)}
 }
 const FIRSTBOSS=.75; /* health of the very first boss (depth 1 only), so new players are not scared off */
-/* From 'from' bosses beaten on, bosses have at least hp * (item level / il) ^ pw health, times cyc for the place in the 3-boss cycle.
-   Gear grows much faster than the old curve, so deep bosses fell in seconds. foe = how much of that extra the normal enemies get (0-1, as a power): tune here */
-const DEEP={from:6,hp:49500,il:36,pw:3.67,cyc:[.9,1,1.15],foe:.5};
+/* ---- the deep: from 'from' bosses beaten on. Tune here ----
+   floor health of a boss = hp * (item level / il) ^ pw * cyc (place in the 3-boss cycle). That fits a player with simple gear, who needs about ttk seconds.
+   Who is stronger than that meets stronger enemies: health * (your DPS / the DPS that floor is made for) ^ boss (bosses) or ^ foe (the rest).
+   1 = gear gives no advantage, 0 = the old way. So better gear always makes it faster, but nobody kills a boss in four hits.
+   edge = how much of Breath of Faith and Judgement counts as strength. gap = enemies come this much faster per boss beaten. step6 = health of the boss at depth 6, before the first set pieces.
+   foeDmg = more of that for normal enemies. typ = share of a spell or shot that goes past armour from x5 on (blows already did, that made some bosses much harder than others).
+   cap, capFoe = the biggest single hit in a boss fight and in a wave, as a share of your health: no death from one blow. cnt = more enemies per boss beaten.
+   dmg = extra enemy damage per boss beaten, from dmgFrom on (armour and health grow about that fast). spd = extra speed per boss beaten, up to spdMax */
+const DEEP={from:6,hp:49500,il:36,pw:3.67,cyc:[.9,1,1.15],ttk:28,boss:.75,foe:.75,dmg:.55,dmgFrom:5,foeDmg:.07,typ:.5,cap:.42,capFoe:.3,cnt:.03,spd:.03,spdMax:.5,edge:.25,gap:.05,step6:1};
 const bossHp0=dp=>EN.boss.hp*2.8*(1+.35*dp)*(1+ENDLESS.hp*Math.floor(dp/BCYC))*1.25*BMUL[dp%BCYC].hpm,deepBoss=dp=>dp<DEEP.from?0:DEEP.hp*Math.pow((11+5*dp)/DEEP.il,DEEP.pw)*DEEP.cyc[dp%BCYC];
-const deepFoe=dp=>dp<DEEP.from?1:Math.max(1,Math.pow(deepBoss(dp)/bossHp0(dp),DEEP.foe));
+const deepOver=dp=>dp<DEEP.from?1:Math.max(1,(run&&run.pw||0)*DEEP.ttk/deepBoss(dp));
+const deepFoe=dp=>dp<DEEP.from?1:Math.max(1,deepBoss(dp)/DEEP.cyc[dp%BCYC]/(bossHp0(dp)/BMUL[dp%BCYC].hpm*1.7))*Math.pow(deepOver(dp),DEEP.foe);
+const deepDmg=dp=>1+DEEP.dmg*Math.max(0,dp-DEEP.dmgFrom),deepSpd=dp=>1+Math.min(DEEP.spdMax,DEEP.spd*Math.max(0,dp-DEEP.from+1));
+/* how strong the hero is: the best of the three loadouts. It never goes down during a run */
+function heroPower(){const ed=(f,w)=>1+DEEP.edge*((1+(f||0)/100)*(w&&w.rec==='inq'?1+RECIPES.inq.k/RECIPES.inq.every:1)-1);let m=calcDps().total*ed(S.faith,P.eq.weapon);
+ for(let i=0;i<NLO;i++){const q=loSet(i);if(i!==(P.lo||0)&&q&&q.weapon){const a=snapGear(Object.assign({},P.eq,{weapon:q.weapon,offhand:q.offhand}));m=Math.max(m,a.total*ed(a.faith,q.weapon))}}return m}
+/* looked at when a wave starts and when the menu closes. Who puts on better gear in the middle of a fight finds the living enemies stronger too */
+function powerCheck(){if(!run)return;const dp=P.depth||0,o=run.pw?deepOver(dp):0;run.pw=Math.max(run.pw||0,heroPower());if(!o)return;const q=deepOver(dp)/o;if(q>1.005)for(const e of enemies)if(!e.dead){const f=Math.pow(q,e.boss?DEEP.boss:DEEP.foe);e.hp*=f;e.mhp*=f}}
 function spawnEnemy(type){
  const dp=P.depth||0,d=EN[type],xm=curM()-1,sc=(1+.2*(run.wave-1))*(1+.35*dp)*(1+ENDLESS.hp*xm),dsc=(1+.08*(run.wave-1))*(1+.15*dp)*(1+ENDLESS.dmg*xm);
  let x,y,tries=0;
  do{const a=rand(0,TAU),rr=rand(320,470);x=pl.x+Math.cos(a)*rr;y=pl.y+Math.sin(a)*rr;tries++}while(Math.hypot(x,y)>R_ARENA-45&&tries<40);
  if(Math.hypot(x,y)>R_ARENA-45){const a=Math.atan2(y,x);x=Math.cos(a)*(R_ARENA-70);y=Math.sin(a)*(R_ARENA-70)}
- const bs=type==='boss'?{...BOSSES[curBi()],...BMUL[dp%BCYC]}:null;let hp=d.hp*sc*(bs?(1+.25*(run.wave/5-1))*Math.max(bs.hpm,bs.hpMin||0)*(dp===0?FIRSTBOSS:1):1);hp=bs?Math.max(hp,deepBoss(dp)):hp*deepFoe(dp);
- const e={type,def:bs?{...d,...bs,spd:d.spd*bs.spm}:d,x,y,r:d.r,hp,mhp:hp,dmg:d.dmg*dsc*(bs?bs.dm:1),mass:d.mass,kx:0,ky:0,flash:0,atkT:rand(.3,1),shootT:rand(1,2.2),t:rand(0,10),slow:0,frozen:0,stun:0,cold:0,pulled:null,burn:null,poison:null,bleed:null,weak:0,dead:false,dotT:0,acc:{},boss:type==='boss',slamT:4,sumT:9,ringT:6,tier:dp,chgT:6,chgW:0,chgD:0,chgA:0,chgHit:false,ring2:0,enr:false,spawn:.35,elem:null,res:null};
+ const bs=type==='boss'?{...BOSSES[curBi()],...BMUL[dp%BCYC]}:null;let hp=d.hp*sc*(bs?(1+.25*(run.wave/5-1))*Math.max(bs.hpm,bs.hpMin||0)*(dp===0?FIRSTBOSS:1):1);hp=bs?Math.max(hp,deepBoss(dp))*Math.pow(deepOver(dp),DEEP.boss)*(dp===DEEP.from-1?DEEP.step6:1):hp*deepFoe(dp);const dspd=deepSpd(dp);
+ const e={type,def:bs?{...d,...bs,spd:d.spd*bs.spm*Math.sqrt(dspd)}:dspd>1?{...d,spd:d.spd*dspd}:d,x,y,r:d.r,hp,mhp:hp,dmg:d.dmg*dsc*(bs?bs.dm:1+DEEP.foeDmg*Math.max(0,dp-DEEP.from+1))*deepDmg(dp),mass:d.mass,kx:0,ky:0,flash:0,atkT:rand(.3,1),shootT:rand(1,2.2),t:rand(0,10),slow:0,frozen:0,stun:0,cold:0,pulled:null,burn:null,poison:null,bleed:null,weak:0,dead:false,dotT:0,acc:{},boss:type==='boss',slamT:4,sumT:9,ringT:6,tier:dp,chgT:6,chgW:0,chgD:0,chgA:0,chgHit:false,ring2:0,enr:false,spawn:.35,elem:null,res:null};
  if(xm>0&&(type==='brute'||type==='boss'))eliteMods(e,xm+1);
  if(type==='mage')e.me=pick(ELK);
  enemies.push(e);puff(x,y,d.col,8,80,.5,3);
@@ -1081,8 +1102,8 @@ function bigLoot(it){if(bigQ.length>2)bigQ.shift();bigQ.push(it);if(bigT<=0)next
 function nextBig(){const it=bigQ.shift();if(!it)return;bigT=2.8;const el=$('#big');el.style.setProperty('--c',RAR[it.rar].c);$('#bigA').textContent=BIGR[it.rar]+(it.rar==='relic'?'':' '+(BIGS[it.slot]||'ITEM'))+'!';$('#bigB').textContent=it.name;
  const im=$('#bigI');let u='';try{u=(it.rar==='relic'?relicIcon(it.rel,it.flaw):hasSetPic(it)?setIcon(it):it.slot==='weapon'||it.slot==='shield'||it.slot==='hook'?icon(it):{}).url||''}catch(_){}im.style.display=u?'':'none';if(u)im.src=u;$('#banner').classList.remove('show');el.classList.remove('show');void el.offsetWidth;el.classList.add('show');shake(5,.2);vib(35)}
 function startWave(){
- run.wave++;const w=run.wave,q=[];
- const cm=1+ENDLESS.cnt*(curM()-1);
+ powerCheck();run.wave++;const w=run.wave,q=[];
+ const cm=1+ENDLESS.cnt*(curM()-1)+DEEP.cnt*Math.max(0,(P.depth||0)-DEEP.from+1);
  if(w%BOSS_EVERY===0){q.push('boss');for(let i=0;i<Math.round((6+Math.floor(w/BOSS_EVERY)*2)*cm);i++)q.push('shade')}
  else{const n=Math.min(60,Math.round((5+Math.round(w*1.8))*cm));for(let i=0;i<n;i++){const r=Math.random();if(w>=3&&r<Math.min(.28,.05+w*.025))q.push('brute');else if(w>=2&&r<.45)q.push('spitter');else q.push('shade')}
   if(w>=2)for(const t in NEWFOE){const N=NEWFOE[t];if(curM()<N.from)continue;let c=0;for(let i=0;i<q.length&&c<N.max;i++)if((q[i]==='shade'||q[i]==='spitter')&&Math.random()<N.share){q[i]=t;c++}if(!c){const i=q.indexOf('shade');if(i>=0)q[i]=t}}}
@@ -1392,7 +1413,7 @@ function rngHit(e,w,dm,ang){shotNow=true;try{rngHit1(e,w,dm,ang)}finally{shotNow
 function rngHit1(e,w,dm,ang){
  const Wp=WEAP[w.wt],fire=Wp.rng==='fire',k=fire?1/Wp.tick:1;
  let dealt=hurt(e,dm,fire?'fire':'phys',{canCrit:true,cc:Wp.crit||0,shot:true,pm:k,quiet:fire,noShatter:fire}),sum=dealt;
- for(const g of w.gems||[]){if(e.dead)break;if(g.type==='gem')sum+=hurt(e,dealt*GWPN[g.tier]/100*(1+elemPct(g.el)),g.el,{noShatter:true,quiet:fire})}
+ for(const g of w.gems||[]){if(e.dead)break;if(g.type==='gem')sum+=hurt(e,dealt*GWPN[g.tier]/100*(1+elemPct(g.el)),g.el,{noShatter:true,quiet:fire,part:true})}
  if(fire){e.fa=(e.fa||0)+sum;if(T-(e.fT||0)>.38){if(e.fa>=1)ftext(e.x,e.y-e.r,Math.round(e.fa)+(e.res&&e.res.fire?'\u2193':''),ELEM.fire.c,16);else ftext(e.x,e.y-e.r,'IMMUNE','#9a9aaa',15);e.fT=T;e.fa=0}
   if(!e.dead&&!(e.res&&e.res.fire>=1))e.burn={t:2.5,dps:Math.max(e.burn?e.burn.dps:0,dm*Wp.burn*(1+elemPct('fire'))),spread:e.burn?e.burn.spread:false}}
  if(e.dead)return;
@@ -1401,7 +1422,7 @@ function rngHit1(e,w,dm,ang){
 }
 function doShot(w,ang,tgt,dual){
  const Wp=WEAP[w.wt],R=RNG[w.wt],k=Wp.rng,c=Math.cos(ang),s=Math.sin(ang),dm=w.dmg*dmgMulMelee(w),sd=dual?(pl.hand%2?-6:6):0,tk=Wp.tick||1;
- pl.atkM=pl.atkT=Wp.cd/(1+S.atkSpeed/100)*(dual?dualF(weaponsEq()):1);(pl.rdy=pl.rdy||{})[w.id]=T+pl.atkT;pl.hand++;pl.swing=1;pl.swingSide=pl.hand%2?1:-1;pl.face=ang;
+ {const late=Math.max(-.017,Math.min(0,pl.atkT));pl.atkM=Wp.cd/(1+S.atkSpeed/100)*(dual?dualF(weaponsEq()):1);pl.atkT=pl.atkM+late}(pl.rdy=pl.rdy||{})[w.id]=T+pl.atkT;pl.hand++;pl.swing=1;pl.swingSide=pl.hand%2?1:-1;pl.face=ang;
  const mz=R.muz*R.hL/40+8,X=pl.x+c*mz-s*sd,Y=pl.y-9+s*mz+c*sd,gem=(w.gems||[]).find(g=>g.type==='gem'),col=gem?ELEM[gem.el].c:'';
  if(k==='cone'||k==='fire'){
   const half=Wp.arc*Math.PI/360;
@@ -1455,7 +1476,7 @@ function doSwing(tgt){
  const w=ws.length?ws[pl.hand%ws.length]:{wt:'fists',h:1,dmg:5};
  const W=WEAP[w.wt]||{range:42,arc:100,kb:30,cd:.5,crit:0};
  let cd=W.cd/(1+S.atkSpeed/100)*dualF(ws);
- pl.atkT=cd;pl.hand++;pl.swing=1;pl.swingSide=(pl.hand%2)?1:-1;
+ pl.atkT=cd+Math.max(-.017,Math.min(0,pl.atkT));pl.hand++;pl.swing=1;pl.swingSide=(pl.hand%2)?1:-1;
  const ang=Math.atan2(tgt.y-pl.y,tgt.x-pl.x);pl.face=ang;
  const arc=(W.arc+S.arc)*Math.PI/180;let range=W.range,round=false;
  const bleed=ws.some(x=>WEAP[x.wt]&&WEAP[x.wt].bleed),stun=ws.some(x=>WEAP[x.wt]&&WEAP[x.wt].stun);
@@ -1469,7 +1490,7 @@ function doSwing(tgt){
   if(d>range+e.r+4)continue;
   if(W.arc<360&&!round){const da=Math.abs(norm(Math.atan2(dy,dx)-ang));if(da>arc/2+Math.atan2(e.r,Math.max(d,1)))continue}
   const dealt=hurt(e,dm,'phys',{canCrit:true,cc:W.crit||0,melee:true});
-  for(const g of w.gems||[]){if(e.dead)break;if(g.type==='gem')hurt(e,dealt*GWPN[g.tier]/100*(1+elemPct(g.el)),g.el,{noShatter:true})}
+  for(const g of w.gems||[]){if(e.dead)break;if(g.type==='gem')hurt(e,dealt*GWPN[g.tier]/100*(1+elemPct(g.el)),g.el,{noShatter:true,part:true})}
   if(e.dead)continue;
   if(S.petri&&Math.random()*100<S.petri){const pt=e.boss?.5:1.5;e.stun=Math.max(e.stun,pt);e.petri=pt;ftext(e.x,e.y-e.r-14,'PETRIFIED','#cfcfcf',15)}
   const a2=Math.atan2(dy,dx),kb=W.kb*(1+S.kb/100)*3.2/e.mass;e.kx+=Math.cos(a2)*kb;e.ky+=Math.sin(a2)*kb;
@@ -1880,7 +1901,7 @@ function update(dt){
  if(run.victoryT>0){run.victoryT-=dt;if(run.victoryT<=0)showVictory()}
  if(!run.active){run.rest-=dt;if(run.rest<=0)startWave()}
  else{
-  if(run.queue.length){run.spawnT-=dt;if(run.spawnT<=0&&enemies.length<36){spawnEnemy(run.queue.shift());run.spawnT=.38}}
+  if(run.queue.length){run.spawnT-=dt;if(run.spawnT<=0&&enemies.length<36){spawnEnemy(run.queue.shift());run.spawnT=.38/(1+DEEP.gap*Math.max(0,(P.depth||0)-DEEP.from+1))}}
   else if(enemies.length===0){
    run.active=false;run.rest=3.5;run.boss=null;
    pl.hp=Math.min(S.maxHp,pl.hp+S.maxHp*.25);toast('Wave '+run.wave+' cleared','#7fe8d8');if(!nectOk()&&run.wave>=NECTAR.gift){P.nect=P.nectMsg=1;run.sips=maxSips();run.rest=Math.max(run.rest,3.2);sfx('nectar');banner('NECTAR','One sip per run heals '+Math.round(NECTAR.heal*100)+'%. Save it for the boss!',{c:'#ffc85a'})}P.best=Math.max(P.best,run.wave);save();
@@ -3918,7 +3939,7 @@ function liveDps(){
 const recPct=w=>{const Q=w.rec&&RECIPES[w.rec];return Q&&!Q.edge?Q.k*(Q.hits||1)/Q.every:0};
 function calcDps(){
  const ws=weaponsEq(),dual=ws.length===2;let melee=10;
- if(ws.length){let sd=0,sc=0;for(const w of ws){const W=WEAP[w.wt],cc=clamp(S.crit+(W.crit||0),0,100)/100;sd+=w.dmg*dmgMulMelee(w)*(1+cc*(.5+S.critDmg/100))*(1+wGemPct(w)+recPct(w)+(W.burn?W.burn*W.cd*(1+elemPct('fire')):0));sc+=W.cd/(1+S.atkSpeed/100)*dualF(ws)}melee=(sd/ws.length)/(sc/ws.length)}
+ if(ws.length){let sd=0,sc=0;for(const w of ws){const W=WEAP[w.wt],cc=clamp(S.crit+(W.crit||0),0,100)/100;sd+=w.dmg*dmgMulMelee(w)*(1+cc*(.5+S.critDmg/100))*(1+wGemPct(w)+recPct(w));sc+=W.cd/(1+S.atkSpeed/100)*dualF(ws)}melee=(sd/ws.length)/(sc/ws.length);for(const w of ws)if(WEAP[w.wt].burn)melee+=w.dmg*dmgMulMelee(w)*WEAP[w.wt].burn*(1+elemPct('fire'))/ws.length}
  const h=P.eq.hook,gs=h?h.gems:[],br=gemBreak(gs);
  const cd=Math.max(.8,3.2*(1-clamp(S.hookCd,0,70)/100));
  let hit=(h?h.dmg:10)*(1+S.dmg/100)*(1+S.setP/100)*(1+clamp(S.crit,0,100)/100*(.5+S.critDmg/100));
@@ -3936,13 +3957,13 @@ function gemBreak(gs){
  if(pot.poison){const dps=2.4*pot.poison*ep('poison')*(F.venom3?1.3:1);o.poison={pot:pot.poison,hit:0,dps,dur:5,total:dps*5}}
  return o;
 }
-const fmtS=n=>n>=1e4?Math.round(n/1e3)+'k':n>=1e3?(n/1e3).toFixed(1)+'k':''+n;
+const fmtB=n=>Math.abs(n)>=1e5?(n<0?'-':'')+fmtS(Math.abs(n)):''+n,fmtS=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e4?Math.round(n/1e3)+'k':n>=1e3?(n/1e3).toFixed(1)+'k':''+n;
 const fmtN=n=>n>=10000?(n/1000).toFixed(1)+'k':n>=100?''+Math.round(n):n>=10?''+(Math.round(n*10)/10):''+(Math.round(n*100)/100);
 const CMP=[['total','DPS'],['melee','Weapon DPS'],['hook','Hook DPS'],['maxHp','Health'],['armor','Armor'],['blockC','Block %'],['rFire','Fire res %'],['rCold','Cold res %'],['rLight','Light res %'],['rPoison','Poison res %'],['regen','Regen/s'],['thorns','Thorns'],['moveSpeed','Move %'],['atkSpeed','Atk speed %'],['crit','Crit %'],['critDmg','Crit dmg %'],['dmg','Damage %'],['fire','Fire %'],['cold','Cold %'],['light','Light %'],['poison','Poison %'],['lifeHit','Life/hit'],['hookCd','Hook CD %'],['hookRange','Range %'],['soulFind','Souls %'],['obolFind','Obols %'],['pickup','Pickup %']];
 const CMPS=['blockC','rFire','rCold','rLight','rPoison','armor','thorns','moveSpeed','atkSpeed','crit','critDmg','dmg','lifeHit','hookCd','hookRange','soulFind','obolFind','pickup'];
 function snapGear(eq){
  const old=P.eq;P.eq=eq;let o;
- try{compile();const d=calcDps();o={total:d.total,melee:d.melee,hook:d.hook,maxHp:S.maxHp,regen:Math.round((1.5+S.regen)*10)/10,fire:S.fire+S.elem,cold:S.cold+S.elem,light:S.light+S.elem,poison:S.poison+S.elem};for(const k of CMPS)o[k]=S[k]}
+ try{compile();const d=calcDps();o={total:d.total,faith:S.faith,melee:d.melee,hook:d.hook,maxHp:S.maxHp,regen:Math.round((1.5+S.regen)*10)/10,fire:S.fire+S.elem,cold:S.cold+S.elem,light:S.light+S.elem,poison:S.poison+S.elem};for(const k of CMPS)o[k]=S[k]}
  finally{P.eq=old;compile()}
  return o;
 }
@@ -3974,12 +3995,12 @@ function cmpHtml(it){
 }
 function badge(it,base,refW){
  if(isSock(it))return'';
- if(it.slot==='weapon'){const v=weaponSolo(carryGems(it,P.eq.weapon));return'<span class="bdg '+(v>refW?'up':v<refW?'dn':'eq')+'">'+v+'</span>'}
+ if(it.slot==='weapon'){const v=weaponSolo(carryGems(it,P.eq.weapon));return'<span class="bdg '+(v>refW?'up':v<refW?'dn':'eq')+'">'+fmtB(v)+'</span>'}
  if(it.slot==='shield'){const cur=shieldEq(),v=it.blk,o=cur?cur.blk:0;return'<span class="bdg '+(v>o?'up':v<o?'dn':'eq')+'">'+v+'%</span>'}
  const a=snapGear(eqWith(it));
  if(it.slot==='hook')return'<span class="bdg '+(a.hook>base.hook?'up':a.hook<base.hook?'dn':'eq')+'">'+a.hook+'</span>';
- const d=a.total-base.total;if(d===0)return'';
- return'<span class="bdg '+(d>0?'up':'dn')+'">'+(d>0?'+':'')+d+'</span>';
+ const d=a.total-base.total;if(Math.abs(d)<base.total*.005){const h=q=>q.maxHp*(1+q.armor/100),t=Math.round((h(a)/h(base)-1)*100);return t?'<span class="bdg '+(t>0?'up':'dn')+'">🛡'+(t>0?'+':'')+t+'%</span>':''}
+ return'<span class="bdg '+(d>0?'up':'dn')+'">'+(d>0?'+':'')+fmtB(d)+'</span>';
 }
 function gemLine(g,br){
  const b=br[g.el];if(!b)return'';const f=POT[g.tier]/b.pot,p=[];
@@ -4050,6 +4071,7 @@ function updPips(){
 let tab='gear',sel=null;
 function openMenu(from){jkPick=false;menuFrom=from;state=from==='play'?'menu':state;$('#menu').classList.remove('hidden');if(from==='play')joy.on=false;renderMenu()}
 function closeMenu(){
+ if(menuFrom==='play')powerCheck();
  $('#menu').classList.add('hidden');compile();save();
  if(menuFrom==='play'){state='play';pl.hp=Math.min(pl.hp,S.maxHp)}
  else if(menuFrom==='dead'){}
@@ -4253,12 +4275,12 @@ function renderMenu(){
   h+=gemPanel();
   {const lo=P.lo||0,row=i=>{const act=lo===i,src=loSet(i),two=src.weapon&&src.weapon.h===2;
     return'<div class="lorow '+(act?'on':'off')+'"><div class="lotag" data-a="useLo" data-i="'+i+'">LOADOUT '+(i+1)+'<small>'+(act?'ACTIVE - in your hands':loFull(i)?'STORED - tap to use':'EMPTY - tap, then equip from the bag')+'</small></div>'+['weapon','offhand'].map(k=>{const it=src[k],dis=k==='offhand'&&two&&!(it&&it.slot==='shield'&&gripOf({...P.eq,weapon:src.weapon,offhand:it}));
-     return'<div class="slot" style="--c:'+(it?itCol(it):'#4a4068')+(dis?';opacity:.35':'')+'" data-a="'+(act?'selEq':'selAlt')+'" data-i="'+i+'" data-k="'+k+'">'+(it?iconOf(it):SLOTIC[k])+(it&&it.slot==='weapon'?'<span class="dp">'+weaponSolo(it)+'</span>':'')+'<small>'+(dis?'2-hand':k==='weapon'?'Main':'Off')+'</small></div>'}).join('')+'</div>'};
+     return'<div class="slot" style="--c:'+(it?itCol(it):'#4a4068')+(dis?';opacity:.35':'')+'" data-a="'+(act?'selEq':'selAlt')+'" data-i="'+i+'" data-k="'+k+'">'+(it?iconOf(it):SLOTIC[k])+(it&&it.slot==='weapon'?'<span class="dp">'+fmtB(weaponSolo(it))+'</span>':'')+'<small>'+(dis?'2-hand':k==='weapon'?'Main':'Off')+'</small></div>'}).join('')+'</div>'};
    h+='<div class="sec" style="padding:8px 10px"><div class="rowb" style="margin:0"><h3 style="font-size:19px;margin:0">LOADOUTS</h3><button class="btn sm alt" data-a="swapLo">SWAP</button></div><div class="ln dim" style="font-size:11px">Weapons only. The yellow set is what you fight with. SWAP in the fight goes to the next set that is not empty. To fill a set: tap it, then equip from the bag.</div>'+[0,1,2].map(row).join('')+'</div>'}
   const bIl=bestIl();h+='<div class="eqgrid">';
   for(const s of EQORDER){const it=P.eq[s];const c=it?(isGem(it)?'#fff':itCol(it)):'#4a4068';
    const dis=s==='offhand'&&P.eq.weapon&&P.eq.weapon.h===2&&!shieldEq();
-   h+='<div class="slot'+(sel&&sel.src==='eq'&&sel.k===s?' sel':'')+'" style="--c:'+c+(dis?';opacity:.35':'')+'" data-a="selEq" data-k="'+s+'">'+(it?iconOf(it):SLOTIC[s])+(!it||it.slot==='weapon'||it.slot==='hook'?'':!isRelic(it)&&bIl-it.ilvl>=5?'<span class="sp" style="color:#ff9d9d">Lv '+it.ilvl+'</span>':'<span class="sp">'+fmtS(sellVal(it))+'</span>')+(it&&it.slot==='weapon'?'<span class="dp">'+weaponSolo(it)+'</span>':'')+(it&&it.slot==='hook'?'<span class="dp">'+base.hook+'</span>':'')+'<small>'+SLOTN[s]+(isRelic(it)?' '+relQ(it)+'%':'')+'</small></div>'}
+   h+='<div class="slot'+(sel&&sel.src==='eq'&&sel.k===s?' sel':'')+'" style="--c:'+c+(dis?';opacity:.35':'')+'" data-a="selEq" data-k="'+s+'">'+(it?iconOf(it):SLOTIC[s])+(!it||it.slot==='weapon'||it.slot==='hook'?'':!isRelic(it)&&bIl-it.ilvl>=5?'<span class="sp" style="color:#ff9d9d">Lv '+it.ilvl+'</span>':'<span class="sp">'+fmtS(sellVal(it))+'</span>')+(it&&it.slot==='weapon'?'<span class="dp">'+fmtB(weaponSolo(it))+'</span>':'')+(it&&it.slot==='hook'?'<span class="dp">'+base.hook+'</span>':'')+'<small>'+SLOTN[s]+(isRelic(it)?' '+relQ(it)+'%':'')+'</small></div>'}
   h+='</div>';
   const cell=(it,n,src='bag')=>{const c=isSock(it)?sockCol(it):itCol(it);
    return'<div class="cell'+(sel&&sel.src===src&&(sel.k===it.id||n&&sel.stk===stkKey(it))?' sel':'')+'" style="--c:'+c+'" data-a="'+(src==='st'?'selSt':'selBag')+'" data-k="'+it.id+'">'+((q=>q?'<span class="jd">'+iconOf(it)+'</span>':iconOf(it))(it.junk||jkPick&&src==='bag'&&isGear(it)&&isJunk(it)))+(it.fav?'<b class="fv">★</b>':it.junk||jkPick&&src==='bag'&&isGear(it)&&isJunk(it)?'<b class="fv jk">🗑️</b>':'')+(isSock(it)?(it.type==='lith'?'':'<i>'+ROM[it.tier]+'</i>'):(isRelic(it)?'<i>'+relQ(it)+'%</i>':it.up?'<i>+'+it.up+'</i>':''))+(it.slot==='weapon'&&it.h===2?'<b class="hh">2H</b>':'')+(n?(n>1?'<b class="stk">x'+n+'</b>':''):badge(it,base,refW))+'</div>'};
@@ -4270,7 +4292,7 @@ function renderMenu(){
    h+='<div class="stG">';for(const g of stashGroups())h+='<div><div class="bagTitle bang" style="color:'+g.c+'">'+g.n.toUpperCase()+' <small>'+g.x+'</small></div><div class="baggrid">'+g.a.map(i=>cell(i,0,'st')).join('')+'</div></div>';h+='</div>'}
   else{
   const rr=jkPick?redRares():[],rrOn=rr.length&&rr.every(i=>i.junk);
-  if(gear.length)h+='<div class="bvA"><button class="btn sm '+(jkPick?'':'alt')+'" data-a="jkPick">'+(jkPick?'DONE':'PICK JUNK')+'</button>'+(jkPick?'<button class="btn sm alt" data-a="jkRed" '+(rr.length?'':'disabled')+'>'+(rrOn?'UNMARK':'MARK')+' RED RARES ('+rr.length+')</button>':'')+(fv&&!jkPick?'<button class="btn sm alt" data-a="stFav" '+(room?'':'disabled')+'>'+(room?'STASH FAVOURITES ('+fv+')':'STASH IS FULL')+'</button>':'')+(jk.n?'<button class="btn sm alt" data-a="scrapQ">'+(jkArm?'TAP AGAIN: SELL '+jk.n+' FOR '+jk.v+'👻':'SELL JUNK ('+jk.n+')')+'</button>':'')+'</div>';if(jkPick)h+='<div class="ln g" style="margin:0 0 6px;font-size:12px">Tap items to mark or unmark them as junk, then SELL JUNK. ★ favourites are never sold.</div>';h+='<div class="ln dim" style="margin:0 0 6px;font-size:11px">Gold = sell value, orange = weapon / hook DPS. Numbers in the bag: weapon DPS, hook DPS or DPS change if equipped (green = upgrade), with set power counted.'+(EQORDER.some(k=>P.eq[k]&&!isRelic(P.eq[k])&&k!=='weapon'&&k!=='hook'&&k!=='offhand'&&bIl-P.eq[k].ilvl>=5)?' <span style="color:#ff9d9d">Lv</span> = older than your best item (level '+bIl+'): tap it and REFORGE to raise it.':'')+'</div>'+rarLegend()+'<div class="baggrid">'+gear.map(i=>cell(i)).join('')+'<div class="cell empty"></div>'.repeat(Math.max(0,Math.min(BAG,Math.max(12,Math.ceil((gear.length+1)/6)*6))-gear.length))+'</div>';
+  if(gear.length)h+='<div class="bvA"><button class="btn sm '+(jkPick?'':'alt')+'" data-a="jkPick">'+(jkPick?'DONE':'PICK JUNK')+'</button>'+(jkPick?'<button class="btn sm alt" data-a="jkRed" '+(rr.length?'':'disabled')+'>'+(rrOn?'UNMARK':'MARK')+' RED RARES ('+rr.length+')</button>':'')+(fv&&!jkPick?'<button class="btn sm alt" data-a="stFav" '+(room?'':'disabled')+'>'+(room?'STASH FAVOURITES ('+fv+')':'STASH IS FULL')+'</button>':'')+(jk.n?'<button class="btn sm alt" data-a="scrapQ">'+(jkArm?'TAP AGAIN: SELL '+jk.n+' FOR '+jk.v+'👻':'SELL JUNK ('+jk.n+')')+'</button>':'')+'</div>';if(jkPick)h+='<div class="ln g" style="margin:0 0 6px;font-size:12px">Tap items to mark or unmark them as junk, then SELL JUNK. ★ favourites are never sold.</div>';h+='<div class="ln dim" style="margin:0 0 6px;font-size:11px">Gold = sell value, orange = weapon / hook DPS. Numbers in the bag: weapon DPS, hook DPS or DPS change if equipped (green = upgrade), with set power counted. 🛡 = how much more or less you can take, when the damage stays the same.'+(EQORDER.some(k=>P.eq[k]&&!isRelic(P.eq[k])&&k!=='weapon'&&k!=='hook'&&k!=='offhand'&&bIl-P.eq[k].ilvl>=5)?' <span style="color:#ff9d9d">Lv</span> = older than your best item (level '+bIl+'): tap it and REFORGE to raise it.':'')+'</div>'+rarLegend()+'<div class="baggrid">'+gear.map(i=>cell(i)).join('')+'<div class="cell empty"></div>'.repeat(Math.max(0,Math.min(BAG,Math.max(12,Math.ceil((gear.length+1)/6)*6))-gear.length))+'</div>';
   if(rel.length)h+='<div class="bagTitle bang" style="color:'+RAR.relic.c+'">RELICS '+rel.length+'</div><div class="baggrid">'+rel.map(i=>cell(i)).join('')+'</div>';
   if(st.length||pt.length)h+='<div class="bagTitle bang" style="color:#7fe8d8">MATERIALS</div><div class="ln dim" style="margin:-3px 0 6px;font-size:11px">Relics and materials take no gear space.</div><div class="baggrid">'+st.map(q=>cell(q[0],q.length)).join('')+pt.map(k=>'<div class="cell" style="--c:'+PARTS[k].c+'" data-a="part" data-k="'+k+'"><img class="ic" alt="'+PARTS[k].n+'" src="'+partIcon(k).url+'"><b class="stk">x'+P.parts[k]+'</b></div>').join('')+'</div>';
   }
@@ -4577,6 +4599,7 @@ if(!P.recMsg&&(P.depth||0)>UNL.recipe){P.recMsg=1;P.welcome=(P.welcome?P.welcome
 {let n=0;for(const i of[...P.bag,...Object.values(P.eq),...storedGear(),...stashed()])if(i&&i.set&&i.rar==='set'&&!i.s2){setAff(i);n++}if(n){compile();save();P.welcome=(P.welcome?P.welcome+'. ':'')+'SETS ARE STRONGER: your '+n+' set piece'+(n>1?'s have':' has')+' a damage attribute now, and wearing 2 or more of a set gives set power'}} /* v23.1 */
 {let n=0;for(const i of[...P.bag,...Object.values(P.eq),...storedGear(),...stashed()])if(i&&i.slot==='weapon'&&noFaith(i.wt)){const j=(i.aff||[]).findIndex(a=>a.k==='faith');if(j>=0){const q=Math.max(0,affQ(i,j)||0)/100,k=['crit','atkSpeed','dmg','critDmg','fire','cold'].find(k=>!i.aff.some(a=>a.k===k)),d=AFFD[k],v=(d.min+(d.max-d.min)*q)*affSc(d,i.ilvl);i.aff[j]={k,v:d.dec?Math.round(v*10)/10:Math.round(v)};n++}}
  if(n){compile();save();P.welcome=(P.welcome?P.welcome+'. ':'')+'BREATH OF FAITH is for melee only now. On your bows and guns it became another attribute, just as good'}} /* v23.2 */
+if(!P.deepMsg&&(P.depth||0)>=DEEP.from){P.deepMsg=1;P.welcome=(P.welcome?P.welcome+'. ':'')+'THE DEEP IS HARDER NOW: enemies hit harder, and bosses are tougher the stronger you are. Look for health and armour too'}
 if(!P.rec2Msg&&unl('recipe')){P.rec2Msg=1;P.welcome=(P.welcome?P.welcome+'. ':'')+'New in the Forge: 8 RECIPES and 4 MELDS'}
 if(!P.stMsg&&bagN()>=8){P.stMsg=1;P.welcome=(P.welcome?P.welcome+'. ':'')+'New: a STASH with '+STASH+' safe places, next to the bag in Gear'}
 if(!P.rngMsg&&rngOk()){P.rngMsg=1;P.welcome=(P.welcome?P.welcome+'. ':'')+'New: BOWS AND GUNS. The first one of each kind is free in the Forge'}
@@ -4587,7 +4610,7 @@ enemies=[];texts=[];parts=[];slashes=[];bolts=[];drops=[];orbs=[];projs=[];allie
 pl={x:0,y:0,face:0,r:15,hp:1,inv:0,flash:0,swing:0,hand:0,swingSide:1,roll:null,rc:ROLL.CH,blk:0,trail:[]};hook={st:'idle',pulled:[],cd:0,cdMax:3};
 run={wave:0,kills:0,souls:0,queue:[],active:false,boss:null,time:0,rest:1,dmg:mkDmg()};
 window.__dbg={UPD,updCheck,OFFW,handW,affW,WEAP,RNG,RNGD,RMK,RAIM,rngMake,rngOk,rmFree,rmCost,rngAim,isRng,shots:()=>shots,shfx:()=>shfx,weaponsEq,doSwap,colBlock,dmgMulMelee,drawTo(c,fa,wd){const o=ctx;ctx=c;try{drawHero(wd||0,0,fa,false,0,1,1,15)}finally{ctx=o}},setIcon,SETC,SETS,heroLook,iconOf,drops2:()=>drops,LTRK,get mRun(){return mRun},mlInfo,meldForge,c3Groups,c3Info,c3Forge,RANK,MW,gainXp,xpNeed,inqSock,maxSock,BTRK,get cut(){return cut},drawCut,showCut,endCut,bigLoot,pickupDrop,CUTS,tels:()=>tels,startWave,FOEART,useLo,nextLo,loSet,storedGear,doSwap2:doSwap,stoneFind,catchUp,bestIl,MEDU,CERB,cerbMuzzle,get decor(){return decor},drawHero,MINO,BOSSES,get enemies(){return enemies},spawnEnemy,get run(){return run},get pl(){return pl},dropLoot,showVictory,unl,UNL,packSave,unpackSave,fbText,logRun,get dprCap(){return dprCap},get DPR(){return DPR},set adaptOn(v){adaptOn=v},ENDLESS,mult,curM,setTint,setBadge,eliteMods,mkLith,mkSkull,lithIcon,reforge,bestIl,sockFx,hurtPlayer,shieldEq,doRoll,get P(){return P},get S(){return S},get F(){return F},get run(){return run},get pl(){return pl},get hook(){return hook},get enemies(){return enemies},get state(){return state},set state(v){state=v},
- toStash,toBag,stashGroups,setBagV:v=>{bagV=v;renderMenu()},allWeap,bagN,PREV,deepBoss,deepFoe,bossHp0,DEEP,affSc,setAff,SETSIG,SETP,SETQ,RAR,setPow,affQ,wpnHit,CBURST,allies:()=>allies,spawnAlly,sellVal,bestIl,reforge,MCOL,REC2BB,REC3,R2,recMake,partIcon,PARTS,RECIPES,weaponSolo,recSpecial,updSp2,rcList,mlList,genItem,genGem,mkGem,compile,spawnEnemy,startRun,throwHook,update,render,equipItem,hurt,drops:()=>drops,orbs:()=>orbs,aimHook,startWave,parts:()=>parts,icon,drawWpn,armoryHtml,pad,padPoll,upgrade,upCost,upgradeSection,snapGear,weaponSolo,gemBreak,eqWith,cmpHtml,gemPanel,renderMenu,zones:()=>zones,applySlow,texts:()=>texts,save,switchProf,addProf,curProf,get PROF(){return PROF},get SAVEKEY(){return SAVEKEY},OPT,gy,gyroEv,gyroTick,gyroCenter,aimHit,sfx,sCount,SFX,get AC(){return AC},RELICS,RELIC,mkRelic,relQ,affQ,relicForge,forgeRelic,relicIcon,relicSection,dropRelic,curBi,TRK,mWant,get mCur(){return mCur},get mBuf(){return mBuf},get mFail(){return mFail},get gTrk(){return gTrk},music,openMenu,setTab(t){tab=t;renderMenu()},setSel(s){sel=s;renderMenu()},RECIPES,PARTS,recInfo,recMake,forgeRecipe,recipeSection,stacks,bagN,partIcon,calcDps,set eyeA(v){weyeA=v},NECTAR,drinkNectar,nectarSection,maxSips,pad,setPrompts,projs:()=>projs,joy,colList,hitCol,colSpr,catchAim,losBlocked,carryGems,COLS_,CATCH,coverR,get hook(){return hook}};
+ toStash,toBag,stashGroups,setBagV:v=>{bagV=v;renderMenu()},allWeap,bagN,SETDROP,setChance,rollRarity,PREV,deepBoss,deepFoe,deepOver,deepDmg,deepSpd,heroPower,powerCheck,closeMenu,bossHp0,DEEP,affSc,setAff,SETSIG,SETP,SETQ,RAR,setPow,affQ,wpnHit,CBURST,allies:()=>allies,spawnAlly,sellVal,bestIl,reforge,MCOL,REC2BB,REC3,R2,recMake,partIcon,PARTS,RECIPES,weaponSolo,recSpecial,updSp2,rcList,mlList,genItem,genGem,mkGem,compile,spawnEnemy,startRun,throwHook,update,render,equipItem,hurt,drops:()=>drops,orbs:()=>orbs,aimHook,startWave,parts:()=>parts,icon,drawWpn,armoryHtml,pad,padPoll,upgrade,upCost,upgradeSection,snapGear,weaponSolo,gemBreak,eqWith,cmpHtml,gemPanel,renderMenu,zones:()=>zones,applySlow,texts:()=>texts,save,switchProf,addProf,curProf,get PROF(){return PROF},get SAVEKEY(){return SAVEKEY},OPT,gy,gyroEv,gyroTick,gyroCenter,aimHit,sfx,sCount,SFX,get AC(){return AC},RELICS,RELIC,mkRelic,relQ,affQ,relicForge,forgeRelic,relicIcon,relicSection,dropRelic,curBi,TRK,mWant,get mCur(){return mCur},get mBuf(){return mBuf},get mFail(){return mFail},get gTrk(){return gTrk},music,openMenu,setTab(t){tab=t;renderMenu()},setSel(s){sel=s;renderMenu()},RECIPES,PARTS,recInfo,recMake,forgeRecipe,recipeSection,stacks,bagN,partIcon,calcDps,set eyeA(v){weyeA=v},NECTAR,drinkNectar,nectarSection,maxSips,pad,setPrompts,projs:()=>projs,joy,colList,hitCol,colSpr,catchAim,losBlocked,carryGems,COLS_,CATCH,coverR,get hook(){return hook}};
 requestAnimationFrame(frame);
 })();
 </script>
