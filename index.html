@@ -143,7 +143,8 @@ body.pad #rollBtn{opacity:.28}
 .hero canvas{width:136px;height:136px;flex:none;border:3px solid #000;border-radius:8px;box-shadow:3px 3px 0 #000}
 .hs{flex:1;font-size:12px;line-height:1.55;align-self:center;min-width:0}
 .hs div{display:flex;justify-content:space-between;gap:6px;border-bottom:1px dashed #3a3158}
-.hs span{color:#9c92c4}
+.hs span{color:#9c92c4}.hs .stB{margin-top:7px;font-size:13px;padding:4px 10px}
+.loq{display:flex;align-items:center;gap:6px;margin:10px 0 0;font-size:15px;color:#cfc6ee}.loq span{margin-right:2px}.loq button{flex:1;min-height:36px;font:inherit;font-size:17px;color:#cfc6ee;background:#241c40;border:2px solid #4a4068;border-radius:6px;cursor:pointer;touch-action:manipulation}.loq button.on{color:var(--y);border-color:var(--y)}.loq small{font-size:11px;color:#8a80ad}
 .dn{font:400 21px Bangers,Impact,sans-serif;letter-spacing:.04em}
 .ds{color:#9c92c4;font-size:12px;margin-bottom:4px}
 .ln{font-size:13px;margin:1px 0}
@@ -725,7 +726,7 @@ function loadProfile(){
  return defaultProfile();
 }
 function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(P))}catch(e){}}
-const BUILD='v24 alpha - 28 Dec 2026';
+const BUILD='v24.1 alpha - 28 Dec 2026';
 function logRun(win){const l=P.log||(P.log=[]);l.push({dp:(P.depth||0)-(win?1:0),w:run.wave,win:win?1:0,lv:P.lvl,k:run.kills,t:Math.round(run.time||0)});while(l.length>15)l.shift()}
 const ERRS=[];addEventListener('error',e=>{ERRS.push(String(e.message||'').slice(0,80)+' @'+(e.lineno||''));if(ERRS.length>3)ERRS.shift()});
 function xpNeed(l){return Math.round(36*Math.pow(l,1.45))}
@@ -4026,7 +4027,7 @@ function gemPanel(){
   const cnt=gs.filter(g=>g.el===k).length,pct=tot>0?d/tot*100:0;
   rows+='<div class="gd"><span>'+ic[k]+'</span><span class="gn">'+(nm[k]||ELEM[k].n)+(cnt?' x'+cnt:'')+'</span><b class="gp" style="color:'+col(k)+'">'+(b?fmtN(b.total)+'/pull':'')+'</b><span class="bar"><i style="width:'+pct.toFixed(0)+'%;background:'+col(k)+'"></i></span><span class="gt">'+(tot>0?fmtN(d)+' - '+Math.round(pct)+'%':'')+'</span></div>';
  }
- return'<div class="sec" style="padding:8px 10px"><h3 style="font-size:19px;margin-bottom:2px">GEM DAMAGE</h3><div class="ln dim" style="font-size:11px">Per hook pull on one enemy, with your elemental %'+(tot>0?'. Right side: damage dealt this run.':'.')+'</div>'+rarLegend()+rows+'</div>';
+ return'<div class="sec" style="padding:8px 10px"><h3 style="font-size:19px;margin-bottom:2px">GEM DAMAGE</h3><div class="ln dim" style="font-size:11px">Per hook pull on one enemy, with your elemental %'+(tot>0?'. Right side: damage dealt this run.':'.')+'</div>'+rows+'</div>';
 }
 function dmgSummary(){
  const rd=run.dmg;if(!rd)return'';let t=0;for(const k in rd)t+=rd[k];if(t<1)return'';
@@ -4272,11 +4273,11 @@ function renderMenu(){
  if(tab==='gear'){
   h+='<div class="hero"><canvas id="prev" width="270" height="270"></canvas><div class="hs">'+heroStats()+'</div></div>';
   const base=snapGear(P.eq),refW=weaponSolo(P.eq.weapon);
-  h+=gemPanel();
+  let low='';
   {const lo=P.lo||0,row=i=>{const act=lo===i,src=loSet(i),two=src.weapon&&src.weapon.h===2;
     return'<div class="lorow '+(act?'on':'off')+'"><div class="lotag" data-a="useLo" data-i="'+i+'">LOADOUT '+(i+1)+'<small>'+(act?'ACTIVE - in your hands':loFull(i)?'STORED - tap to use':'EMPTY - tap, then equip from the bag')+'</small></div>'+['weapon','offhand'].map(k=>{const it=src[k],dis=k==='offhand'&&two&&!(it&&it.slot==='shield'&&gripOf({...P.eq,weapon:src.weapon,offhand:it}));
      return'<div class="slot" style="--c:'+(it?itCol(it):'#4a4068')+(dis?';opacity:.35':'')+'" data-a="'+(act?'selEq':'selAlt')+'" data-i="'+i+'" data-k="'+k+'">'+(it?iconOf(it):SLOTIC[k])+(it&&it.slot==='weapon'?'<span class="dp">'+fmtB(weaponSolo(it))+'</span>':'')+'<small>'+(dis?'2-hand':k==='weapon'?'Main':'Off')+'</small></div>'}).join('')+'</div>'};
-   h+='<div class="sec" style="padding:8px 10px"><div class="rowb" style="margin:0"><h3 style="font-size:19px;margin:0">LOADOUTS</h3><button class="btn sm alt" data-a="swapLo">SWAP</button></div><div class="ln dim" style="font-size:11px">Weapons only. The yellow set is what you fight with. SWAP in the fight goes to the next set that is not empty. To fill a set: tap it, then equip from the bag.</div>'+[0,1,2].map(row).join('')+'</div>'}
+   low+='<div class="sec" style="padding:8px 10px;margin-top:14px"><div class="rowb" style="margin:0"><h3 style="font-size:19px;margin:0">LOADOUTS</h3><button class="btn sm alt" data-a="swapLo">SWAP</button></div><div class="ln dim" style="font-size:11px">Weapons only. The yellow set is what you fight with. SWAP in the fight goes to the next set that is not empty. To fill a set: tap it, then equip from the bag.</div>'+[0,1,2].map(row).join('')+'</div>'}
   const bIl=bestIl();h+='<div class="eqgrid">';
   for(const s of EQORDER){const it=P.eq[s];const c=it?(isGem(it)?'#fff':itCol(it)):'#4a4068';
    const dis=s==='offhand'&&P.eq.weapon&&P.eq.weapon.h===2&&!shieldEq();
@@ -4286,16 +4287,18 @@ function renderMenu(){
    return'<div class="cell'+(sel&&sel.src===src&&(sel.k===it.id||n&&sel.stk===stkKey(it))?' sel':'')+'" style="--c:'+c+'" data-a="'+(src==='st'?'selSt':'selBag')+'" data-k="'+it.id+'">'+((q=>q?'<span class="jd">'+iconOf(it)+'</span>':iconOf(it))(it.junk||jkPick&&src==='bag'&&isGear(it)&&isJunk(it)))+(it.fav?'<b class="fv">★</b>':it.junk||jkPick&&src==='bag'&&isGear(it)&&isJunk(it)?'<b class="fv jk">🗑️</b>':'')+(isSock(it)?(it.type==='lith'?'':'<i>'+ROM[it.tier]+'</i>'):(isRelic(it)?'<i>'+relQ(it)+'%</i>':it.up?'<i>+'+it.up+'</i>':''))+(it.slot==='weapon'&&it.h===2?'<b class="hh">2H</b>':'')+(n?(n>1?'<b class="stk">x'+n+'</b>':''):badge(it,base,refW))+'</div>'};
   const gear=P.bag.filter(isGear),rel=P.bag.filter(isRelic).sort((a,b)=>a.rel-b.rel||relQ(b)-relQ(a)),st=stacks(),pt=Object.keys(PARTS).filter(k=>(P.parts||{})[k]);
   const jk=junkSum(),fv=favGear().length,room=stashed().length<STASH;
+  h+='<div class="loq bang"><span>LOADOUT</span>'+[0,1,2].map(i=>'<button data-a="useLo" data-i="'+i+'" class="'+((P.lo||0)===i?'on':'')+'">'+(i+1)+(i!==(P.lo||0)&&!loFull(i)?' <small>empty</small>':'')+'</button>').join('')+'</div>';
   h+='<div class="bvs bang"><button data-a="bagV" data-k="bag" class="'+(bagV==='bag'?'on':'')+'">BAG '+gear.length+'/'+BAG+'</button><button data-a="bagV" data-k="st" class="'+(bagV==='st'?'on':'')+'">STASH '+stashed().length+'/'+STASH+'</button></div>';
   if(bagV==='st'){h+='<div class="ln dim" style="margin:0 0 6px;font-size:11px">Safe place: never sold, and the Forge does not use what is here. Tap an item to equip it or move it to the bag.</div>';
    if(!stashed().length)h+='<div class="stE">The stash is empty.<br>In the bag: tap an item, then TO STASH. Or move all your favourites (★) at once.</div>';
    h+='<div class="stG">';for(const g of stashGroups())h+='<div><div class="bagTitle bang" style="color:'+g.c+'">'+g.n.toUpperCase()+' <small>'+g.x+'</small></div><div class="baggrid">'+g.a.map(i=>cell(i,0,'st')).join('')+'</div></div>';h+='</div>'}
   else{
   const rr=jkPick?redRares():[],rrOn=rr.length&&rr.every(i=>i.junk);
-  if(gear.length)h+='<div class="bvA"><button class="btn sm '+(jkPick?'':'alt')+'" data-a="jkPick">'+(jkPick?'DONE':'PICK JUNK')+'</button>'+(jkPick?'<button class="btn sm alt" data-a="jkRed" '+(rr.length?'':'disabled')+'>'+(rrOn?'UNMARK':'MARK')+' RED RARES ('+rr.length+')</button>':'')+(fv&&!jkPick?'<button class="btn sm alt" data-a="stFav" '+(room?'':'disabled')+'>'+(room?'STASH FAVOURITES ('+fv+')':'STASH IS FULL')+'</button>':'')+(jk.n?'<button class="btn sm alt" data-a="scrapQ">'+(jkArm?'TAP AGAIN: SELL '+jk.n+' FOR '+jk.v+'👻':'SELL JUNK ('+jk.n+')')+'</button>':'')+'</div>';if(jkPick)h+='<div class="ln g" style="margin:0 0 6px;font-size:12px">Tap items to mark or unmark them as junk, then SELL JUNK. ★ favourites are never sold.</div>';h+='<div class="ln dim" style="margin:0 0 6px;font-size:11px">Gold = sell value, orange = weapon / hook DPS. Numbers in the bag: weapon DPS, hook DPS or DPS change if equipped (green = upgrade), with set power counted. 🛡 = how much more or less you can take, when the damage stays the same.'+(EQORDER.some(k=>P.eq[k]&&!isRelic(P.eq[k])&&k!=='weapon'&&k!=='hook'&&k!=='offhand'&&bIl-P.eq[k].ilvl>=5)?' <span style="color:#ff9d9d">Lv</span> = older than your best item (level '+bIl+'): tap it and REFORGE to raise it.':'')+'</div>'+rarLegend()+'<div class="baggrid">'+gear.map(i=>cell(i)).join('')+'<div class="cell empty"></div>'.repeat(Math.max(0,Math.min(BAG,Math.max(12,Math.ceil((gear.length+1)/6)*6))-gear.length))+'</div>';
+  if(gear.length)h+='<div class="bvA"><button class="btn sm '+(jkPick?'':'alt')+'" data-a="jkPick">'+(jkPick?'DONE':'PICK JUNK')+'</button>'+(jkPick?'<button class="btn sm alt" data-a="jkRed" '+(rr.length?'':'disabled')+'>'+(rrOn?'UNMARK':'MARK')+' RED RARES ('+rr.length+')</button>':'')+(fv&&!jkPick?'<button class="btn sm alt" data-a="stFav" '+(room?'':'disabled')+'>'+(room?'STASH FAVOURITES ('+fv+')':'STASH IS FULL')+'</button>':'')+(jk.n?'<button class="btn sm alt" data-a="scrapQ">'+(jkArm?'TAP AGAIN: SELL '+jk.n+' FOR '+jk.v+'👻':'SELL JUNK ('+jk.n+')')+'</button>':'')+'</div>';if(jkPick)h+='<div class="ln g" style="margin:0 0 6px;font-size:12px">Tap items to mark or unmark them as junk, then SELL JUNK. ★ favourites are never sold.</div>';h+='<div class="baggrid">'+gear.map(i=>cell(i)).join('')+'<div class="cell empty"></div>'.repeat(Math.max(0,Math.min(BAG,Math.max(12,Math.ceil((gear.length+1)/6)*6))-gear.length))+'</div>';h+='<div class="ln dim" style="margin:8px 0 6px;font-size:11px">Gold = sell value, orange = weapon / hook DPS. Numbers in the bag: weapon DPS, hook DPS or DPS change if equipped (green = upgrade), with set power counted. 🛡 = how much your Toughness changes, when the damage stays the same.'+(EQORDER.some(k=>P.eq[k]&&!isRelic(P.eq[k])&&k!=='weapon'&&k!=='hook'&&k!=='offhand'&&bIl-P.eq[k].ilvl>=5)?' <span style="color:#ff9d9d">Lv</span> = older than your best item (level '+bIl+'): tap it and REFORGE to raise it.':'')+'</div>'+rarLegend();
   if(rel.length)h+='<div class="bagTitle bang" style="color:'+RAR.relic.c+'">RELICS '+rel.length+'</div><div class="baggrid">'+rel.map(i=>cell(i)).join('')+'</div>';
   if(st.length||pt.length)h+='<div class="bagTitle bang" style="color:#7fe8d8">MATERIALS</div><div class="ln dim" style="margin:-3px 0 6px;font-size:11px">Relics and materials take no gear space.</div><div class="baggrid">'+st.map(q=>cell(q[0],q.length)).join('')+pt.map(k=>'<div class="cell" style="--c:'+PARTS[k].c+'" data-a="part" data-k="'+k+'"><img class="ic" alt="'+PARTS[k].n+'" src="'+partIcon(k).url+'"><b class="stk">x'+P.parts[k]+'</b></div>').join('')+'</div>';
   }
+  h+=low+gemPanel();
  }else if(tab==='skills'){
   h+='<div class="sec"><div class="rowb"><span class="bang" style="font-size:20px;color:var(--y)">SKILL POINTS</span><b style="font-size:20px">'+P.points+'</b></div><p>1 point per level. Each node has up to '+MAXRANK+' ranks. Nodes unlock in order.</p></div>';
   for(const t of TREES){
@@ -4335,13 +4338,14 @@ function renderMenu(){
  }
  body.innerHTML=h;renderDetail();if(tab==='gear')drawPreview();
 }
+let allSt=false; /* the whole list of stats is open */
 function heroStats(){
- const s=S,d=calcDps(),r=[['Total DPS',d.total,1],['Weapon DPS',d.melee,1],['Hook DPS',d.hook,1],['Health',s.maxHp],['Armor',s.armor],['Damage','+'+s.dmg+'%'],['Atk speed','+'+s.atkSpeed+'%'],['Crit',s.crit+'%'],['Move',(s.moveSpeed<0?'':'+')+s.moveSpeed+'%'],['Regen',(1.5+s.regen).toFixed(1)+'/s'],['Thorns',s.thorns]].concat(s.faith?[['Breath of Faith','+'+s.faith+'%']]:[]);
+ const s=S,d=calcDps(),r=[['Total DPS',d.total,1],['Weapon DPS',d.melee,1],['Hook DPS',d.hook,1],['Health',s.maxHp],['Armor',s.armor],['🛡 Toughness',fmtB(Math.round(s.maxHp*(1+s.armor/100))),1],['Damage','+'+s.dmg+'%'],['Atk speed','+'+s.atkSpeed+'%'],['Crit',s.crit+'%'],['Move',(s.moveSpeed<0?'':'+')+s.moveSpeed+'%'],['Regen',(1.5+s.regen).toFixed(1)+'/s'],['Thorns',s.thorns]].concat(s.faith?[['Breath of Faith','+'+s.faith+'%']]:[]);
  for(const k of['fire','cold','light','poison']){const v=s[k]+s.elem;if(v>0)r.push([ELEM[k].i,'+'+v+'%'])}
  if(s.blockC)r.push(['Block',s.blockC+'%']);
  {const rs=[['🔥','rFire'],['❄️','rCold'],['⚡','rLight'],['☠️','rPoison']].filter(x=>s[x[1]]>0);if(rs.length)r.push(['Resist',rs.map(x=>x[0]+s[x[1]]).join(' ')])}
  if(s.soulFind)r.push(['Souls','+'+s.soulFind+'%']);r.push(['Depth',(P.depth||0)+1+(mult()>1?' (x'+mult()+')':'')]);
- return r.map(x=>'<div><span'+(x[2]?' style="color:#ffb36b"':'')+'>'+x[0]+'</span><b'+(x[2]?' style="color:#ffd84a"':'')+'>'+x[1]+'</b></div>').join('')+'<div style="border:0;font-size:10px;color:#7a7298">DPS is a single-target estimate</div>';
+ return(allSt?r:r.slice(0,6)).map(x=>'<div><span'+(x[2]?' style="color:#ffb36b"':'')+'>'+x[0]+'</span><b'+(x[2]?' style="color:#ffd84a"':'')+'>'+x[1]+'</b></div>').join('')+(allSt?'<div style="border:0;font-size:10px;color:#7a7298">DPS is a single-target estimate. Toughness = health and armour together</div>':'')+'<button class="btn sm alt stB" data-a="allSt">'+(allSt?'LESS':'ALL STATS')+'</button>';
 }
 function drawPreview(){
  const c=$('#prev');if(!c)return;const main=ctx;
@@ -4366,6 +4370,7 @@ function vowWarn(){if(shIdle(P.eq))toast('Your shield is too heavy now: a two-ha
 $('#menu').addEventListener('click',e=>{
  const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a;if(a!=='relF')rfArm=-1;if(a!=='scrapQ')jkArm=false;if(a!=='recF'&&a!=='mlF'&&a!=='c3F')rcArm='';
  if(a==='swapLo'){useLo(((P.lo||0)+1)%NLO);sel=null}
+ else if(a==='allSt')allSt=!allSt;
  else if(a==='useLo'){useLo(+t.dataset.i);sel=null}
  else if(a==='selAlt'){const k=t.dataset.k;const i=+t.dataset.i;useLo(i);sel=P.eq[k]?{src:'eq',k}:null}
  else if(a==='selEq'){const k=t.dataset.k;sel=P.eq[k]?{src:'eq',k}:null}
