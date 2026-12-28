@@ -726,7 +726,7 @@ function loadProfile(){
  return defaultProfile();
 }
 function save(){try{localStorage.setItem(SAVEKEY,JSON.stringify(P))}catch(e){}}
-const BUILD='v24.4 alpha - 28 Dec 2026';
+const BUILD='v24.5 alpha - 28 Dec 2026';
 function logRun(win){const l=P.log||(P.log=[]);l.push({dp:(P.depth||0)-(win?1:0),w:run.wave,win:win?1:0,lv:P.lvl,k:run.kills,t:Math.round(run.time||0)});while(l.length>15)l.shift()}
 const ERRS=[];addEventListener('error',e=>{ERRS.push(String(e.message||'').slice(0,80)+' @'+(e.lineno||''));if(ERRS.length>3)ERRS.shift()});
 function xpNeed(l){return Math.round(36*Math.pow(l,1.45))}
@@ -1703,7 +1703,7 @@ function throwHook(){
 }
 /* Effects without a number in their text grow with the hero. GROW: hook = hook damage where the gems in it start to grow, lvl = the hook level where they start, whatever its damage (about depth 6, before that they are as always),
    thorn and wpn = share of Thorns and of a weapon hit that the thorns fire burns per second, min = the least it does: tune here */
-const GROW={hook:220,lvl:36,thorn:.5,wpn:.05,min:10};
+const GROW={hook:220,lvl:36,thorn:2,wpn:.02,min:10};
 const gemK=()=>{const h=P.eq.hook,l=h?(1+.12*(h.ilvl-1))/(1+.12*(GROW.lvl-1)):1;return Math.max(1,l,hookDmgBase()/GROW.hook)},thornFire=()=>Math.max(GROW.min,(S.thorns*GROW.thorn+wpnHit()*GROW.wpn)*(1+elemPct('fire')));
 function hookDmgBase(){const h=P.eq.hook;return(h?h.dmg:10)*(1+S.dmg/100)*(1+S.setP/100)}
 function applyHook(e,chain){
