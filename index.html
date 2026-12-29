@@ -680,10 +680,13 @@ const unl=t=>(P.depth||0)>=UNL[t]||!!(P.have&&P.have[t]); /* P.have: old saves t
 const lockTxt=t=>'<p style="color:#7a7298">Locked. '+UNLN[t]+' drop when you have beaten the boss of depth '+UNL[t]+'.</p>';
 const SKULLN=['','Cracked Skull','Grim Skull','Titan Skull'],SKW=[0,5,8,12],SKA=[0,2,4,6];
 const GWPN=[0,10,18,28],GARM=[0,6,10,15],GJWL=[0,10,18,28],RESN={fire:'resFire',cold:'resCold',light:'resLight',poison:'resPoison'};
+/* the most that all Lithos of Bone together heal per kill, in % of full health */
+const killPct=()=>+((F.killHeal?4:0)+(F.than4?THAN.heal*100:0)+Math.min(BONEMAX,S.killHp||0)).toFixed(1);
+const BONEMAX=3;
 /* Lithos souls: 8 tiers. w = in weapons, a = in armour, shields, amulets and rings. v = sell value */
 const LITH=[null,
  {n:'Lithos of Ash',l:'α',c:'#b4ada2',d:'#5e5850',w:{dmg:6},a:{armor:12},v:20},
- {n:'Lithos of Bone',l:'β',c:'#efe3c4',d:'#8f7f58',w:{atkSpeed:5},a:{hp:30},v:35},
+ {n:'Lithos of Bone',l:'β',c:'#efe3c4',d:'#8f7f58',w:{atkSpeed:5},a:{killHp:0.5},v:35},
  {n:'Lithos of Marble',l:'γ',c:'#e8f0ff',d:'#7f8fb8',w:{crit:5},a:{resAll:6},v:60},
  {n:'Lithos of Bronze',l:'δ',c:'#e0954a',d:'#8a4a14',w:{critDmg:30},a:{thorns:14},v:100},
  {n:'Lithos of Obsidian',l:'ε',c:'#9a7aff',d:'#3a1f8a',w:{lifeHit:2.5},a:{regen:2.5},v:170},
@@ -713,7 +716,7 @@ const INQ2=30;
 function inqSock(){let n=0;for(const i of[...P.bag,...Object.values(P.eq),...storedGear(),...stashed()])if(i&&i.rec==='inq'){i.gems=i.gems||[];i.sockets=maxSock(i);while(i.gems.length>i.sockets){P.bag.push(i.gems.pop());n++}}return n}
 function maxSock(it){if(isRelic(it))return 0;if(it.rec==='inq')return P.lvl>=INQ2?2:1;if(it.slot==='hook')return MAXSOCK;if(it.slot==='weapon')return it.h===2?3:2;return{shield:3,chest:3,helmet:2}[it.slot]||1}
 const GSOCK=[[150,0],[450,1],[1200,3]];
-function fxText(fx){return Object.keys(fx).map(k=>k==='petri'?fx[k]+'% chance to petrify on hit':(AFFD[k].neg?'-':'+')+fx[k]+AFFD[k].u+' '+AFFD[k].n).join(', ')}
+function fxText(fx){return Object.keys(fx).map(k=>k==='petri'?fx[k]+'% chance to petrify on hit':k==='killHp'?'+'+fx[k]+'% of your health per kill (all together max '+BONEMAX+'%)':(AFFD[k].neg?'-':'+')+fx[k]+AFFD[k].u+' '+AFFD[k].n).join(', ')}
 function sockFx(g,kind){
  if(g.type==='gem'){const E=ELEM[g.el];return kind==='w'?'+'+GWPN[g.tier]+'% of weapon hits as extra '+E.n+' damage':kind==='a'?'+'+GARM[g.tier]+'% '+E.n+' resist':'+'+GJWL[g.tier]+'% '+E.n+' damage'}
  if(g.type==='skull')return'+'+(kind==='w'?SKW:SKA)[g.tier]+'% attack speed';
@@ -822,7 +825,7 @@ addEventListener('storage',e=>{if(e.key===SAVEKEY&&document.hidden)stale=true});
 function swapSave(t,kind){
  const cur=JSON.stringify(P),b1=SV.get('_bak');if(b1!=null&&SV.set('_bak2',b1))SV.set('_bak2T',SV.get('_bakT')||'0');if(!SV.set('_bak',cur)||!SV.set('_new',''+kind)||!SV.set('',t)){SV.set('',cur);SV.del('_new');return false}
  SV.set('_bakT',''+Date.now());noSave=true;setTimeout(()=>location.reload(),300);return true}
-const BUILD='v30.1 alpha - 29 Dec 2026';
+const BUILD='v30.2 alpha - 29 Dec 2026';
 let MOIRA=true; /* Moira's Mark, the returning killers. false = a build without them: the death screen still shows who struck the last blow */
 function logRun(win){useRun(win);const l=P.log||(P.log=[]);l.push({dp:(P.depth||0)-(win?1:0),w:run.wave,win:win?1:0,lv:P.lvl,k:run.kills,t:Math.round(run.time||0),by:!win&&run.killer?run.killer.type:undefined});while(l.length>15)l.shift()}
 /* P.use: w = weapons, s = sets, each [seconds in a fight, kills, runs won, runs lost, deepest win, damage taken in full health bars]; f = how many were found. A run counts for what was used most in it */
@@ -851,7 +854,7 @@ const OFFW=.5,handW=(k,it)=>it.slot!=='weapon'?1:it.h===2?1+OFFW:k==='offhand'?O
 const affW=(a,w)=>w===1?a.v:AFFD[a.k]&&AFFD[a.k].dec?Math.round(a.v*w*10)/10:Math.round(a.v*w);
 function compile(){
  const idle=shIdle(P.eq);
- const s={hp:0,regen:0,armor:0,thorns:0,moveSpeed:0,atkSpeed:0,dmg:0,crit:0,critDmg:0,fire:0,cold:0,light:0,poison:0,soulFind:0,obolFind:0,hookCd:0,hookRange:0,pickup:0,lifeHit:0,petri:0,block:0,resFire:0,resCold:0,resLight:0,resPoison:0,resAll:0,thA:0,thS:0,dmg2h:0,dmg1h:0,kb:0,arc:0,exec:0,bleed:0,elem:0,extra:0,faith:0,blood:0};
+ const s={hp:0,regen:0,armor:0,thorns:0,moveSpeed:0,atkSpeed:0,dmg:0,crit:0,critDmg:0,fire:0,cold:0,light:0,poison:0,soulFind:0,obolFind:0,hookCd:0,hookRange:0,pickup:0,lifeHit:0,petri:0,killHp:0,block:0,resFire:0,resCold:0,resLight:0,resPoison:0,resAll:0,thA:0,thS:0,dmg2h:0,dmg1h:0,kb:0,arc:0,exec:0,bleed:0,elem:0,extra:0,faith:0,blood:0};
  const f={},cnt={};
  for(const k in P.eq){const it=P.eq[k];if(!it||idle&&k==='offhand')continue;if(it.armor)s.armor+=it.armor;if(it.baseHp)s.hp+=it.baseHp;if(it.slot==='shield'){s.block+=it.blk||0;if(it.mv)s.moveSpeed+=it.mv}const hw=handW(k,it);for(const a of it.aff){s[a.k]+=affW(a,hw);if(a.k==='thorns'){if(it.slot==='shield')s.thS+=a.v;else s.thA+=a.v}}
   if(it.slot!=='hook'&&it.gems&&it.gems.length){const kd=sockKind(it);for(const g of it.gems){
@@ -963,7 +966,7 @@ function kill(e){
  puff(e.x,e.y,e.def.col,14,160,.6,4);puff(e.x,e.y,'#000',6,100,.4,3);
  if(e.type==='nekro'){let n=0;for(const o of enemies)if(o.own===e&&!o.dead){o.dead=true;n++;puff(o.x,o.y,'#e8dcc0',12,90,.7,3.5)}if(n)ftext(e.x,e.y-e.r-30,'THE DEAD FALL','#2effc0',18)}
  if(!e.own)gainXp(e.def.xp*(1+.05*run.wave));
- if(F.killHeal&&pl.hp>0)pl.hp=Math.min(S.maxHp,pl.hp+S.maxHp*.04);if(F.than4&&pl.hp>0){pl.hp=Math.min(S.maxHp,pl.hp+S.maxHp*THAN.heal);puff(pl.x,pl.y-10,'#9fb6ff',4,60,.5,2.5)}useAdd(1);
+ if(F.killHeal&&pl.hp>0)pl.hp=Math.min(S.maxHp,pl.hp+S.maxHp*.04);if(S.killHp&&pl.hp>0)pl.hp=Math.min(S.maxHp,pl.hp+S.maxHp*Math.min(BONEMAX,S.killHp)/100);if(F.than4&&pl.hp>0){pl.hp=Math.min(S.maxHp,pl.hp+S.maxHp*THAN.heal);puff(pl.x,pl.y-10,'#9fb6ff',4,60,.5,2.5)}useAdd(1);
  if(e.poison&&F.venom2){for(const o of enemies)if(!o.dead&&o!==e&&Math.hypot(o.x-e.x,o.y-e.y)<120){addPoison(o,2,e.poison.dps);puff(o.x,o.y,'#8bff3a',4,60,.5,3)}}
  if(e.burn&&e.burn.spread){for(const o of enemies)if(!o.dead&&o!==e&&Math.hypot(o.x-e.x,o.y-e.y)<100){o.burn={t:3,dps:e.burn.dps*.6,spread:false};puff(o.x,o.y,'#ff7a1a',5,70,.5,3)}}
  if(F.hades4&&Math.random()<.25)spawnAlly(e.x,e.y,8);
@@ -5486,7 +5489,7 @@ function renderMenu(){
 }
 let allSt=false; /* the whole list of stats is open */
 function heroStats(){
- const s=S,d=calcDps(),r=[['Total DPS',d.total,1],['Weapon DPS',d.melee,1],['Hook DPS',d.hook,1],['Health',s.maxHp],['Armor',s.armor],['🛡 Toughness',fmtB(Math.round(s.maxHp*(1+s.armor/100))),1],['Damage','+'+s.dmg+'%'],['Atk speed','+'+s.atkSpeed+'%'],['Crit',s.crit+'%'],['Move',(s.moveSpeed<0?'':'+')+s.moveSpeed+'%'],['Regen',(1.5+s.regen).toFixed(1)+'/s'],['Thorns',s.thorns]].concat(s.thorns?[['Thorn hit',fmtB(Math.round(thornDmg()))]]:[]).concat(s.blood?[['Blood Thorns',Math.min(BLOOD.cap,s.blood)+'%']]:[]).concat(s.faith?[['Breath of Faith','+'+s.faith+'%']]:[]);
+ const s=S,d=calcDps(),r=[['Total DPS',d.total,1],['Weapon DPS',d.melee,1],['Hook DPS',d.hook,1],['Health',s.maxHp],['Armor',s.armor],['🛡 Toughness',fmtB(Math.round(s.maxHp*(1+s.armor/100))),1],['Damage','+'+s.dmg+'%'],['Atk speed','+'+s.atkSpeed+'%'],['Crit',s.crit+'%'],['Move',(s.moveSpeed<0?'':'+')+s.moveSpeed+'%'],['Regen',(1.5+s.regen).toFixed(1)+'/s'],['Thorns',s.thorns]].concat(killPct()?[['Health per kill','+'+killPct()+'%']]:[]).concat(s.thorns?[['Thorn hit',fmtB(Math.round(thornDmg()))]]:[]).concat(s.blood?[['Blood Thorns',Math.min(BLOOD.cap,s.blood)+'%']]:[]).concat(s.faith?[['Breath of Faith','+'+s.faith+'%']]:[]);
  for(const k of['fire','cold','light','poison']){const v=s[k]+s.elem;if(v>0)r.push([ELEM[k].i,'+'+v+'%'])}
  if(s.blockC)r.push(['Block',s.blockC+'%']);
  {const rs=[['🔥','rFire'],['❄️','rCold'],['⚡','rLight'],['☠️','rPoison']].filter(x=>s[x[1]]>0);if(rs.length)r.push(['Resist',rs.map(x=>x[0]+s[x[1]]).join(' ')])}
