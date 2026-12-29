@@ -479,7 +479,7 @@ const SHD={
  kite:{n:'Kite Shield',names:['Kite Shield','Heater','Scutum'],blk:[18,24],arm:8,mv:0,tag:'Balanced'},
  tower:{n:'Tower Shield',names:['Tower Shield','Bulwark','Aspis Wall'],blk:[28,34],arm:14,mv:-8,tag:'Heavy: -8% move speed'}
 };
-const SHIELD_BIG=1.5,BIGK={thorns:1,armor:1,block:1,resFire:1,resCold:1,resLight:1,resPoison:1,resAll:1},BLOCK_CAP=50,RES_CAP=75;
+const SHIELD_BIG=1.5,BIGK={thorns:1,armor:1,block:1,resFire:1,resCold:1,resLight:1,resPoison:1,resAll:1},BLOCK_CAP=50,/* block % of melee weapons, only without a shield: two-handed, one-handed. The poorest shields block more */WBLK=[12,8],RES_CAP=75;
 const AFFD={};AFF.forEach(a=>AFFD[a.k]=a);
 RAR.myth={n:'Forged',c:'#c78bff',aff:[4,4],m:1.1,v:140}; /* m 1.1 + the special (about +20%) = the damage of a legendary (1.3) */
 /* ---- monster parts: each enemy type drops one kind. ch = chance per kill. Kept as counters in P.parts ---- */
@@ -552,13 +552,13 @@ const SETS={
  hades:{n:"Hades' Regalia",items:[{slot:'helmet',n:'Helm of Unseeing'},{slot:'chest',n:'Shroud of the Dread King'},{slot:'amulet',n:'Bident Sigil'},{slot:'ring',n:'Ring of Dominion'}],b:[[2,'Hook pulls leave a shadow clone for 4s. Clones hit for 12% of your weapon damage'],[3,'Clones burst when they fade: 60% of your weapon damage to everything around them'],[4,'+20% damage. Each slain enemy has a 25% chance to rise and fight for you for 8 seconds']]},
  inq:{n:'Vow of the Inquisitor',items:[{slot:'helmet',n:'Great Helm of the Inquisitor'},{slot:'chest',n:'Plate of the Last Crusader'},{slot:'gloves',n:'Gauntlets of Judgement'},{slot:'shield',n:'Bulwark of Faith'}],b:[[2,'+25% Breath of Faith (damage below 35% health). Not for bows and guns'],[3,'Iron Vow: hold a two-handed blade in one hand, so you can carry a shield with it'],[5,'With the forged sword The Inquisitor: every Judgement strikes everything around you']]},
  echi:{n:'Echinos',items:[{slot:'helmet',n:'Helm of a Thousand Quills'},{slot:'chest',n:'Quillback Cuirass'},{slot:'gloves',n:'Fists of the Urchin'},{slot:'shield',n:'Wall of Needles'},{slot:'ring',n:'The Golden Ring',power:'thornsBurn'}],b:[[2,'+40% Thorns and +20% Blood Thorns (your thorns heal you)'],[3,'Roll through enemies to hit them with double Thorns'],[4,'Phalanx: stand still for 1 second. Until you move, your Thorns do double damage and you take 30% less']]},
- pyrr:{n:'The Pyrrhic Dance',items:[{slot:'helmet',n:'Crest of Leonidas'},{slot:'chest',n:'Cloak of the Hot Gates'},{slot:'boots',n:'Greaves of the War Dance'},{slot:'shield',n:'Shield of the Three Hundred'},{slot:'weapon',n:'Dory',wt:'pike',v:5}],b:[[2,'+12% move speed and one extra roll'],[3,'Hold a pike or a bident in one hand, so you can carry a shield with it'],[4,'The first pike or bident thrust after a roll reaches much further, goes through everyone in line and does 300% damage'],[5,'Every enemy killed by that thrust gives you a roll back']]},
+ pyrr:{n:'The Pyrrhic Dance',items:[{slot:'helmet',n:'Crest of Leonidas'},{slot:'chest',n:'Cloak of the Hot Gates'},{slot:'boots',n:'Greaves of the War Dance'},{slot:'shield',n:'Shield of the Three Hundred'},{slot:'weapon',n:'Dory',wt:'pike',v:5}],b:[[2,'+12% move speed and one extra roll'],[3,'Hold a pike or a bident in one hand, so you can carry a shield with it'],[4,'The first pike or bident thrust after a roll reaches much further, goes through everyone in line and does 300% damage'],[5,'Every enemy killed by that thrust gives you a roll back, but you need 0.25 seconds between two rolls']]},
  than:{n:'The Contract of Thanatos',items:[{slot:'helmet',n:'Mask of Thanatos'},{slot:'chest',n:'Coat of the Last Breath'},{slot:'boots',n:'Steps of the Night'},{slot:'weapon',n:'Thanatos',wt:'pistol',v:5},{slot:'weapon',n:'Hypnos',wt:'pistol',v:6}],b:[[2,'Attack 15% faster and +12% move speed'],[3,'One extra roll'],[4,'Every kill heals you for 3% of your health'],[5,'Both pistols fire together for 2 seconds after a roll']],x:'Light: the mask, coat and boots have half the normal armor'}
 };
 /* The Contract of Thanatos in numbers: tune here. as = attack speed on top of all the rest, heal = share of full health per kill, t = seconds of twin fire after a roll, arm = share of normal armour */
 const THAN={as:1.15,move:12,rolls:1,heal:.03,t:2,arm:.5};
 /* the two sets above in numbers: tune here. st = shield type, blk of The Wall is the tower's, of the Three Hundred the kite's */
-const ECHI={thorns:1.4,blood:20,roll:2,still:1,mul:2,less:.7},PYRR={move:12,rolls:1,k:3,reach:1.6,t:2.5},PIKES=['pike','bident'],SETSH={echi:{st:'tower',v:4},pyrr:{st:'kite',v:5},than:{}};
+const ECHI={thorns:1.4,blood:20,roll:2,still:1,mul:2,less:.7},PYRR={move:12,rolls:1,k:3,reach:1.6,t:2.5,gap:.25},PIKES=['pike','bident'],SETSH={echi:{st:'tower',v:4},pyrr:{st:'kite',v:5},than:{}};
 const TREES=[
  {id:'titan',n:'TITAN',sub:'Two-handed',nodes:[
   {id:'t1',n:'Iron Grip',d:'+10% damage with 2H weapons',fx:{dmg2h:10}},{id:'t2',n:'Earthshaker',d:'+20% knockback',fx:{kb:20}},
@@ -685,13 +685,13 @@ const killPct=()=>+((F.killHeal?4:0)+(F.than4?THAN.heal*100:0)+Math.min(BONEMAX,
 const BONEMAX=3;
 /* Lithos souls: 8 tiers. w = in weapons, a = in armour, shields, amulets and rings. v = sell value */
 const LITH=[null,
- {n:'Lithos of Ash',l:'α',c:'#b4ada2',d:'#5e5850',w:{dmg:6},a:{armor:12},v:20},
+ {n:'Lithos of Ash',l:'α',c:'#b4ada2',d:'#5e5850',w:{dmg:6},a:{armor:12,armorP:3},v:20},
  {n:'Lithos of Bone',l:'β',c:'#efe3c4',d:'#8f7f58',w:{atkSpeed:5},a:{killHp:0.5},v:35},
  {n:'Lithos of Marble',l:'γ',c:'#e8f0ff',d:'#7f8fb8',w:{crit:5},a:{resAll:6},v:60},
- {n:'Lithos of Bronze',l:'δ',c:'#e0954a',d:'#8a4a14',w:{critDmg:30},a:{thorns:14},v:100},
- {n:'Lithos of Obsidian',l:'ε',c:'#9a7aff',d:'#3a1f8a',w:{lifeHit:2.5},a:{regen:2.5},v:170},
+ {n:'Lithos of Bronze',l:'δ',c:'#e0954a',d:'#8a4a14',w:{critDmg:30},a:{thorns:14,thornsP:6},v:100},
+ {n:'Lithos of Obsidian',l:'ε',c:'#9a7aff',d:'#3a1f8a',w:{lifeHit:2.5},a:{regen:2.5,regenP:0.15},v:170},
  {n:'Lithos of the Styx',l:'ζ',c:'#3fe0cf',d:'#137a70',w:{dmg:15},a:{resAll:10},v:280},
- {n:'Gorgon Scale',l:'η',c:'#6bff5b',d:'#1f8a14',w:{petri:8},a:{block:4,hp:50},v:450},
+ {n:'Gorgon Scale',l:'η',c:'#6bff5b',d:'#1f8a14',w:{petri:8},a:{block:4,hp:50,hpP:3},v:450},
  {n:"Gorgon's Eye",l:'θ',c:'#ff3b3b',d:'#8a0f0f',w:{petri:15,dmg:15},a:{resAll:15,block:5},v:800}];
 /* merging counts loose stones and stones in sockets (worn gear, then the stored weapon set). One socketed stone always takes part, so the better one ends up in that socket; the rest come from Materials first, and other sockets are only emptied when needed */
 const sameStone=(g,ty,el,tr)=>!!g&&g.type===ty&&g.tier===tr&&(ty!=='gem'||g.el===el);
@@ -716,7 +716,8 @@ const INQ2=30;
 function inqSock(){let n=0;for(const i of[...P.bag,...Object.values(P.eq),...storedGear(),...stashed()])if(i&&i.rec==='inq'){i.gems=i.gems||[];i.sockets=maxSock(i);while(i.gems.length>i.sockets){P.bag.push(i.gems.pop());n++}}return n}
 function maxSock(it){if(isRelic(it))return 0;if(it.rec==='inq')return P.lvl>=INQ2?2:1;if(it.slot==='hook')return MAXSOCK;if(it.slot==='weapon')return it.h===2?3:2;return{shield:3,chest:3,helmet:2}[it.slot]||1}
 const GSOCK=[[150,0],[450,1],[1200,3]];
-function fxText(fx){return Object.keys(fx).map(k=>k==='petri'?fx[k]+'% chance to petrify on hit':k==='killHp'?'+'+fx[k]+'% of your health per kill (all together max '+BONEMAX+'%)':(AFFD[k].neg?'-':'+')+fx[k]+AFFD[k].u+' '+AFFD[k].n).join(', ')}
+const FXP={armorP:' more armor',thornsP:' more Thorns',regenP:' of your health per second',hpP:' more health',lifeHitP:' of your health per hit'};
+function fxText(fx){return Object.keys(fx).map(k=>FXP[k]?'+'+fx[k]+'%'+FXP[k]:k==='petri'?fx[k]+'% chance to petrify on hit':k==='killHp'?'+'+fx[k]+'% of your health per kill (all together max '+BONEMAX+'%)':(AFFD[k].neg?'-':'+')+fx[k]+AFFD[k].u+' '+AFFD[k].n).join(', ')}
 function sockFx(g,kind){
  if(g.type==='gem'){const E=ELEM[g.el];return kind==='w'?'+'+GWPN[g.tier]+'% of weapon hits as extra '+E.n+' damage':kind==='a'?'+'+GARM[g.tier]+'% '+E.n+' resist':'+'+GJWL[g.tier]+'% '+E.n+' damage'}
  if(g.type==='skull')return'+'+(kind==='w'?SKW:SKA)[g.tier]+'% attack speed';
@@ -825,7 +826,7 @@ addEventListener('storage',e=>{if(e.key===SAVEKEY&&document.hidden)stale=true});
 function swapSave(t,kind){
  const cur=JSON.stringify(P),b1=SV.get('_bak');if(b1!=null&&SV.set('_bak2',b1))SV.set('_bak2T',SV.get('_bakT')||'0');if(!SV.set('_bak',cur)||!SV.set('_new',''+kind)||!SV.set('',t)){SV.set('',cur);SV.del('_new');return false}
  SV.set('_bakT',''+Date.now());noSave=true;setTimeout(()=>location.reload(),300);return true}
-const BUILD='v30.2 alpha - 29 Dec 2026';
+const BUILD='v31 alpha - 29 Dec 2026';
 let MOIRA=true; /* Moira's Mark, the returning killers. false = a build without them: the death screen still shows who struck the last blow */
 function logRun(win){useRun(win);const l=P.log||(P.log=[]);l.push({dp:(P.depth||0)-(win?1:0),w:run.wave,win:win?1:0,lv:P.lvl,k:run.kills,t:Math.round(run.time||0),by:!win&&run.killer?run.killer.type:undefined});while(l.length>15)l.shift()}
 /* P.use: w = weapons, s = sets, each [seconds in a fight, kills, runs won, runs lost, deepest win, damage taken in full health bars]; f = how many were found. A run counts for what was used most in it */
@@ -854,7 +855,7 @@ const OFFW=.5,handW=(k,it)=>it.slot!=='weapon'?1:it.h===2?1+OFFW:k==='offhand'?O
 const affW=(a,w)=>w===1?a.v:AFFD[a.k]&&AFFD[a.k].dec?Math.round(a.v*w*10)/10:Math.round(a.v*w);
 function compile(){
  const idle=shIdle(P.eq);
- const s={hp:0,regen:0,armor:0,thorns:0,moveSpeed:0,atkSpeed:0,dmg:0,crit:0,critDmg:0,fire:0,cold:0,light:0,poison:0,soulFind:0,obolFind:0,hookCd:0,hookRange:0,pickup:0,lifeHit:0,petri:0,killHp:0,block:0,resFire:0,resCold:0,resLight:0,resPoison:0,resAll:0,thA:0,thS:0,dmg2h:0,dmg1h:0,kb:0,arc:0,exec:0,bleed:0,elem:0,extra:0,faith:0,blood:0};
+ const s={hp:0,regen:0,armor:0,thorns:0,moveSpeed:0,atkSpeed:0,dmg:0,crit:0,critDmg:0,fire:0,cold:0,light:0,poison:0,soulFind:0,obolFind:0,hookCd:0,hookRange:0,pickup:0,lifeHit:0,petri:0,killHp:0,armorP:0,thornsP:0,regenP:0,hpP:0,lifeHitP:0,block:0,resFire:0,resCold:0,resLight:0,resPoison:0,resAll:0,thA:0,thS:0,dmg2h:0,dmg1h:0,kb:0,arc:0,exec:0,bleed:0,elem:0,extra:0,faith:0,blood:0};
  const f={},cnt={};
  for(const k in P.eq){const it=P.eq[k];if(!it||idle&&k==='offhand')continue;if(it.armor)s.armor+=it.armor;if(it.baseHp)s.hp+=it.baseHp;if(it.slot==='shield'){s.block+=it.blk||0;if(it.mv)s.moveSpeed+=it.mv}const hw=handW(k,it);for(const a of it.aff){s[a.k]+=affW(a,hw);if(a.k==='thorns'){if(it.slot==='shield')s.thS+=a.v;else s.thA+=a.v}}
   if(it.slot!=='hook'&&it.gems&&it.gems.length){const kd=sockKind(it);for(const g of it.gems){
@@ -862,6 +863,7 @@ function compile(){
    else if(g.type==='skull')s.atkSpeed+=(kd==='w'?SKW:SKA)[g.tier];
    else if(g.type==='lith'){const fx=LITH[g.tier][kd==='w'?'w':'a'];for(const q in fx){s[q]=(s[q]||0)+fx[q];if(q==='thorns')s.thA+=fx[q]}}}}if(it.power)f[it.power]=1;if(isRelic(it))f['rel'+it.rel]=1;if(it.set&&!(k==='offhand'&&it.slot==='weapon'&&P.eq.weapon&&P.eq.weapon.set===it.set&&P.eq.weapon.name===it.name))cnt[it.set]=(cnt[it.set]||0)+1}
  for(const t of TREES)for(const n of t.nodes){const r=P.skills[n.id]||0;if(r)for(const k in n.fx)s[k]+=n.fx[k]*r}
+ s.armor=Math.round(s.armor*(1+s.armorP/100));s.thorns=Math.round(s.thorns*(1+s.thornsP/100));
  const c=k=>cnt[k]||0;
  if(c('venom')>=2)f.venom2=1;if(c('venom')>=3)f.venom3=1;
  if(c('cerb')>=2){f.cerb2=1;s.hookCd+=20}if(c('cerb')>=3)f.cerb3=1;
@@ -870,8 +872,9 @@ function compile(){
  if(c('than')>=2){f.than2=1;s.atkSpeed=Math.round((100+s.atkSpeed)*THAN.as)-100;s.moveSpeed+=THAN.move}if(c('than')>=3)f.than3=1;if(c('than')>=4)f.than4=1;if(c('than')>=5)f.than5=1;
  if(vowN(P.eq)>=2)s.faith+=25;if(gripOf(P.eq))f.grip=1;if(vowN(P.eq)>=5)f.vow5=1;
  if(c('hades')>=2)f.hades2=1;if(c('hades')>=3)f.hades3=1;if(c('hades')>=4){f.hades4=1;s.dmg+=20}
- s.maxHp=100+P.lvl*12+s.hp;
- s.blockC=Math.min(BLOCK_CAP,s.block);
+ s.maxHp=Math.round((100+P.lvl*12+s.hp)*(1+s.hpP/100));s.regen+=Math.round(s.maxHp*s.regenP/10)/10;s.lifeHit+=Math.round(s.maxHp*s.lifeHitP/10)/10;
+ {const w=P.eq.weapon,o=P.eq.offhand,mel=i=>!!i&&i.slot==='weapon'&&!noFaith(i.wt),sh=!!o&&o.slot==='shield'&&!idle;
+  s.parry=sh?0:mel(w)&&w.h===2?WBLK[0]:mel(w)||mel(o)?WBLK[1]:0;s.blockC=sh||s.parry?Math.min(BLOCK_CAP,s.block+s.parry):0} /* bows, guns and bare hands never block */
  for(const e of['Fire','Cold','Light','Poison'])s['r'+e]=Math.min(RES_CAP,s['res'+e]+s.resAll);
  {const w=P.eq.weapon,o=P.eq.offhand;if(w&&noFaith(w.wt)&&!(o&&o.slot==='weapon'&&!noFaith(o.wt)))s.faith=0} /* nothing in hand that can use it */
  s.setP=0;for(const k in cnt)s.setP+=setPow(cnt[k]);
@@ -929,7 +932,7 @@ function puff(x,y,col,n,sp,life,size,grav){if(parts.length>400)return;for(let i=
 function ftext(x,y,txt,col,size){if(texts.length>50)texts.shift();texts.push({x:x+rand(-8,8),y:y-12,txt,col,size:size||15,t:0,life:.8})}
 function shake(a,t){if(a>=5)sfx('boom');shakeA=Math.max(shakeA,a);shakeT=Math.max(shakeT,t||.15)}
 function bolt(x1,y1,x2,y2,col){const pts=[[x1,y1]],n=6;for(let i=1;i<n;i++){const k=i/n;pts.push([x1+(x2-x1)*k+rand(-9,9),y1+(y2-y1)*k+rand(-9,9)])}pts.push([x2,y2]);bolts.push({pts,t:0,life:.22,col:col||'#ffe94d'})}
-function toast(txt,col){const d=document.createElement('div');d.className='toast';d.style.setProperty('--c',col||'#fff');d.textContent=txt;const t=$('#toasts');t.appendChild(d);while(t.children.length>4)t.removeChild(t.firstChild);setTimeout(()=>d.remove(),3200)}
+function toast(txt,col,ms){const d=document.createElement('div');d.className='toast';d.style.setProperty('--c',col||'#fff');d.textContent=txt;const t=$('#toasts');t.appendChild(d);while(t.children.length>4)t.removeChild(t.firstChild);setTimeout(()=>d.remove(),ms||3200)}
 function banner(a,b,o){const el=$('#banner'),A=$('#banA');A.textContent=a;$('#banB').textContent=b||'';A.style.color=o&&o.c||'';A.style.fontSize=o&&o.fs||'';el.classList.remove('show');void el.offsetWidth;el.classList.add('show')}
 
 /* ================= combat ================= */
@@ -995,13 +998,14 @@ function gainXp(x){P.xp+=x;let lv=false;const l0=P.lvl;while(P.xp>=xpNeed(P.lvl)
 const rollMax=()=>ROLL.CH+(F&&F.pyrr2?PYRR.rolls:0)+(F&&F.than3?THAN.rolls:0),twinOn=()=>pl.twin>0&&!!F.than5,lungeOn=()=>!!(F.pyrr4&&P.eq.weapon&&PIKES.includes(P.eq.weapon.wt)),phalanx=()=>!!(F.echi4&&pl.still>=ECHI.still);
 function doRoll(dx,dy){
  if(state!=='play'||pl.roll||pl.stone>0||(pl.rc==null?rollMax():pl.rc)<1)return false;
+ if(pl.rGap>0){pl.rQ=[dx,dy];return false}pl.rQ=null;
  if(pl.rc==null)pl.rc=rollMax();
  let l=Math.hypot(dx||0,dy||0);if(l<.2){dx=Math.cos(pl.face);dy=Math.sin(pl.face);l=1}
  if(F.than3)puff(pl.x,pl.y-8,'#2a2d3d',9,120,.7,5);sfx('roll');pl.rc-=1;pl.roll={t:ROLL.T,dx:dx/l,dy:dy/l};pl.yank=null;pl.inv=Math.max(pl.inv,ROLL.T);
  puff(pl.x,pl.y+pl.r*.6,'#cfc6ee',7,70,.35,3);return true;
 }
 const RESK={fire:'rFire',cold:'rCold',light:'rLight',poison:'rPoison'};
-/* what one thorn hit does: your Thorns, and for every 10 Thorns 1.5% of the plain weapon hits of one second (no gems, crits or specials). Little at the start, the most of it deeper down */
+/* what one thorn hit does: your Thorns, and for every 10 Thorns 6% of the plain weapon hits of one second (no gems, crits or specials). Little at the start, the most of it deeper down */
 const thornDmg=()=>{if(S.thW==null){const w=weaponsEq()[0],W=w&&WEAP[w.wt];S.thW=W?wpnHit()*(1+S.atkSpeed/100)/Math.max(.35,W.cd):0}return S.thorns*(1+S.thW*GROW.thW)};
 /* Blood Thorns: a share of the Thorns number comes back as health, at most BLOOD.sec of full health per second (BLOOD.max at once) so nobody becomes immortal */
 const BLOOD={cap:40,sec:.05,max:.08};
@@ -1014,7 +1018,7 @@ function hurtPlayer(raw,src,type,by){
  if(state!=='play')return false;
  if(pl.roll){if(T-(pl.blk||0)>.25){pl.blk=T;sfx('block');ftext(pl.x,pl.y-pl.r-6,'DODGED','#7fe8d8',16)}return false}
  if(pl.inv>0)return false;
- if(S.blockC>0&&shieldEq()&&Math.random()*100<S.blockC){pl.inv=.2;pl.blkFx=.3;sfx('block');ftext(pl.x,pl.y-pl.r-6,'BLOCK','#ffd84a',17);puff(pl.x,pl.y,'#ffe88a',6,90,.25,2.5);thornsHit(src,2);return false}
+ if(S.blockC>0&&Math.random()*100<S.blockC){const sh=!!shieldEq();pl.inv=.2;pl.blkFx=.3;sfx('block');ftext(pl.x,pl.y-pl.r-6,sh?'BLOCK':'PARRY',sh?'#ffd84a':'#cfe4ff',17);puff(pl.x,pl.y,sh?'#ffe88a':'#e8f2ff',6,90,.25,2.5);if(sh)thornsHit(src,2);return false}
  let a,ecol=null;const rk=RESK[type],who=src||by;
  if(!type&&who&&who.elem&&(src&&!src.dead||who.gr)){src=src||who.gr&&who;const sh=Math.max(who.esh||0,curM()>=ENDLESS.elemAt?elemShare():0);a=raw*(1-sh)*100/(100+S.armor)+raw*sh*(1-S[RESK[src.elem]]/100);ecol=ELEM[src.elem].c}
  else{const sh=rk&&curM()>=ENDLESS.elemAt?elemShare()*DEEP.typ:0;a=raw*((1-sh)*100/(100+S.armor)+sh);if(rk)a*=1-S[rk]/100}
@@ -1029,7 +1033,7 @@ function hurtPlayer(raw,src,type,by){
 }
 function deadHint(){
  const k=Object.keys(UNL).sort((a,b)=>UNL[a]-UNL[b]).find(k=>!unl(k)),n=k?UNL[k]-(P.depth||0):0;
- return '<div style="margin-top:10px;font-size:14px;color:#a89cc8">Your gear, levels and souls are saved - you start the next run stronger.</div>'+(bagN()>=BAG?'<div style="margin-top:6px;font-size:14px;color:#ff9a8a"><b>Your bag is full ('+bagN()+'/'+BAG+').</b> Sell or stash something, or rare finds stay on the ground.</div>':'')+(k?'<div style="margin-top:6px;font-size:14px;color:#7fe8d8">Next unlock: <b>'+UNLN[k]+'</b> - beat '+(n<=1?'the next boss':n+' more bosses')+'</div>':'');
+ return '<div style="margin-top:10px;font-size:14px;color:#a89cc8">Your gear, levels and souls are saved - you start the next run stronger.</div>'+(P.lootNew?'<div style="margin-top:6px;font-size:14px;color:#8fe86a"><b>There is better gear in your bag.</b> Put it on before you go down again.</div>':'')+(bagN()>=BAG?'<div style="margin-top:6px;font-size:14px;color:#ff9a8a"><b>Your bag is full ('+bagN()+'/'+BAG+').</b> Sell or stash something, or rare finds stay on the ground.</div>':'')+(k?'<div style="margin-top:6px;font-size:14px;color:#7fe8d8">Next unlock: <b>'+UNLN[k]+'</b> - beat '+(n<=1?'the next boss':n+' more bosses')+'</div>':'');
 }
 function die(){
  sfx('dead');const g=blame(run.killer);
@@ -1106,7 +1110,7 @@ function pickupDrop(d){
  if(it.type==='chisel'){P.chisels++;toast("Titan's Chisel!",'#ff8a1f');return}
  if(bagN()>=BAG&&!keepAlways(it)&&!autoJunk(it)){const j=P.bag.filter(i=>isGear(i)&&isJunk(i)).sort((a,b)=>sellVal(a)-sellVal(b))[0];if(j){const v=sellVal(j);retSock(j);P.bag.splice(P.bag.indexOf(j),1);P.souls+=v;toast('Bag full - sold '+j.name+' for '+v+' souls','#9c92c4')}}
  if(bagN()>=BAG&&autoJunk(it)){const v=sellVal(it);P.souls+=v;toast('Bag full - sold for '+v+' souls','#9c92c4');return}
- P.bag.push(it);
+ P.bag.push(it);if(!P.lootNew&&lootBetter(it))P.lootNew=1;
  if(BIGR[it.rar]&&!isSock(it))bigLoot(it);else toast(isSock(it)?sockName(it):it.name,isSock(it)?sockCol(it):itCol(it));
  if(!$('#menu').classList.contains('hidden'))renderMenu();
 }
@@ -1124,7 +1128,10 @@ const PROMA={block:1.25,hp:7,turn:1.7,len:92,wind:.6,lock:.2,cd:[1.3,2.2],dm:1.3
 /* Hippeus, the dark rider: circles, stops, and charges along the red track. A column stops him. The hook pulls him out of the saddle, then he fights on foot */
 const HIPP={dist:235,cd:[2.4,3.8],wind:.85,lock:.22,sp:560,len:560,dm:1.7,pack:2,stun:1.5,crash:1.7,fall:.25,foot:62};
 /* Drakon, the bone dragon: warn = the shadow shows the path, locked for the last `lock` seconds. air / down = damage he takes flying / on the ground. head = how close he must be for the skull to come off */
-const DRAK={away:[2,3.2],warn:1.5,lock:.65,sp:440,dm:1.7,air:.35,down:1.5,wing:.3,head:145,helpless:5,grab:50};
+const DRAK={away:[2,3.2],warn:1.5,lock:.65,sp:440,dm:1.7,air:.35,down:1.5,wing:.3,head:145,helpless:5,grab:50,turn:1.6,hold:1.2,
+ zone:{w:60,med:.7,full:.35,slow:[.8,.6],t:1,dm:.7}};
+/* turn = how fast he turns towards where you are going (radians per second), hold = seconds before he reaches you when his path is locked.
+   zone = BONE RATTLE, the red path: w = half its width, med / full = seconds before he reaches you when it gets darker (light red does nothing), slow = your speed in medium and full red, t = seconds it stays on you after you leave, dm = one hit in full red. A roll goes through it, and the hook to a column takes you out for the whole fly-over */
 /* Erinys, the Fury: swings her chain, throws it, and pulls you in. Roll, or let a column take it */
 const ERIN={keep:[170,270],cd:[2.8,4.2],wind:.85,sp:640,len:330,dm:1.6,pack:2,stun:1.8};
 /* Kyklops: throws rocks that break columns (r = size of the hit, fly = seconds in the air). Hook the rock while he lifts it */
@@ -1167,13 +1174,23 @@ function hippeusAI(e,dt,d,ux,uy,sp,dm){
 /* ---- the dragon: hid = away, outside the world; fly = in the air, nothing pushes or stuns him ---- */
 const drakL=()=>Math.max(640,Math.hypot(W,H)/2/Z+130);
 function drakAway(e){e.hid=true;e.fly=false;e.x=e.y=1e5;e.st='away';e.sT=rand(...DRAK.away);e.burn=e.poison=e.bleed=null}
+/* how the hero moves, smoothed over a fifth of a second, so the dragon can aim ahead */
+function heroVel(dt){if(!(dt>0))return;const k=Math.min(1,dt/.2),x=(pl.x-(pl.ox??pl.x))/dt,y=(pl.y-(pl.oy??pl.y))/dt,m=Math.hypot(x,y),f=m>190?190/m:1;pl.avx=(pl.avx||0)*(1-k)+x*f*k;pl.avy=(pl.avy||0)*(1-k)+y*f*k;pl.ox=pl.x;pl.oy=pl.y}
+/* the red path where the hero stands: 1 light, 2 medium, 3 full, 0 = he has passed. off = how far the hero is from the middle */
+function drakZone(e){const c=Math.cos(e.sA),s=Math.sin(e.sA),Z=DRAK.zone;if(e.st==='warn')return{lv:1,off:Math.abs((pl.x-e.tx)*s-(pl.y-e.ty)*c)};
+ if(e.st!=='fly')return{lv:0,off:1e9};const x=pl.x-e.x,y=pl.y-e.y,t=(x*c+y*s)/DRAK.sp;return{lv:t<-1?0:t>Z.med?1:t>Z.full?2:3,off:Math.abs(x*s-y*c)}}
+function rattle(e){const Z=DRAK.zone;if(e.st==='warn'){e.rat=0;e.free=false;return}if(e.st!=='fly')return;
+ if(hook.st==='drag')e.free=true; /* the hook pulls you behind a column: this fly-over cannot touch you */
+ const z=drakZone(e);if(z.lv<2||e.free||pl.roll||z.off>Z.w+pl.r*.5)return;
+ if(z.lv>e.rat){if(!e.rat)ftext(pl.x,pl.y-pl.r-34,'BONE RATTLE','#f1e6cc',20);e.rat=z.lv;sfx('rattle');vib(z.lv===3?35:15);puff(pl.x,pl.y,'#f1e6cc',z.lv===3?12:5,120,.45,3);if(z.lv===3){const i=pl.inv;if(hurtPlayer(e.dmg*(e.weak>0?.8:1)*Z.dm,null,null,e))pl.inv=i}} /* the zone does not protect you from the dragon himself */
+ applySlow(Z.t,Z.slow[z.lv-2])}
 function drakonAI(e,dt){
- if(e.cut)return;const dm=e.dmg*(e.weak>0?.8:1);
+ if(e.cut)return;rattle(e);if(state!=='play')return;const dm=e.dmg*(e.weak>0?.8:1);
  if(e.st==='away'){e.sT-=dt;if(e.sT<=0){e.st='warn';e.sT=DRAK.warn;let a;do a=rand(0,TAU);while(e.sA!=null&&Math.abs(norm(a-e.sA))<.7);e.sA=a;e.tx=pl.x;e.ty=pl.y;sfx('screech')}return}
- if(e.st==='warn'){e.sT-=dt;if(e.sT>DRAK.lock){e.tx=pl.x;e.ty=pl.y}if(e.sT<=0){const L=drakL();e.x=e.tx-Math.cos(e.sA)*L;e.y=e.ty-Math.sin(e.sA)*L;e.L=L;e.d=0;e.hid=false;e.fly=true;e.hit=false;e.st='fly'}return}
+ if(e.st==='warn'){e.sT-=dt;if(e.sT>DRAK.lock){e.tx=pl.x;e.ty=pl.y}if(e.sT<=0){const L=drakL();e.x=e.tx-Math.cos(e.sA)*L;e.y=e.ty-Math.sin(e.sA)*L;e.L=L;e.d=0;e.hid=false;e.fly=true;e.hit=e.lk=false;e.st='fly'}return}
  if(e.st==='fly'||e.st==='crash'){e.stun=e.frozen=e.slow=0;e.kx=e.ky=0;e.pulled=null}
  const D=Math.hypot(pl.x-e.x,pl.y-e.y);
- if(e.st==='fly'){const v=DRAK.sp;e.x+=Math.cos(e.sA)*v*dt;e.y+=Math.sin(e.sA)*v*dt;e.d+=v*dt;if(!e.hit&&D<e.r+pl.r-2){e.hit=true;if(hurtPlayer(dm*DRAK.dm,e)){shake(12,.3);vib([50,30,50])}}if(e.d>e.L*2)drakAway(e);return}
+ if(e.st==='fly'){const v=DRAK.sp;if(!e.lk&&!e.hit){const t=Math.min(1.2,D/v),a=Math.atan2(pl.y+(pl.avy||0)*t-e.y,pl.x+(pl.avx||0)*t-e.x);if(D<v*DRAK.hold||Math.abs(norm(a-e.sA))>1.3)e.lk=true;else e.sA=turnTo(e.sA,a,DRAK.turn*dt)}e.x+=Math.cos(e.sA)*v*dt;e.y+=Math.sin(e.sA)*v*dt;e.d+=v*dt;if(!e.hit&&!e.free&&D<e.r+pl.r-2){e.hit=true;if(hurtPlayer(dm*DRAK.dm,e)){shake(12,.3);vib([50,30,50])}}if(e.d>e.L*2)drakAway(e);return}
  if(e.st==='crash'){e.sT-=dt;e.v*=Math.exp(-2.6*dt);let x=e.x+Math.cos(e.sA)*e.v*dt,y=e.y+Math.sin(e.sA)*e.v*dt;const m=Math.hypot(x,y);if(m>R_ARENA-50){x*=(R_ARENA-50)/m;y*=(R_ARENA-50)/m}e.x=x;e.y=y;if(Math.random()<dt*50)puff(e.x+rand(-30,30),e.y+14,'#8a7a9a',2,60,.5,4);
   if(!e.hit&&D<e.r+pl.r){e.hit=true;hurtPlayer(dm*.8,e)}if(e.sT<=0){for(const c of colList)if(c.hp>0){const x=e.x-c.x,y=e.y-c.y,q=Math.hypot(x,y)||1,m=c.cr+e.r;if(q<m){e.x=c.x+x/q*m;e.y=c.y+y/q*m}}e.st='down';e.fly=false;e.sT=DRAK.helpless;shake(8,.25)}return}
  if(e.st==='down'){e.sT-=dt;if(e.sT<=0&&D<e.r+pl.r+34&&e.atkT<=0&&!(e.stun>0||e.frozen>0)){hurtPlayer(dm*.7,e);e.atkT=1.7;e.bite=.25}if(e.bite>0)e.bite-=dt}
@@ -1357,6 +1374,7 @@ function toxoAI(e,dt,d,ux,uy,sp,dm){
  if(d>TOXO.keep[1]){e.x+=ux*sp*dt;e.y+=uy*sp*dt}else if(d<TOXO.keep[0]){e.x-=ux*sp*.9*dt;e.y-=uy*sp*.9*dt}else{e.x+=-uy*sp*.45*e.od*dt;e.y+=ux*sp*.45*e.od*dt}
  if(e.cd<=0&&d<400&&busy('toxo',['aim'])<TOXO.pack){e.st='aim';e.sT=TOXO.aim;e.sA=Math.atan2(uy,ux)}
 }
+const FIRSTMINO=0.8; /* health of the Minotaur at your first meeting (depth 2 only) */
 const FIRSTBOSS=.75; /* health of the very first boss (depth 1 only), so new players are not scared off */
 /* ---- the deep: from 'from' bosses beaten on. Tune here ----
    floor health of a boss = hp * (item level / il) ^ pw * cyc (place in the 3-boss cycle). That fits a player with simple gear, who needs about ttk seconds.
@@ -1381,7 +1399,7 @@ function spawnEnemy(type){
  let x,y,tries=0;
  do{const a=rand(0,TAU),rr=rand(320,470);x=pl.x+Math.cos(a)*rr;y=pl.y+Math.sin(a)*rr;tries++}while(Math.hypot(x,y)>R_ARENA-45&&tries<40);
  if(Math.hypot(x,y)>R_ARENA-45){const a=Math.atan2(y,x);x=Math.cos(a)*(R_ARENA-70);y=Math.sin(a)*(R_ARENA-70)}
- const bs=type==='boss'?{...BOSSES[curBi()],...BMUL[dp%BCYC]}:null;let hp=d.hp*sc*(bs?(1+.25*(run.wave/5-1))*Math.max(bs.hpm,bs.hpMin||0)*(dp===0?FIRSTBOSS:1):1);hp=bs?Math.max(hp,deepBoss(dp))*Math.pow(deepOver(dp),DEEP.boss)*(dp===DEEP.from-1?DEEP.step6:1):hp*deepFoe(dp)*(run.hpk||1);const dspd=deepSpd(dp);
+ const bs=type==='boss'?{...BOSSES[curBi()],...BMUL[dp%BCYC]}:null;let hp=d.hp*sc*(bs?(1+.25*(run.wave/5-1))*Math.max(bs.hpm,bs.hpMin||0)*(dp===0?FIRSTBOSS:dp===1&&bs.kind==='mino'?FIRSTMINO:1):1);hp=bs?Math.max(hp,deepBoss(dp))*Math.pow(deepOver(dp),DEEP.boss)*(dp===DEEP.from-1?DEEP.step6:1):hp*deepFoe(dp)*(run.hpk||1);const dspd=deepSpd(dp);
  const e={type,def:bs?{...d,...bs,spd:d.spd*bs.spm*Math.sqrt(dspd)}:dspd>1?{...d,spd:d.spd*dspd}:d,x,y,r:d.r,hp,mhp:hp,dmg:d.dmg*dsc*(bs?bs.dm:1+DEEP.foeDmg*Math.max(0,dp-DEEP.from+1))*deepDmg(dp),mass:d.mass,kx:0,ky:0,flash:0,atkT:rand(.3,1),shootT:rand(1,2.2),t:rand(0,10),slow:0,frozen:0,stun:0,cold:0,pulled:null,burn:null,poison:null,bleed:null,weak:0,dead:false,dotT:0,acc:{},boss:type==='boss',slamT:4,sumT:9,ringT:6,tier:dp,chgT:6,chgW:0,chgD:0,chgA:0,chgHit:false,ring2:0,enr:false,spawn:.35,elem:null,res:null};
  if(xm>0&&(type==='brute'||type==='boss'))eliteMods(e,xm+1);
  if(type==='mage')e.me=pick(ELK);
@@ -1403,7 +1421,7 @@ const CUTS={
  spartos:{s:'Weak. But never alone.',tip:'Time for a weapon that hits many.',hit:1},
  proma:{s:'Blocks everything from the front',tip:'<span>Hook his shield away,</span> or get behind him.',hit:()=>PROMA.dm},
  hippeus:{s:'Circles. Then he charges.',tip:'Roll off the glowing track. <span>Hook him out of the saddle.</span>',hit:()=>HIPP.dm},
- drakon:{s:'First the shadow. Then the dragon.',tip:'<span>Hook a wing</span> as he flies past. The head, if you dare.',hit:()=>DRAK.dm},
+ drakon:{s:'First the shadow. Then the dragon.',tip:'Step out before the path turns dark red: <span>Bone Rattle</span> slows you. Or <span>hook a wing</span> as he flies past.',hit:()=>DRAK.dm},
  erinys:{s:'She has a chain too',tip:'Roll when she throws, or stand behind a column.',hit:()=>ERIN.dm},
  kyklops:{s:'Throws rocks. No column is safe.',tip:'<span>Hook the rock</span> while he lifts it.',hit:()=>KYKL.dm},
  empusa:{s:'Many of her. Only one is real.',tip:'The real one has <span>a bronze leg and a shadow.</span>',hit:()=>EMPU.dm},
@@ -1942,6 +1960,7 @@ const SFX={
  curse:[.4,()=>{osc('sawtooth',340,90,.6,.22);osc('square',510,130,.5,.1,.05);noi('bandpass',1800,300,.5,.4,0,2)}],
  neigh:[.5,()=>{osc('sawtooth',760,300,.5,.16);osc('square',980,420,.42,.07,.06);noi('bandpass',1800,700,.4,.25,0,2)}],
  gallop:[.25,()=>{for(const d of[0,.1,.2,.38,.48,.58])noi('lowpass',520,120,.09,.7,d)}],
+ rattle:[.12,()=>{for(let i=0;i<6;i++)osc('triangle',rand(900,1500),rand(500,800),.04,.2,i*.045)}],
  screech:[.8,()=>{osc('sawtooth',1500,380,.9,.13);osc('sawtooth',1120,300,1,.12,.05);noi('bandpass',2600,700,.9,.3,0,2)}],
  swing:[.15,()=>{for(const d of[0,.2,.4])noi('bandpass',500,1300,.18,.7,d,1.5)}],
  split:[.3,()=>{for(let i=0;i<4;i++)osc('sine',500+i*170,900+i*210,.16,.13,i*.05)}],
@@ -2093,7 +2112,7 @@ function throwHook(){
 }
 /* Effects without a number in their text grow with the hero. GROW: hook = hook damage where the gems in it start to grow, lvl = the hook level where they start, whatever its damage (about depth 6, before that they are as always),
    thorn and wpn = share of Thorns and of a weapon hit that the thorns fire burns per second, min = the least it does: tune here */
-const GROW={hook:220,lvl:36,thorn:2,wpn:.02,min:10,thW:.0015};
+const GROW={hook:220,lvl:36,thorn:2,wpn:.02,min:10,thW:0.006};
 const gemK=()=>{const h=P.eq.hook,l=h?(1+.12*(h.ilvl-1))/(1+.12*(GROW.lvl-1)):1;return Math.max(1,l,hookDmgBase()/GROW.hook)},thornFire=()=>Math.max(GROW.min,(S.thorns*GROW.thorn+wpnHit()*GROW.wpn)*(1+elemPct('fire')));
 function hookDmgBase(){const h=P.eq.hook;return(h?h.dmg:10)*(1+S.dmg/100)*(1+S.setP/100)}
 function applyHook(e,chain){
@@ -2271,7 +2290,7 @@ function update(dt){
   if(F.rel1){const w=weaponsEq()[0],dm=w?w.dmg*(WEAP[w.wt].tick||1)*dmgMulMelee(w)*1.5:8;for(const e of enemies){if(e.dead||(r.hit||(r.hit=[])).includes(e)||Math.hypot(e.x-pl.x,e.y-pl.y)>e.r+pl.r+10)continue;r.hit.push(e);hurt(e,dm,'phys',{canCrit:true,melee:true});puff(e.x,e.y,'#ffe0a0',8,150,.35,3);if(!e.dead){e.stun=Math.max(e.stun,e.boss?.25:1);if(!e.boss){e.kx+=r.dx*260;e.ky+=r.dy*260}}}}
   if(F.echi3&&S.thorns)for(const e of enemies){if(e.dead||e.hid||(r.th||(r.th=[])).includes(e)||Math.hypot(e.x-pl.x,e.y-pl.y)>e.r+pl.r+10)continue;r.th.push(e);thornsHit(e,ECHI.roll)} /* Echinos: a rolling hedgehog */
   pl.trail.push({x:pl.x,y:pl.y,t:.22});
-  if(r.t<=0){if(F.than5){pl.twin=THAN.t;pl.atkT=Math.min(pl.atkT,.05);ftext(pl.x,pl.y-pl.r-34,'TWIN FIRE','#9fb6ff',20)}if(lungeOn()){pl.lunge=PYRR.t;pl.atkT=Math.min(pl.atkT,.05)}pl.roll=null;pl.inv=Math.max(pl.inv,.05)}
+  if(r.t<=0){if(F.than5){pl.twin=THAN.t;pl.atkT=Math.min(pl.atkT,.05);ftext(pl.x,pl.y-pl.r-34,'TWIN FIRE','#9fb6ff',20)}if(lungeOn()){pl.lunge=PYRR.t;pl.atkT=Math.min(pl.atkT,.05)}pl.roll=null;if(F.pyrr5)pl.rGap=PYRR.gap;pl.inv=Math.max(pl.inv,.05)}
  }else if(hook.st==='drag'){}
  else if(!(pl.stone>0)){pl.x+=mx*sp*dt;pl.y+=my*sp*dt}
  if(pl.trail)for(const q of pl.trail)q.t-=dt;if(pl.trail)pl.trail=pl.trail.filter(q=>q.t>0);
@@ -2279,6 +2298,7 @@ function update(dt){
  {const sb=$('#swapBtn'),pv=(swapT/SWAP_CD*100).toFixed(0);if(sb&&sb.dataset.p!==pv){sb.dataset.p=pv;sb.style.setProperty('--p',pv)}const nx=nextLo(),q=nx<0?null:loSet(nx),w=q&&(q.offhand&&q.offhand.slot==='shield'&&!(q.weapon&&q.weapon.h===2)?q.offhand:q.weapon||q.offhand),sl=nx+'|'+(w?w.id:'');if(sb&&sb.dataset.n!==sl){sb.dataset.n=sl;sb.classList.toggle('off',nx<0);$('#swapIc').innerHTML=w?iconOf(w):'';sb.classList.toggle('has',!!w)}}
  const RM=rollMax();if(pl.rc==null||pl.rc>RM)pl.rc=RM;
  if(pl.rc<RM)pl.rc=Math.min(RM,pl.rc+dt/ROLL.RECH);
+ if(pl.rGap>0&&(pl.rGap-=dt)<=0&&pl.rQ){const q=pl.rQ;pl.rQ=null;doRoll(q[0],q[1])}
  if(pl.lunge>0&&!pl.roll)pl.lunge-=dt;if(pl.twin>0&&!pl.roll)pl.twin-=dt;
  {const was=phalanx();pl.still=pl.roll||pl.yank||hook.st==='drag'||Math.hypot(mx,my)>.1?0:(pl.still||0)+dt;if(phalanx()&&!was){sfx('clank');ftext(pl.x,pl.y-pl.r-34,'PHALANX','#8fe6ff',20);puff(pl.x,pl.y+pl.r*.6,'#8fe6ff',12,130,.4,3)}}
  const rb=$('#rollBtn');if(rb){const c=Math.floor(pl.rc+1e-6),f=pl.rc-c;{const pv=(c>=RM?0:(1-f)*100).toFixed(1);if(rb.dataset.p!==pv){rb.dataset.p=pv;rb.style.setProperty('--p',pv)}}rb.classList.toggle('off',c<1);
@@ -2288,7 +2308,7 @@ function update(dt){
  if(pl.stone>0)pl.stone-=dt;pl.inv-=dt;pl.flash-=dt;pl.atkT-=dt;if(pl.blkFx>0)pl.blkFx-=dt;if(pl.slow>0){pl.slow-=dt;if(pl.slow<=0)pl.slowF=1}pl.swing=Math.max(0,pl.swing-dt*6);
  pl.hp=Math.min(S.maxHp,pl.hp+(1.5+S.regen)*dt);tickHero(dt);
  {const f=pl.hp/S.maxHp;if(!pl.lowHp&&f<LOWHP.on&&pl.hp>0){pl.lowHp=1;sfx('low');vib([90,60,90]);if(run.lowW!==run.wave){run.lowW=run.wave;ftext(pl.x,pl.y-pl.r-36,'LOW HEALTH','#ff4a3a',24)}}else if(pl.lowHp&&f>LOWHP.off)pl.lowHp=0}
- useTick(dt);nectarTick(dt);curseTick(dt);relicTick(dt);edgeTick(dt);if(run.blades)updSpecials(dt);if(run.sp.length)updSp2(dt);
+ helpTick();useTick(dt);nectarTick(dt);curseTick(dt);relicTick(dt);edgeTick(dt);if(run.blades)updSpecials(dt);if(run.sp.length)updSp2(dt);
  // facing + auto attack
  let near=null,nd=1e9;
  for(const e of enemies){if(e.dead||e.hid)continue;const d=Math.hypot(e.x-pl.x,e.y-pl.y)-e.r;if(d<nd){nd=d;near=e}}
@@ -2322,7 +2342,7 @@ function update(dt){
    if(d<m&&d>.01){const p=(m-d)/2,ux=dx/d,uy=dy/d,wa=b.mass/(a.mass+b.mass),wb=1-wa;a.x-=ux*p*2*wa;a.y-=uy*p*2*wa;b.x+=ux*p*2*wb;b.y+=uy*p*2*wb}}
   if(!a.pulled&&!a.boss){const dx=a.x-pl.x,dy=a.y-pl.y,d=Math.hypot(dx,dy),m=a.r+pl.r-4;if(d<m&&d>.01){a.x+=dx/d*(m-d);a.y+=dy/d*(m-d)}}
  }
- updDeb(dt);for(const e of enemies)if(!e.boss&&!e.pulled&&!e.dead&&!e.fly&&!e.hid&&(e.r<30||e.type==='drakon'&&e.st==='down'))pushOut(e,e.r*.8,80*dt);for(const d of colList)if(d.shk>0)d.shk-=dt;
+ heroVel(dt);updDeb(dt);for(const e of enemies)if(!e.boss&&!e.pulled&&!e.dead&&!e.fly&&!e.hid&&(e.r<30||e.type==='drakon'&&e.st==='down'))pushOut(e,e.r*.8,80*dt);for(const d of colList)if(d.shk>0)d.shk-=dt;
  enemies=enemies.filter(e=>!e.dead);
  if(run.boss&&run.boss.dead)run.boss=null;
  for(const a of allies)updateAlly(a,dt);allies=allies.filter(a=>a.life>0);
@@ -3678,7 +3698,14 @@ function drawDrakon(e,sc){if(e.hid&&!e.cut)return;const fl=e.flash>0,z=ctx.getTr
  const kk=Math.round(z*k*4)/4,b=front?bossSpr('dkf'+i,380,260,190,130,false,kk,g=>FOEART.drakonFront(g,DFL[i])):bossSpr('dks'+i,400,360,60,110,false,kk,g=>FOEART.drakon(g,DFL[i]));
  ctx.save();ctx.translate(e.x,e.y);if(front){ctx.rotate(-vx*.35);ctx.scale(k,k);ctx.drawImage(b,-190,-130,380,260)}else{const f=vx<0?-1:1;ctx.scale(f*k,k);ctx.rotate(Math.atan2(vy,Math.abs(vx)+.35)*.7);ctx.drawImage(b,-60-170,-110-100,400,360)}ctx.restore()}
 /* the warning: his path, and his shadow racing along it */
-function drawDrakPath(e){const L=drakL(),k=1-Math.max(0,e.sT)/DRAK.warn,c=Math.cos(e.sA),s=Math.sin(e.sA),lk=e.sT<=DRAK.lock;strip(e.tx-c*L,e.ty-s*L,e.sA,L*2,lk?44:36,lk?.9*(.6+.4*Math.sin(T*26)):.25,lk?TREDc:'127,216,255');
+/* Bone Rattle on the ground: light, medium and full red, with bones from medium on */
+function drawRattle(e){const lv=drakZone(e).lv;if(!lv)return;const c=Math.cos(e.sA),s=Math.sin(e.sA),L=drakL(),w=DRAK.zone.w,fl=e.st==='fly',bk=fl?DRAK.sp:L,x0=(fl?e.x:e.tx)-c*bk,y0=(fl?e.y:e.ty)-s*bk,len=L*2,d=fl?e.d:0,
+  a=[0,.24,.36,.6][lv]*(lv===3?.86+.14*Math.sin(T*22):1),col=['','255,120,104','255,52,40','214,0,22'][lv];
+ ctx.save();ctx.translate(x0,y0);ctx.rotate(e.sA);const g=ctx.createLinearGradient(0,-w,0,w);for(const[q,k]of[[0,0],[.16,1],[.84,1],[1,0]])g.addColorStop(q,'rgba('+col+','+a*k+')');ctx.fillStyle=g;ctx.fillRect(0,-w,len,w*2);
+ if(lv>1){const n0=Math.ceil(d/64),j=lv===3?Math.sin(T*40)*2:0;ctx.globalAlpha=lv===3?.9:.45;ctx.strokeStyle=ctx.fillStyle='#ebe4cd';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();const b=[];
+  for(let n=n0;n*64-d<len;n++){const x=n*64-d,y=Math.sin(n*57.6)*w*.5,q=n%2?j:-j;ctx.moveTo(x-9,y-4+q);ctx.lineTo(x+9,y+4-q);b.push(x-9,y-4+q,x+9,y+4-q)}ctx.stroke();ctx.beginPath();for(let i=0;i<b.length;i+=2){ctx.moveTo(b[i]+3,b[i+1]);ctx.arc(b[i],b[i+1],3,0,TAU)}ctx.fill()}
+ ctx.restore()}
+function drawDrakPath(e){const L=drakL(),k=1-Math.max(0,e.sT)/DRAK.warn,c=Math.cos(e.sA),s=Math.sin(e.sA);
  const q=((k*1.7)%1)*2-1,x=e.tx+c*L*q,y=e.ty+s*L*q;ctx.save();ctx.translate(x,y);ctx.rotate(e.sA);ctx.fillStyle='rgba(6,4,14,.62)';ctx.beginPath();ctx.moveTo(70,0);ctx.quadraticCurveTo(30,-12,12,-14);ctx.lineTo(-10,-82);ctx.quadraticCurveTo(-34,-48,-26,-14);ctx.quadraticCurveTo(-60,-6,-96,0);ctx.quadraticCurveTo(-60,6,-26,14);ctx.quadraticCurveTo(-34,48,-10,82);ctx.lineTo(12,14);ctx.quadraticCurveTo(30,12,70,0);ctx.fill();ctx.restore()}
 function drawFuryChain(e){const x=e.x+(Math.cos(e.sA)<0?-26:26),y=e.y-24,q=e.st==='reel'?{x:pl.x,y:pl.y-4}:e.ch;if(!q)return;drawChain(x,y,q.x,q.y);const a=Math.atan2(q.y-y,q.x-x);ctx.save();ctx.translate(q.x,q.y);ctx.rotate(a);ctx.fillStyle='#dfe2f0';ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(13,0);ctx.lineTo(-3,-9);ctx.lineTo(1,0);ctx.lineTo(-3,9);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
 function drawRock(t){const k=Math.min(1,t.t/t.max),x=t.x0+(t.x-t.x0)*k,y=t.y0+(t.y-t.y0)*k-Math.sin(k*Math.PI)*92,kk=Math.round((ctx.getTransform().a||1)*4)/4,b=bossSpr('rockb',64,64,32,32,false,kk,g=>FOEART.boulder(g,0,0,27));ctx.save();ctx.translate(x,y);ctx.rotate(k*7);ctx.drawImage(b,-32,-32,64,64);ctx.restore()}
@@ -4994,7 +5021,7 @@ function render(){
  // telegraphs
  for(const t of tels){const k=t.t/t.max;if(t.own){FOEART.rune(ctx,t.x,t.y,t.r,k,t.el);continue}ctx.fillStyle=TRED+(.12+.2*k)+')';ctx.beginPath();ctx.arc(t.x,t.y,t.r,0,TAU);ctx.fill();ctx.strokeStyle=TRED+'.9)';ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.beginPath();ctx.arc(t.x,t.y,t.r,0,TAU);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='rgba(255,60,40,.55)';ctx.beginPath();ctx.arc(t.x,t.y,t.r*k,0,TAU);ctx.fill()}
  for(const z of zones){const al=Math.min(1,(z.life-z.t)/.7);ctx.fillStyle='rgba(110,60,190,'+(.22*al)+')';ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,TAU);ctx.fill();ctx.strokeStyle='rgba(185,150,255,'+(.8*al)+')';ctx.lineWidth=3;ctx.setLineDash([6,6]);ctx.lineDashOffset=-T*20;ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0}
- for(const e of enemies){if(e.st==='summon')drawHoles(e);if(e.type==='drakon'&&e.st==='warn')drawDrakPath(e)}
+ for(const e of enemies){if(e.st==='summon')drawHoles(e);if(e.type==='drakon'&&(e.st==='warn'||e.st==='fly')){drawRattle(e);if(e.st==='warn')drawDrakPath(e)}}
  if(run&&run.cracks)for(const c of run.cracks)drawCrack(c);
  if(run&&run.sp)for(const q of run.sp)drawSp2G(q);
  if(pl.ra)drawRAim();
@@ -5044,7 +5071,7 @@ function updHud(){
  const cdp=hook.cd>0?Math.min(100,hook.cd/hook.cdMax*100):0;
  {const pv=cdp.toFixed(1);if(hc.hp!==pv){hc.hp=pv;$('#hookBtn').style.setProperty('--p',pv)}const rd=cdp===0&&hook.st==='idle';if(hc.hr!==rd){hc.hr=rd;$('#hookBtn').classList.toggle('ready',rd)}}
  const b=run.boss;$('#bossBar').classList.toggle('hidden',!b);if(b){setTxt('bossName',b.gr?b.def.n.split(',')[0]+' - rank '+NEM.rom[b.gr.r]+', killed you '+nemTimes(b.gr):b.def.n);setTxt('bossRes',resTxt(b).trim());setW('bossFill',Math.max(0,b.hp/b.mhp*100))}
- $('#bagDot').classList.toggle('hidden',P.points<=0);
+ $('#bagDot').classList.toggle('hidden',P.points<=0&&!P.lootNew);
 }
 function liveDps(){
  while(dpsBuf.length&&dpsBuf[0][0]<T-5)dpsBuf.shift();
@@ -5203,7 +5230,7 @@ const AIMTXT='Shoots by itself at the closest enemy you can see. To aim yourself
 function itemLines(it,rr){
  let h='';
  if(isRelic(it))h+='<div class="ln">Quality <b style="color:'+itCol(it)+'">'+relQ(it)+'%</b>'+(it.flaw?' - as good as it gets':' <span class="dim">(forge 3 of the same into a flawless one)</span>')+'</div><div class="ln leg">★ '+RELICS[it.rel].p+'</div>';
- if(it.slot==='weapon'){const W=WEAP[it.wt];h+='<div class="ln">'+(it.h===2?'Two-handed':'One-handed')+' '+W.n+' - <b>'+it.dmg+'</b> dmg - '+W.cd+'s - range '+W.range+'</div><div class="ln dim">'+W.tag+(W.rng?'. '+AIMTXT:'')+'</div>'}
+ if(it.slot==='weapon'){const W=WEAP[it.wt];h+='<div class="ln">'+(it.h===2?'Two-handed':'One-handed')+' '+W.n+' - <b>'+it.dmg+'</b> dmg - '+W.cd+'s - range '+W.range+'</div><div class="ln dim">'+W.tag+(W.rng?'. '+AIMTXT:'. Without a shield it blocks '+WBLK[it.h===2?0:1]+'% of hits')+'</div>'}
  if(it.slot==='weapon')h+='<div class="ln">Weapon DPS <b style="color:#ffd84a">'+weaponSolo(it)+'</b> <span class="dim">(alone, with your gear)</span></div>';
  if(it.slot==='hook')h+='<div class="ln"><b>'+it.dmg+'</b> hook damage - '+it.sockets+' socket'+(it.sockets===1?'':'s')+' - hook DPS <b style="color:#ffd84a">'+snapGear(eqWith(it)).hook+'</b></div>';
  if(it.slot==='shield'){const D=SHD[it.st];h+='<div class="ln">'+(it.v>=4?'Round Shield':D.n)+' - blocks <b style="color:#ffd84a">'+it.blk+'%</b> of hits</div><div class="ln dim">'+D.tag+'. Blocked hits do no damage and reflect double thorns. Needs a one-handed weapon, or 3 pieces of the Vow of the Inquisitor (pike or bident: 3 of The Pyrrhic Dance). Block caps at '+BLOCK_CAP+'%.</div>'}
@@ -5413,6 +5440,7 @@ function gemDesc(g){const p=POT[g.tier];
  return{fire:'Burn over time, spreads to nearby enemies on death',cold:'Slows; '+(g.tier+1)+' frost stacks per pull (3 = freeze, next hit shatters)',light:'Chains to '+(1+Math.round(p))+' more enemies and pulls them in',poison:'Stacking poison (up to 6), weakens enemies'}[g.el]}
 const PREV={x:106,y:165,k:2.9}; /* place and size of the hero in the Gear picture */
 function renderMenu(){
+ if(!$('#menu').classList.contains('hidden')){P.lootNew=0;P.bagSeen=1}
  if(tab!=='gear'||bagV!=='bag')jkPick=false;
  $('#mcur').textContent='👻 '+P.souls+'   🪙 '+P.obols;
  $('#spBadge').textContent=P.points>0?'('+P.points+')':'';
@@ -5601,8 +5629,14 @@ function startRun(){
  if(rngOk()&&!P.rngMsg){P.rngMsg=1;toast('NEW: bows and guns. The first one of each kind is free in the Forge','#7fe8d8')}
  if(nectOk()&&!P.nectMsg){P.nectMsg=1;toast('NEW: Nectar flask. One sip per run heals '+Math.round(NECTAR.heal*100)+'% - save it for the boss','#ffc85a')}
  if(run.hunt!=null)toast('Relic hunt: '+BOSSES[run.hunt].n,RAR.relic.c);
- toast(pad.active?'Left stick to move. Press '+(pad.ps?'the cross':'A')+' to hook.':'Drag to move. Tap the hook button to pull enemies in.','#ffd84a');
+ run.hint=1;
 }
+const moveHint=()=>pad.active?'Left stick to move. '+(pad.ps?'Cross':'A')+' = HOOK, pulls enemies in. '+(pad.ps?'Circle':'B')+' = ROLL, dodges every hit.':'Drag to move, you attack by yourself. HOOK pulls enemies in. ROLL dodges every hit.';
+/* better loot in the bag: the dot on the bag button, and in the first runs a message between two waves until the bag has been opened once */
+function lootBetter(it){if(!isGear(it)||it.slot==='shield'&&P.eq.weapon&&P.eq.weapon.h===2)return false;return !P.eq[it.slot==='ring'?(P.eq.ring1?'ring2':'ring1'):it.slot==='shield'?'offhand':it.slot]||badge(it,snapGear(P.eq),weaponSolo(P.eq.weapon)).includes('bdg up')}
+function helpTick(){if(run.hint&&run.wave>0){run.hint=0;toast(moveHint(),'#ffd84a',(P.depth||0)<1?7500:3200)}
+ if(P.lootNew&&!P.bagSeen&&!(P.depth>0)&&!run.lootTip&&!run.active&&run.wave>0&&!run.boss){run.lootTip=1;toast(LOOTTIP(),'#8fe86a',7500)}}
+const LOOTTIP=()=>'Better gear in your bag! '+(pad.active?'Press '+(pad.ps?'OPTIONS':'START'):'Tap the bag at the top')+' to wear it.';
 $('#startBtn').addEventListener('click',startRun);
 $('#againBtn').addEventListener('click',startRun);
 $('#titleBag').addEventListener('click',()=>{menuFrom='title';$('#menu').classList.remove('hidden');renderMenu()});
@@ -5778,7 +5812,7 @@ enemies=[];texts=[];parts=[];slashes=[];bolts=[];drops=[];orbs=[];projs=[];allie
 pl={x:0,y:0,face:0,r:15,hp:1,inv:0,flash:0,swing:0,hand:0,swingSide:1,roll:null,rc:ROLL.CH,blk:0,trail:[]};hook={st:'idle',pulled:[],cd:0,cdMax:3};
 run={wave:0,kills:0,souls:0,queue:[],active:false,boss:null,time:0,rest:1,dmg:mkDmg(),deb:[],bolt:[],rem:[]};
 try{if(MOIRA&&(P.gr||[]).reduce((n,g)=>n+nemFix(g),0))save()}catch(e){ERRS.push('killers '+e.message)}
-window.__dbg={raPlan,reforgeAll,raHtml,rfCost,kill:kill,logRun1:logRun,THAN,twinOn,useText,useOf,useKeys,fbText1:fbText,rngShots:()=>shots,equipItem1:equipItem,drawHero1:drawHero,allC31:()=>allC3(),recBases1:recBases,itemLines1:itemLines,rollMax,phalanx,lungeOn,gripOf,ECHI,PYRR,SETICON,pen,doSwing,thornDmg,bloodThorns,BLOOD,thornsHit,calcDps1:calcDps,mus:()=>({mCur,mFail,mBuf,mBad,mBusy}),mLoad,get PROF(){return PROF},fixSave,save,canTake,sweepLoot,started,get BOOTED(){return BOOTED},get healed(){return healed},nemFix,nemId,get MOIRA(){return MOIRA},set MOIRA(v){MOIRA=v},nemOn,nemTurn,killerBox,NEM,blame,grudgePlan,spawnGrudge,revenge,foeFace,foesTab,die,setPal,redT,hurtPlayer1:hurtPlayer,get PAL(){return PAL},INTRO,soft,REALMS,PROMA,HIPP,DRAK,ERIN,KYKL,EMPU,REM,splitUp,leave,sinkRemains,shieldOff,rockLand,applyHook1:applyHook,IATROS,NEKRO,CURSES,THEME,wavePlan,themeWave,lastStand,foeOn,raiseDead,curseHero,startWave,drawCut,clearCut,killE:kill,GROW,gemK,thornFire,thornsHit,gemBreak,applyHook,c3Info,c3Make,c3Key,c3Val,c3Gain,allC3,MW,mlPick,mlPw,mlOpen,UPD,updCheck,OFFW,handW,affW,WEAP,RNG,RNGD,RMK,RAIM,rngMake,rngOk,rmFree,rmCost,rngAim,isRng,shots:()=>shots,shfx:()=>shfx,weaponsEq,doSwap,colBlock,dmgMulMelee,drawTo(c,fa,wd){const o=ctx;ctx=c;try{drawHero(wd||0,0,fa,false,0,1,1,15)}finally{ctx=o}},setIcon,SETC,SETS,heroLook,iconOf,drops2:()=>drops,LTRK,get mRun(){return mRun},mlInfo,meldForge,c3Groups,c3Info,c3Forge,RANK,MW,gainXp,xpNeed,inqSock,maxSock,BTRK,get cut(){return cut},drawCut,showCut,endCut,bigLoot,pickupDrop,CUTS,tels:()=>tels,startWave,FOEART,useLo,nextLo,loSet,storedGear,doSwap2:doSwap,stoneFind,catchUp,bestIl,MEDU,CERB,cerbMuzzle,get decor(){return decor},drawHero,MINO,BOSSES,get enemies(){return enemies},spawnEnemy,get run(){return run},get pl(){return pl},dropLoot,showVictory,unl,UNL,packSave,unpackSave,fbText,logRun,get dprCap(){return dprCap},get DPR(){return DPR},set adaptOn(v){adaptOn=v},ENDLESS,mult,curM,setTint,setBadge,eliteMods,mkLith,mkSkull,lithIcon,reforge,bestIl,sockFx,hurtPlayer,shieldEq,doRoll,get P(){return P},get S(){return S},get F(){return F},get run(){return run},get pl(){return pl},get hook(){return hook},get enemies(){return enemies},get state(){return state},set state(v){state=v},
+window.__dbg={WBLK,drakZone,LITH,LOOTTIP,moveHint,lootBetter,toast,spawnDrop1:spawnDrop,fxText1:fxText,updHud1:updHud,raPlan,reforgeAll,raHtml,rfCost,kill:kill,logRun1:logRun,THAN,twinOn,useText,useOf,useKeys,fbText1:fbText,rngShots:()=>shots,equipItem1:equipItem,drawHero1:drawHero,allC31:()=>allC3(),recBases1:recBases,itemLines1:itemLines,rollMax,phalanx,lungeOn,gripOf,ECHI,PYRR,SETICON,pen,doSwing,thornDmg,bloodThorns,BLOOD,thornsHit,calcDps1:calcDps,mus:()=>({mCur,mFail,mBuf,mBad,mBusy}),mLoad,get PROF(){return PROF},fixSave,save,canTake,sweepLoot,started,get BOOTED(){return BOOTED},get healed(){return healed},nemFix,nemId,get MOIRA(){return MOIRA},set MOIRA(v){MOIRA=v},nemOn,nemTurn,killerBox,NEM,blame,grudgePlan,spawnGrudge,revenge,foeFace,foesTab,die,setPal,redT,hurtPlayer1:hurtPlayer,get PAL(){return PAL},INTRO,soft,REALMS,PROMA,HIPP,DRAK,ERIN,KYKL,EMPU,REM,splitUp,leave,sinkRemains,shieldOff,rockLand,applyHook1:applyHook,IATROS,NEKRO,CURSES,THEME,wavePlan,themeWave,lastStand,foeOn,raiseDead,curseHero,startWave,drawCut,clearCut,killE:kill,GROW,gemK,thornFire,thornsHit,gemBreak,applyHook,c3Info,c3Make,c3Key,c3Val,c3Gain,allC3,MW,mlPick,mlPw,mlOpen,UPD,updCheck,OFFW,handW,affW,WEAP,RNG,RNGD,RMK,RAIM,rngMake,rngOk,rmFree,rmCost,rngAim,isRng,shots:()=>shots,shfx:()=>shfx,weaponsEq,doSwap,colBlock,dmgMulMelee,drawTo(c,fa,wd){const o=ctx;ctx=c;try{drawHero(wd||0,0,fa,false,0,1,1,15)}finally{ctx=o}},setIcon,SETC,SETS,heroLook,iconOf,drops2:()=>drops,LTRK,get mRun(){return mRun},mlInfo,meldForge,c3Groups,c3Info,c3Forge,RANK,MW,gainXp,xpNeed,inqSock,maxSock,BTRK,get cut(){return cut},drawCut,showCut,endCut,bigLoot,pickupDrop,CUTS,tels:()=>tels,startWave,FOEART,useLo,nextLo,loSet,storedGear,doSwap2:doSwap,stoneFind,catchUp,bestIl,MEDU,CERB,cerbMuzzle,get decor(){return decor},drawHero,MINO,BOSSES,get enemies(){return enemies},spawnEnemy,get run(){return run},get pl(){return pl},dropLoot,showVictory,unl,UNL,packSave,unpackSave,fbText,logRun,get dprCap(){return dprCap},get DPR(){return DPR},set adaptOn(v){adaptOn=v},ENDLESS,mult,curM,setTint,setBadge,eliteMods,mkLith,mkSkull,lithIcon,reforge,bestIl,sockFx,hurtPlayer,shieldEq,doRoll,get P(){return P},get S(){return S},get F(){return F},get run(){return run},get pl(){return pl},get hook(){return hook},get enemies(){return enemies},get state(){return state},set state(v){state=v},
  toStash,toBag,stashGroups,setBagV:v=>{bagV=v;renderMenu()},allWeap,bagN,SETDROP,setChance,rollRarity,PREV,deepBoss,deepFoe,deepOver,deepDmg,deepSpd,heroPower,powerCheck,closeMenu,bossHp0,DEEP,affSc,setAff,SETSIG,SETP,SETQ,RAR,setPow,affQ,wpnHit,CBURST,allies:()=>allies,spawnAlly,sellVal,bestIl,reforge,MCOL,REC2BB,REC3,R2,recMake,partIcon,PARTS,RECIPES,weaponSolo,recSpecial,updSp2,rcList,mlList,genItem,genGem,mkGem,compile,spawnEnemy,startRun,throwHook,update,render,equipItem,hurt,drops:()=>drops,orbs:()=>orbs,aimHook,startWave,parts:()=>parts,icon,drawWpn,armoryHtml,pad,padPoll,upgrade,upCost,upgradeSection,snapGear,weaponSolo,gemBreak,eqWith,cmpHtml,gemPanel,renderMenu,zones:()=>zones,applySlow,texts:()=>texts,save,switchProf,addProf,curProf,get PROF(){return PROF},get SAVEKEY(){return SAVEKEY},OPT,gy,gyroEv,gyroTick,gyroCenter,aimHit,sfx,sCount,SFX,get AC(){return AC},RELICS,RELIC,mkRelic,relQ,affQ,relicForge,forgeRelic,relicIcon,relicSection,dropRelic,curBi,TRK,mWant,get mCur(){return mCur},get mBuf(){return mBuf},get mFail(){return mFail},get gTrk(){return gTrk},music,openMenu,setTab(t){tab=t;renderMenu()},setSel(s){sel=s;renderMenu()},RECIPES,PARTS,recInfo,recMake,forgeRecipe,recipeSection,stacks,bagN,partIcon,calcDps,set eyeA(v){weyeA=v},NECTAR,drinkNectar,nectarSection,maxSips,pad,setPrompts,projs:()=>projs,joy,colList,hitCol,colSpr,catchAim,losBlocked,carryGems,COLS_,CATCH,coverR,get hook(){return hook}};
 started();
 if(!trial)requestAnimationFrame(frame);
