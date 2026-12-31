@@ -421,12 +421,15 @@ const ELEM={fire:{c:'#ff7a1a',d:'#a8330a',n:'Fire',i:'🔥'},cold:{c:'#7fd8ff',d
 const TIERN=['Chipped','Polished','Perfect'], POT=[0,1,1.8,2.8], ROM=['','I','II','III'];
 const WEAP={
  greataxe:{n:'Greataxe',h:2,dmg:34,cd:1.0,range:80,arc:130,kb:150,tag:'Wide swing, heavy knockback'},
- labrys:{n:'Labrys',h:2,dmg:37,cd:1.08,range:82,arc:150,kb:140,tag:'Minoan double axe, widest axe swing'},
+ labrys:{n:'Labrys',h:2,dmg:37,cd:1.08,range:82,arc:150,kb:140,tag:'Minoan double axe with a wide swing'},
  cleaver2:{n:'Butcher Cleaver',h:2,dmg:31,cd:1.0,range:78,arc:120,kb:110,bleed:1,tag:'Heavy chop, causes bleed'},
  greatsword:{n:'Greatsword',h:2,dmg:30,cd:.9,range:86,arc:110,kb:110,tag:'Balanced heavy blade'},
  broadsword:{n:'Broadsword',h:2,dmg:34,cd:1.02,range:84,arc:120,kb:160,tag:'Wide blade, strong knockback'},
  scythe:{n:'Scythe',h:2,dmg:24,cd:1.1,range:90,arc:360,kb:70,tag:'Full-circle sweep'},
  pike:{n:'Pike',h:2,dmg:25,cd:.75,range:135,arc:24,kb:60,len:1.05,tag:'Long reach thrust'},
+ /* giants: from = bosses beaten before they drop, gi = the look follows the rarity (plain, rare, legendary) */
+ gaxe:{n:'Giant Axe',h:2,dmg:54,cd:1.5,range:96,arc:120,kb:220,from:7,gi:1,tag:'Slow, with huge hits and a long reach. The blade covers your hand'},
+ glab:{n:'Giant Labrys',h:2,dmg:58,cd:1.65,range:88,arc:190,kb:190,from:13,gi:1,tag:'The slowest and hardest hit, in a very wide swing'},
  maul:{n:'Maul',h:2,dmg:42,cd:1.3,range:74,arc:100,kb:190,stun:1,tag:'Slow and crushing, 25% stun'},
  halberd:{n:'Halberd',h:2,dmg:31,cd:.92,range:118,arc:100,kb:110,len:1.12,meld:1,tag:'Pike and greataxe in one: long reach and a wide swing'},
  hamaxe:{n:'Hammer-axe',h:2,dmg:38,cd:1.12,range:78,arc:130,kb:180,meld:1,tag:'Axe on one side, hammer on the other'},
@@ -454,7 +457,7 @@ const WEAP={
 const RNGD={from:1,share:.3},rngOk=()=>!!P&&(P.depth||0)>=RNGD.from;
 /* attack time with two weapons in hand */
 const dualF=ws=>ws.length<2?1:.62;
-const rollWt=()=>{const g=rngOk()&&Math.random()<RNGD.share;return pick(Object.keys(WEAP).filter(k=>!WEAP[k].meld&&!!WEAP[k].rng===g))};
+const rollWt=()=>{const g=rngOk()&&Math.random()<RNGD.share;return pick(Object.keys(WEAP).filter(k=>!WEAP[k].meld&&!!WEAP[k].rng===g&&(P.depth||0)>=(WEAP[k].from||0)))};
 const AFF=[
  {k:'atkSpeed',n:'Attack Speed',min:4,max:12,u:'%'},{k:'dmg',n:'Damage',min:5,max:14,u:'%'},
  {k:'fire',n:'Fire Damage',min:10,max:28,u:'%',el:1},{k:'cold',n:'Cold Damage',min:10,max:28,u:'%',el:1},
@@ -655,12 +658,13 @@ function affFloor(it,a,q){const d=AFFD[a.k],m=(d.min+(d.max-d.min)*q)*affSc(d,it
 function setAff(it){const g=SETSIG[it.set];let a=it.aff.find(q=>q.k===g);if(!a){a=rollAff([g],1,it.ilvl,it.slot)[0];it.aff.unshift(a)}else{it.aff.splice(it.aff.indexOf(a),1);it.aff.unshift(a)}
  if(it.aff.length<4)it.aff.push(...rollAff(poolOf(it).filter(k=>!it.aff.some(q=>q.k===k)),4-it.aff.length,it.ilvl,it.slot));for(const q of it.aff)affFloor(it,q,q===a?SETQ.sig:SETQ.min);it.s2=1}
 function missing(k){const a=SETS[k].items;if(!SETSH[k]||!P||!P.eq)return a;const own=[...P.bag,...Object.values(P.eq),...storedGear(),...stashed()].filter(i=>i&&i.set===k).map(i=>i.name),m=a.filter(q=>!own.includes(q.n));return m.length?m:a}
+const giLook=rar=>rar==='legend'?2:rar==='rare'?1:0;
 function genItem(il,o={}){
  const rar=o.rar||rollRarity(il),R=RAR[rar];
  let slot=o.slot||pick(['weapon','weapon','helmet','chest','gloves','boots','amulet','ring','ring','hook','shield']);
  const it={id:uid(),slot,rar,ilvl:il,aff:[]};
  if(rar==='set'){const sk=o.set||setKind(),sd=o.piece&&SETS[sk].items.find(q=>q.slot===o.piece||q.n===o.piece)||pick(missing(sk));it.set=sk;it.slot=slot=sd.slot;it.name=sd.n;if(sd.power)it.power=sd.power;if(sd.wt){it.wt=sd.wt;it.v=sd.v}}
- if(slot==='weapon'){const wt=it.wt||o.wt||rollWt(),W=WEAP[wt];it.wt=wt;if(!it.set)it.v=ri(0,2);it.h=W.h;it.dmg=Math.round(W.dmg*(1+.14*(il-1))*R.m)}
+ if(slot==='weapon'){const wt=it.wt||o.wt||rollWt(),W=WEAP[wt];it.wt=wt;if(!it.set)it.v=W.gi?giLook(rar):ri(0,2);it.h=W.h;it.dmg=Math.round(W.dmg*(1+.14*(il-1))*R.m)}
  else if(slot==='shield'){const Z=SETSH[it.set],st=Z?Z.st:it.set?'tower':o.st||pick(Object.keys(SHD)),D=SHD[st];it.st=st;it.v=Z?Z.v:it.set?3:ri(0,2);it.blk=Math.round(rand(D.blk[0],D.blk[1])*(.85+.15*RANK[rar]));it.armor=Math.round(D.arm*(1+.12*(il-1))*R.m);if(D.mv)it.mv=D.mv}
  else if(BASEARM[slot]){it.armor=Math.round(BASEARM[slot]*(1+.12*(il-1))*R.m*(it.set==='than'?THAN.arm:1));if(slot==='chest')it.baseHp=Math.round(15*(1+.12*(il-1))*R.m)}
  else if(slot==='hook'){it.dmg=Math.round(14*(1+.12*(il-1))*R.m);it.sockets=rar==='common'?ri(0,1):rar==='magic'?1:rar==='rare'?(Math.random()<.25?3:ri(1,2)):rar==='legend'?(Math.random()<.12?4:Math.random()<.4?3:2):1;it.gems=[]}
@@ -678,7 +682,7 @@ const isGem=i=>i&&i.type==='gem';
 /* ---- socketables: gems, skulls, Lithos souls ---- */
 const isSock=i=>i&&(i.type==='gem'||i.type==='skull'||i.type==='lith');
 /* ---- unlock order: P.depth = bosses beaten. Gems from run 2, skulls from run 3, Lithos from run 4 ---- */
-const UNL={gem:1,skull:2,lith:3,relic:4,recipe:5},UNLN={gem:'Gems',skull:'Skulls',lith:'Lithos souls',relic:'Relics',recipe:'Monster parts'};
+const UNL={gem:1,skull:2,lith:3,relic:4,recipe:5,gaxe:WEAP.gaxe.from,glab:WEAP.glab.from},UNLN={gaxe:'Giant Axes',glab:'Giant Labryses',gem:'Gems',skull:'Skulls',lith:'Lithos souls',relic:'Relics',recipe:'Monster parts'};
 const unl=t=>(P.depth||0)>=UNL[t]||!!(P.have&&P.have[t]); /* P.have: old saves that already own that type keep using it */
 const lockTxt=t=>'<p style="color:#7a7298">Locked. '+UNLN[t]+' drop when you have beaten the boss of depth '+UNL[t]+'.</p>';
 const SKULLN=['','Cracked Skull','Grim Skull','Titan Skull'],SKW=[0,5,8,12],SKA=[0,2,4,6];
@@ -829,7 +833,7 @@ addEventListener('storage',e=>{if(e.key===SAVEKEY&&document.hidden)stale=true});
 function swapSave(t,kind){
  const cur=JSON.stringify(P),b1=SV.get('_bak');if(b1!=null&&SV.set('_bak2',b1))SV.set('_bak2T',SV.get('_bakT')||'0');if(!SV.set('_bak',cur)||!SV.set('_new',''+kind)||!SV.set('',t)){SV.set('',cur);SV.del('_new');return false}
  SV.set('_bakT',''+Date.now());noSave=true;setTimeout(()=>location.reload(),300);return true}
-const BUILD='v32.1 alpha - 29 Dec 2026';
+const BUILD='v33 alpha - 31 Dec 2026';
 let MOIRA=true; /* Moira's Mark, the returning killers. false = a build without them: the death screen still shows who struck the last blow */
 function logRun(win){useRun(win);const l=P.log||(P.log=[]);l.push({dp:(P.depth||0)-(win?1:0),w:run.wave,win:win?1:0,lv:P.lvl,k:run.kills,t:Math.round(run.time||0),by:!win&&run.killer?run.killer.type:undefined});while(l.length>15)l.shift()}
 /* P.use: w = weapons, s = sets, each [seconds in a fight, kills, runs won, runs lost, deepest win, damage taken in full health bars]; f = how many were found. A run counts for what was used most in it */
@@ -4464,7 +4468,7 @@ function drawShield(c,st,v,x,y,a,s,m,thorns,glow,ow){
 }
 const MCOL={common:['#e6e9ef','#8d93a0'],magic:['#b6d7ff','#4677c4'],rare:['#ffe88a','#c08a12'],legend:['#ffbb72','#c4561a'],set:['#90ffc0','#23955a'],myth:['#dcc8ff','#7448b8']};
 const WOOD=['#b07a42','#5e3a1a'],LTH='#3a2416';
-const WBB={greataxe:[-7,46,-9,20],labrys:[-7,49,-20,20],cleaver2:[-7,47,-5,16],greatsword:[-10,45,-9,9],broadsword:[-10,43,-7,7],scythe:[-7,42,-7,21],pike:[-7,49,-7,12],maul:[-7,44,-14,14],sword:[-10,41,-5,5],kopis:[-10,40,-5,12],axe:[-7,43,-8,15],cleaver:[-7,40,-5,14],mace:[-7,43,-11,11],dagger:[-10,29,-4,4]};
+const WBB={gaxe:[-21,63,-15,31],glab:[-27,60,-29,29],greataxe:[-7,46,-9,20],labrys:[-7,49,-20,20],cleaver2:[-7,47,-5,16],greatsword:[-10,45,-9,9],broadsword:[-10,43,-7,7],scythe:[-7,42,-7,21],pike:[-7,49,-7,12],maul:[-7,44,-14,14],sword:[-10,41,-5,5],kopis:[-10,40,-5,12],axe:[-7,43,-8,15],cleaver:[-7,40,-5,14],mace:[-7,43,-11,11],dagger:[-10,29,-4,4]};
 /* draws a weapon with its grip at (x,y) pointing along angle a; L = length scale (40 = 2H on hero) */
 let weyeA=null; /* direction the Wailing Reaper's eye looks, null = straight ahead */
 /* ===== ranged weapons: art. Grip at (0,0), shoots along +x. off = where the other hand holds, hL = size on the hero, kick = recoil, muz = length to the muzzle, ib = middle and size of the picture for 3 designs ===== */
@@ -4682,6 +4686,68 @@ function dory(c,lw,glow,sh){ /* sh = shorter, for the icon */
  for(const [a,b,d] of[[-9,7.5,'#d6303c'],[-3,10.5,'#a81e2a']])L([37,1,34+a*.4,b*.55,29+a,b,31+a,b+2.6,37+a*.3,b*.7,39.5,1.4],d,lw*.7);
  box(36,44,2.7,G(2.7,'#ffdf8a','#b87a12'));c.strokeStyle='rgba(60,30,5,.6)';c.lineWidth=lw*.4;for(const x of[38.6,41.2]){c.beginPath();c.moveTo(x,-2.5);c.lineTo(x,2.5);c.stroke()}
 }
+/* the great axe: one long blade that runs down the shaft and in front of the upper hand (hand = 0,0) */
+function greatAxe(c,v,m,lw){
+ const P=d=>new Path2D(d),st=(p,w,col)=>{c.lineWidth=w;c.strokeStyle=col;c.stroke(p)},gr=(y0,y1,a,b)=>{const g=c.createLinearGradient(0,y0,0,y1);g.addColorStop(0,a);g.addColorStop(1,b);return g};
+ const fill=(d,f,w)=>{const p=P(d);c.fillStyle=f;c.fill(p);st(p,w||lw,INK);return p};
+ const BZ=['#f2c14a','#94600f'],ST=['#7d8296','#4a4e62'];
+ /* shaft, leather and end knob */
+ fill('M-17 -1.8 L45 -1.8 L45 1.8 L-17 1.8Z',gr(-1.8,1.8,WOOD[0],WOOD[1]));
+ fill('M-13 -2.1 L6 -2.1 L6 2.1 L-13 2.1Z',LTH,lw*.8);for(let i=-11.5;i<5;i+=2.3)st(P(`M${i} -2 L${i+1.4} 2`),lw*.4,'rgba(255,255,255,.25)');
+ fill('M-16.4 -2.7 L-13.4 -2.7 L-13.4 2.7 L-16.4 2.7Z',BZ[1],lw*.8);fill('M-16.4 -2 L-20.4 0 L-16.4 2Z',BZ[0],lw*.8);
+ /* what sits on the back of the head */
+ if(v===0)fill('M30 -1.6 L39 -1.6 L38 -7 L31 -7Z',gr(-7,-1,ST[0],ST[1]));
+ if(v===1)fill('M28.6 -1.6 L40 -1.6 C39 -6 37 -10 30 -15.4 C31.6 -9.6 30.6 -5.4 28.6 -1.6Z',gr(-15,-1,m[0],m[1]));
+ if(v===2){fill('M27.6 -1.6 L41 -1.6 C42.6 -6 46 -9.4 50 -11.4 C44.6 -14.8 38 -14 34.6 -11.4 C31 -13.6 25.4 -13.6 20.6 -10 C24.8 -8.6 27 -5.4 27.6 -1.6Z',gr(-14,-1,m[0],m[1]))}
+ /* the blade */
+ const B=[
+  'M22 1.4 L43 1.4 C46.6 1.4 51 .4 55.4 -3.4 C58.8 8 53 20.6 40 24.6 C24 29 6 23.6 -9 7.6 C-6.4 6.4 -4.8 2 -4 -2.9 L4.4 -2.9 C6 2.6 12 6.4 17.4 5.4 C19.6 4.8 21 3.4 22 1.4Z',
+  'M22 1.4 L43 1.4 C48 1 54 -2 60 -8 C62.6 6 55 21.6 41.4 26.4 C33 29 28.6 27.4 24.6 24.8 C20.6 27 14.6 25.6 9.6 21.4 C2 19.4 -6 14.4 -12 5.6 C-7.6 5.4 -5 2 -4 -2.9 L4.4 -2.9 C6 2.6 12 6.6 17.4 5.4 C19.6 4.8 21 3.4 22 1.4Z',
+  'M22 1.4 L43 1.4 C46 -1 49 -5.4 49.6 -11 C57 -7.4 62.4 2.6 59.6 13 C56 24.6 43.4 31 29 29.6 C12.4 28 -3.6 20.6 -13.6 4.6 C-8.4 5.2 -5 2 -4 -2.9 L4.4 -2.9 C6 2.6 12 6.8 17.4 5.4 C19.6 4.8 21 3.4 22 1.4Z'][v];
+ const b=P(B);c.fillStyle=gr(0,26,m[1],m[1]);c.fill(b);c.save();c.clip(b);
+ /* polished edge: the same shape pushed out, so the bright band follows the cut */
+ c.fillStyle=m[0];c.fill(b);c.save();c.translate(-1.2,-5.2);c.scale(.965,.965);c.fillStyle=m[1];c.fill(b);c.restore();
+ c.save();c.translate(-1.2,-5.2);c.scale(.965,.965);c.lineWidth=lw*.55;c.strokeStyle='rgba(20,12,34,.6)';c.stroke(b);c.restore();
+ c.fillStyle='rgba(255,255,255,.16)';c.fill(P('M44 -14 L52 -14 L36 34 L28 34Z'));c.fill(P('M25 -14 L27.6 -14 L11.6 34 L9 34Z'));
+ c.restore();st(b,lw,INK);
+ /* cut-outs and engraving */
+ if(v===0){for(const [x,y] of[[39,11.6],[31.4,13.6],[23.6,13]]){c.beginPath();c.arc(x,y,1.9,0,TAU);c.fillStyle='#1a1328';c.fill();c.lineWidth=lw*.6;c.strokeStyle=INK;c.stroke()}}
+ if(v===1)for(const x of[25,31.6,38.2])fill(`M${x} 8.4 L${x+3.4} 8.4 L${x+1} 17 L${x-2.4} 17Z`,'#1a1328',lw*.6);
+ if(v===2){const k='M8 13.6 L8 17.4 L13.4 18.8 L13.8 15.6 L11 15 M17 15.6 L16.6 19.6 L22.4 20.6 L22.8 17.2 L19.8 16.8 M26.4 17 L26 21 L32 21.2 L32.2 17.8 L29.2 17.6 M35.8 17.2 L36.4 21 L42 19.4 L41 16.2 L38.4 17';st(P(k),lw*1.25,INK);st(P(k),lw*.62,'#ffd84a');
+}
+ /* socket that holds the blade on the shaft */
+ fill('M21 -2.8 L44 -2.8 L44 2.8 L21 2.8Z',gr(-2.8,2.8,v?BZ[0]:ST[0],v?BZ[1]:ST[1]));for(const x of[24.6,32.5,40.4]){c.beginPath();c.arc(x,0,1.05,0,TAU);c.fillStyle=v?'#fff0b0':'#c4c9d8';c.fill();c.lineWidth=lw*.45;c.strokeStyle=INK;c.stroke()}
+ if(v)fill('M44.6 -2.2 L51 0 L44.6 2.2Z',m[0],lw*.8);
+ for(const x of[-2,2.4]){c.beginPath();c.arc(x,-.6,.95,0,TAU);c.fillStyle=v?'#fff0b0':'#c4c9d8';c.fill();c.lineWidth=lw*.45;c.strokeStyle=INK;c.stroke()}
+ if(v===2){c.beginPath();c.arc(32.5,0,3.1,0,TAU);c.fillStyle=BZ[0];c.fill();c.lineWidth=lw*.8;c.stroke();c.beginPath();c.arc(32.5,0,1.8,0,TAU);c.fillStyle='#e0303a';c.fill();c.lineWidth=lw*.5;c.stroke()}
+}
+/* the giant labrys: two crescents whose lower horns reach down on both sides of the upper hand (hand = 0,0) */
+function giantLab(c,v,m,lw){
+ const P=d=>new Path2D(d),st=(p,w,col)=>{c.lineWidth=w;c.strokeStyle=col;c.stroke(p)},gr=(y0,y1,a,b)=>{const g=c.createLinearGradient(0,y0,0,y1);g.addColorStop(0,a);g.addColorStop(1,b);return g};
+ const fill=(d,f,w)=>{const p=P(d);c.fillStyle=f;c.fill(p);st(p,w||lw,INK);return p},ci=(x,y,r,f,w)=>{c.beginPath();c.arc(x,y,r,0,TAU);c.fillStyle=f;c.fill();c.lineWidth=w||lw*.6;c.strokeStyle=INK;c.stroke()};
+ const BZ=['#f2c14a','#94600f'],RD=['#c23a34','#7a1a20'];
+ /* ring at the end, shaft, red wraps, bronze rings */
+ c.beginPath();c.arc(-22.4,0,3.4,0,TAU);c.lineWidth=1.7+lw*1.7;c.strokeStyle=INK;c.stroke();c.lineWidth=1.7;c.strokeStyle=BZ[0];c.stroke();
+ fill('M-18.4 -1.9 L44 -1.9 L44 1.9 L-18.4 1.9Z',gr(-1.9,1.9,WOOD[0],WOOD[1]));
+ fill('M-13.4 -2.2 L8 -2.2 L8 2.2 L-13.4 2.2Z',gr(-2.2,2.2,RD[0],RD[1]),lw*.8);for(let i=-11.6;i<7.4;i+=3)st(P(`M${i-1} -2.1 L${i+1.2} 2.1`),lw*.75,INK);
+ for(const x of[-18.6,-14.6,8,16.6])fill(`M${x} -2.8 L${x+2.6} -2.8 L${x+2.6} 2.8 L${x} 2.8Z`,gr(-2.8,2.8,BZ[0],BZ[1]),lw*.8);
+ const B=[
+  'M25 1 C24 8 19.6 13 9 14.8 C5 15.4 2.6 14.8 -1 13 C5 24 18 31 32 30.4 C45 30 54 22.6 57.6 11.4 C51 14.4 44.4 11 43 1Z',
+  'M25 1 C24 8 19 12 8 13 C3 13.4 -1 12 -5 9 C-1 18 4 23 9.4 25.6 L9.6 22.6 L16 28.8 C21 31.4 27 32.4 33 32 L34.4 28.6 L39.4 31 C50 28 58 20 61 8 C53 13.6 45 11 43 1Z',
+  'M25 1 C24 8 19.6 12 8 13.4 C2.6 14 -3 12.6 -8 8.6 C-2.6 24.6 14.6 35 32 34.4 C48 34 60 24 64 8.6 C55.6 14.6 45 11 43 1Z'][v];
+ for(const sg of[-1,1]){c.save();c.translate(36,0);c.scale(.86,sg*.84);c.translate(-36,0);const b=P(B),hi=sg<0?m[0]:m[0],bo=m[1];
+  c.fillStyle=hi;c.fill(b);c.save();c.clip(b);c.save();c.translate(1.2,-5);c.scale(.96,.99);c.fillStyle=bo;c.fill(b);c.lineWidth=lw*.55;c.strokeStyle='rgba(20,12,34,.6)';c.stroke(b);c.restore();
+  if(sg>0){c.fillStyle='rgba(10,4,24,.2)';c.fill(b)}c.fillStyle='rgba(255,255,255,.17)';c.fill(P('M46 0 L54 0 L38 40 L30 40Z'));c.fill(P('M24 0 L26.6 0 L12 40 L9.4 40Z'));c.restore();st(b,lw,INK);
+  if(v===1)fill('M29.4 9 C33 11 36 11 39.4 9 C38.6 16 36 19 34.4 21 C32.6 19 30 16 29.4 9Z','#1a1328',lw*.6);
+  if(v===2){const k='M14 20.4 L13.6 24 L19 25.6 L19.6 22.4 L17 21.8 M24 23 L23.8 26.8 L29.6 27.2 L29.8 23.8 L27 23.6 M34.4 23.6 L34.8 27.2 L40.4 26 L39.6 22.6 L37 23 M44.4 21 L46 24.2 L50.6 20.8 L48.8 17.8 L46.4 19.2';st(P(k),lw*1.25,INK);st(P(k),lw*.62,'#ffd84a')}
+  c.restore()}
+ /* the head: bronze block with a Greek band, and the knob on top */
+ fill('M43 -2.6 L47.6 -2.6 L47.6 2.6 L43 2.6Z',BZ[1],lw*.8);fill('M47.6 -1.9 C50 -2.6 52.4 -1.4 52.6 0 C52.4 1.4 50 2.6 47.6 1.9Z',BZ[0],lw*.8);
+ fill('M24 -6.6 L44 -6.6 L44 6.6 L24 6.6Z',gr(-6.6,6.6,BZ[0],BZ[1]));
+ if(v===0){for(const [x,y] of[[27,-3.6],[41,-3.6],[27,3.6],[41,3.6]])ci(x,y,1.1,'#fff0b0');st(P('M30.6 -4 L30.6 4 M37.4 -4 L37.4 4'),lw*.7,INK)}
+ else{st(P('M37 -5 L29 -5 L29 -.9 L34 -.9 L34 -3.2 L31.4 -3.2 M31 5 L39 5 L39 .9 L34 .9 L34 3.2 L36.6 3.2'),lw*.8,INK);st(P('M26.4 -5.4 L26.4 5.4 M41.6 -5.4 L41.6 5.4'),lw*.6,INK)}
+ if(v===2){ci(34,0,3.2,BZ[0],lw*.8);ci(34,0,1.9,'#e0303a',lw*.5)}
+}
 function drawWpn(c,wt,v,x,y,a,L,m,glow,ow){
  v=v||0;m=m||MCOL.common;if(wt==='pike'&&v===5){const k=L/40*.86;c.save();c.translate(x,y);c.rotate(a);c.scale(k,k);c.lineJoin=c.lineCap='round';dory(c,(ow||2.5)/k,glow);c.restore();return}if(RNG[wt]){drawRngAt(c,wt,v,x,y,a,L,m,glow,ow);return}const k=L/40;let lw=(ow||2.5)/k;
  c.save();c.translate(x,y);c.rotate(a);c.scale(k,k);c.lineJoin='round';c.lineCap='round';
@@ -4698,6 +4764,7 @@ function drawWpn(c,wt,v,x,y,a,L,m,glow,ow){
  /* v 3 = recipe weapons: the parts that went in are visible */
  const boneHaft=(x1,w)=>{const Bn=['#f6ecd4','#bda67e'],st=[-6,10,25,x1];for(let i=0;i<3;i++){rect(st[i],-w/2,st[i+1]-st[i],w,g2(-w/2,w/2,Bn))}for(const x of st.slice(0,3)){c.beginPath();c.arc(x,-w*.55,w*.62,0,TAU);fs(Bn[0]);c.beginPath();c.arc(x,w*.55,w*.62,0,TAU);fs(Bn[1])}rect(1,-w/2-.5,6,w+1,LTH)};
  if(v===3&&REC2[wt]){lw*=.8;REC2[wt]({c,lw,g2,fs,poly,rect,circ,haft,grip,edge,hole,boneHaft});c.restore();return}
+ if(wt==='gaxe'||wt==='glab'){(wt==='gaxe'?greatAxe:giantLab)(c,Math.min(v,2),m,lw);c.restore();return}
  switch(wt){
  case 'halberd':{ // a pike that took over the blade of a greataxe; the weld still glows
   const T=['#e4e7f4','#7f86a8'],G=['#f2c14a','#94600f'];haft(38,3);poly([-6,-1.8,-12,0,-6,1.8]);fs(g2(-2,2,T));for(const x of[8,16]){rect(x,-2.2,2.4,4.4,G[1])}
@@ -4935,7 +5002,7 @@ function lithIcon(t){let o=LICONS[t];if(o)return o;const S=96,cv2=document.creat
 function armoryHtml(){
  let h='<div class="sec"><h3>ARMORY</h3><p>Every weapon type with its 3 designs. Metal colour shows rarity: grey common, blue magic, gold rare, orange legendary, green set.</p>';
  const rr=['common','rare','legend'];
- for(const wt in WEAP){const W=WEAP[wt];h+='<div class="armrow"><div class="armic">'+(W.meld?[3]:[0,1,2]).map(v=>'<img alt="" src="'+icon({slot:'weapon',wt,v,rar:W.meld?'myth':rr[v]}).url+'">').join('')+'</div><div><b>'+W.n+'</b> <span style="color:#9c92c4">'+(W.h===2?'two-handed':'one-handed')+(W.rng?', ranged':'')+'</span><br><small>'+W.dmg+' dmg - '+W.cd+'s - '+W.tag+'</small></div></div>'}
+ for(const wt in WEAP){const W=WEAP[wt];h+='<div class="armrow"><div class="armic">'+(W.meld?[3]:[0,1,2]).map(v=>'<img alt="" src="'+icon({slot:'weapon',wt,v,rar:W.meld?'myth':rr[v]}).url+'">').join('')+'</div><div><b>'+W.n+'</b> <span style="color:#9c92c4">'+(W.h===2?'two-handed':'one-handed')+(W.rng?', ranged':'')+'</span><br><small>'+W.dmg+' dmg - '+W.cd+'s - '+W.tag+(W.gi?'. Look: common and magic, rare, legendary. Drops from depth '+(W.from+1):'')+'</small></div></div>'}
  for(const st in SHD){const D=SHD[st];h+='<div class="armrow"><div class="armic">'+[0,1,2].map(v=>'<img alt="" src="'+icon({slot:'shield',st,v,rar:rr[v],aff:v===2?[{k:'thorns',v:1}]:[]}).url+'">').join('')+'</div><div><b>'+D.n+'</b> <span style="color:#9c92c4">shield</span><br><small>blocks '+D.blk[0]+'-'+D.blk[1]+'% - '+D.tag+(st==='tower'?'':'')+'. Right: with thorns</small></div></div>'}
  return h+'</div>';
 }
@@ -5409,8 +5476,9 @@ function drawHero(x,y,fa,flash,sw,hand,sSide,r){
   if(offH&&hands.length<2)heroArm(Cx-m*10.2*s,feet-31*s,offH.x,offH.y,-m,s,HL,fl);
   if(!hands.length&&!offH){for(const sd of[-1,1])heroArm(Cx+sd*10.2*s,feet-31*s,Cx+sd*12.4*s,feet-17*s,sd,s,HL,fl)}
   blit(sp.o);
-  for(const h of hands){const rk=h.it?RANK[h.it.rar]:0;drawWpn(ctx,h.wt,h.it.v,h.hx,h.hy,h.aa,h.Ln*((WEAP[h.wt]&&WEAP[h.wt].len)||1),MCOL[h.it.rar],rk>=4||(h.it.up||0)>=5,h.Ln>=40?2:1.7)}
-  for(const h of hands){heroHand(h.hx,h.hy,s,HL,fl);const rg=h.side>0?eq.ring1:eq.ring2;if(rg){ctx.fillStyle=rg.set==='echi'?'#ffd02e':RCOL[rg.rar][0];ctx.beginPath();ctx.arc(h.hx+fx*3,h.hy-3*s,1.8,0,TAU);ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle=INK;ctx.stroke()}}
+  /* the blade of a giant is in front of the upper hand */
+  const behind=h=>WEAP[h.wt]&&WEAP[h.wt].gi;for(const h of hands){if(behind(h))heroHand(h.hx,h.hy,s,HL,fl);const rk=h.it?RANK[h.it.rar]:0;drawWpn(ctx,h.wt,h.it.v,h.hx,h.hy,h.aa,h.Ln*((WEAP[h.wt]&&WEAP[h.wt].len)||1),MCOL[h.it.rar],rk>=4||(h.it.up||0)>=5,h.Ln>=40?2:1.7)}
+  for(const h of hands){if(!behind(h))heroHand(h.hx,h.hy,s,HL,fl);const rg=h.side>0?eq.ring1:eq.ring2;if(rg){ctx.fillStyle=rg.set==='echi'?'#ffd02e':RCOL[rg.rar][0];ctx.beginPath();ctx.arc(h.hx+fx*3,h.hy-3*s,1.8,0,TAU);ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle=INK;ctx.stroke()}}
   if(offH&&!offH.sh)heroHand(offH.x,offH.y,s,HL,fl);
   if(offH&&offH.sh){const sh2=offH.sh,sz=r*G*(sh2.v>=3?.72:sh2.st==='tower'?.66:sh2.st==='kite'?.6:.54);
    drawShield(ctx,sh2.st,sh2.v||0,offH.x,offH.y,0,sz,MCOL[sh2.rar],sh2.aff.some(q=>q.k==='thorns'),RANK[sh2.rar]>=4,2.2);
@@ -6089,7 +6157,7 @@ function drawPreview(){
  const c=$('#prev');if(!c)return;const main=ctx;
  try{ctx=c.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,270,270);
   const g=ctx.createRadialGradient(135,150,10,135,150,150);g.addColorStop(0,'#3d3560');g.addColorStop(1,'#14101f');ctx.fillStyle=g;ctx.fillRect(0,0,270,270);
-  ctx.lineJoin='round';ctx.lineCap='round';ctx.save();ctx.translate(PREV.x,PREV.y);if(P.eq.weapon&&P.eq.weapon.wt==='pike'&&P.eq.weapon.v===5){ctx.translate(0,PREV.k*5);ctx.scale(.8,.8)}ctx.scale(PREV.k,PREV.k);drawHero(0,0,-.15,0,0,0,1,15);ctx.restore();
+  ctx.lineJoin='round';ctx.lineCap='round';ctx.save();ctx.translate(PREV.x,PREV.y);if(P.eq.weapon&&P.eq.weapon.wt==='pike'&&P.eq.weapon.v===5){ctx.translate(0,PREV.k*5);ctx.scale(.8,.8)}else if(P.eq.weapon&&WEAP[P.eq.weapon.wt].gi){ctx.translate(-PREV.k*9,-PREV.k*1);ctx.scale(.74,.74)}ctx.scale(PREV.k,PREV.k);drawHero(0,0,-.15,0,0,0,1,15);ctx.restore();
  }finally{ctx=main}
 }
 function equipItem(it,hint){
@@ -6354,6 +6422,7 @@ for(const i of P.bag.slice())if(!isSock(i))retSock(i); /* gems left inside gear 
 P.have=P.have||{};for(const i of P.bag)if(i&&UNL[i.type]&&!i.gift)P.have[i.type]=1;
 if(!P.gift4&&(P.best>0||P.lvl>1)){P.gift4=1;const g=mkGem(pick(Object.keys(ELEM)),1);g.gift=1;let msg=ELEM[g.el].i+' Welcome back: a free '+ELEM[g.el].n+' gem is in your bag';if(bagN()<BAG){P.bag.push(g);const h=P.eq.hook;if(h&&(h.gems||[]).length>=h.sockets&&h.sockets<MAXSOCK){h.sockets++;msg+=' + a free hook socket'}}else msg='Welcome back!';P.welcome=msg;save()}
 if(!P.relMsg&&(P.depth||0)>UNL.relic){P.relMsg=1;P.welcome=(P.welcome?P.welcome+'. ':'')+'New: bosses can drop RELICS. Pick one to hunt in the Forge'}
+if(!P.gntMsg){const d=P.depth||0;P.gntMsg=1;if(d>WEAP.gaxe.from)P.welcome=(P.welcome?P.welcome+'. ':'')+'New weapons: GIANT AXES'+(d>WEAP.glab.from?' and GIANT LABRYSES':'')+' drop from enemies'}
 if(!P.recMsg&&(P.depth||0)>UNL.recipe){P.recMsg=1;P.welcome=(P.welcome?P.welcome+'. ':'')+'New: enemies drop MONSTER PARTS. See the recipes in the Forge'}
 {let n=0;for(const i of[...P.bag,...Object.values(P.eq),...storedGear(),...stashed()])if(i&&i.set&&i.rar==='set'&&!i.s2){setAff(i);n++}if(n){compile();save();P.welcome=(P.welcome?P.welcome+'. ':'')+'SETS ARE STRONGER: your '+n+' set piece'+(n>1?'s have':' has')+' a damage attribute now, and wearing 2 or more of a set gives set power'}} /* v23.1 */
 {let n=0;for(const i of[...P.bag,...Object.values(P.eq),...storedGear(),...stashed()])if(i&&i.slot==='weapon'&&noFaith(i.wt)){const j=(i.aff||[]).findIndex(a=>a.k==='faith');if(j>=0){const q=Math.max(0,affQ(i,j)||0)/100,k=['crit','atkSpeed','dmg','critDmg','fire','cold'].find(k=>!i.aff.some(a=>a.k===k)),d=AFFD[k],v=(d.min+(d.max-d.min)*q)*affSc(d,i.ilvl);i.aff[j]={k,v:d.dec?Math.round(v*10)/10:Math.round(v)};n++}}
@@ -6373,7 +6442,7 @@ enemies=[];texts=[];parts=[];slashes=[];bolts=[];drops=[];orbs=[];projs=[];allie
 pl={x:0,y:0,face:0,r:15,hp:1,inv:0,flash:0,swing:0,hand:0,swingSide:1,roll:null,rc:ROLL.CH,blk:0,trail:[]};hook={st:'idle',pulled:[],cd:0,cdMax:3};
 run={wave:0,kills:0,souls:0,queue:[],active:false,boss:null,time:0,rest:1,dmg:mkDmg(),deb:[],bolt:[],rem:[],haz:[],hzT:0,mini:null,ring:null};
 try{if(MOIRA&&(P.gr||[]).reduce((n,g)=>n+nemFix(g),0))save()}catch(e){ERRS.push('killers '+e.message)}
-window.__dbg={miniGr,nemName1:nemName,TRUE,MINI,TF,miniPick,miniHp,baits,trueOn,holdHero,updHaz,WBLK,drakZone,LITH,LOOTTIP,moveHint,lootBetter,toast,spawnDrop1:spawnDrop,fxText1:fxText,updHud1:updHud,raPlan,reforgeAll,raHtml,rfCost,kill:kill,logRun1:logRun,THAN,twinOn,useText,useOf,useKeys,fbText1:fbText,rngShots:()=>shots,equipItem1:equipItem,drawHero1:drawHero,allC31:()=>allC3(),recBases1:recBases,itemLines1:itemLines,rollMax,phalanx,lungeOn,gripOf,ECHI,PYRR,SETICON,pen,doSwing,thornDmg,bloodThorns,BLOOD,thornsHit,calcDps1:calcDps,mus:()=>({mCur,mFail,mBuf,mBad,mBusy}),mLoad,get PROF(){return PROF},fixSave,save,canTake,sweepLoot,started,get BOOTED(){return BOOTED},get healed(){return healed},nemFix,nemId,get MOIRA(){return MOIRA},set MOIRA(v){MOIRA=v},nemOn,nemTurn,killerBox,NEM,blame,grudgePlan,spawnGrudge,revenge,foeFace,foesTab,die,setPal,redT,hurtPlayer1:hurtPlayer,get PAL(){return PAL},INTRO,soft,REALMS,PROMA,HIPP,DRAK,ERIN,KYKL,EMPU,REM,splitUp,leave,sinkRemains,shieldOff,rockLand,applyHook1:applyHook,IATROS,NEKRO,CURSES,THEME,wavePlan,themeWave,lastStand,foeOn,raiseDead,curseHero,startWave,drawCut,clearCut,killE:kill,GROW,gemK,thornFire,thornsHit,gemBreak,applyHook,c3Info,c3Make,c3Key,c3Val,c3Gain,allC3,MW,mlPick,mlPw,mlOpen,UPD,updCheck,OFFW,handW,affW,WEAP,RNG,RNGD,RMK,RAIM,rngMake,rngOk,rmFree,rmCost,rngAim,isRng,shots:()=>shots,shfx:()=>shfx,weaponsEq,doSwap,colBlock,dmgMulMelee,drawTo(c,fa,wd){const o=ctx;ctx=c;try{drawHero(wd||0,0,fa,false,0,1,1,15)}finally{ctx=o}},setIcon,SETC,SETS,heroLook,iconOf,drops2:()=>drops,LTRK,get mRun(){return mRun},mlInfo,meldForge,c3Groups,c3Info,c3Forge,RANK,MW,gainXp,xpNeed,inqSock,maxSock,BTRK,get cut(){return cut},drawCut,showCut,endCut,bigLoot,pickupDrop,CUTS,tels:()=>tels,startWave,FOEART,useLo,nextLo,loSet,storedGear,doSwap2:doSwap,stoneFind,catchUp,bestIl,MEDU,CERB,cerbMuzzle,get decor(){return decor},drawHero,MINO,BOSSES,get enemies(){return enemies},spawnEnemy,get run(){return run},get pl(){return pl},dropLoot,showVictory,unl,UNL,packSave,unpackSave,fbText,logRun,get dprCap(){return dprCap},get DPR(){return DPR},set adaptOn(v){adaptOn=v},ENDLESS,mult,curM,setTint,setBadge,eliteMods,mkLith,mkSkull,lithIcon,reforge,bestIl,sockFx,hurtPlayer,shieldEq,doRoll,get P(){return P},get S(){return S},get F(){return F},get run(){return run},get pl(){return pl},get hook(){return hook},get enemies(){return enemies},get state(){return state},set state(v){state=v},
+window.__dbg={giLook,rollWt1:rollWt,miniGr,nemName1:nemName,TRUE,MINI,TF,miniPick,miniHp,baits,trueOn,holdHero,updHaz,WBLK,drakZone,LITH,LOOTTIP,moveHint,lootBetter,toast,spawnDrop1:spawnDrop,fxText1:fxText,updHud1:updHud,raPlan,reforgeAll,raHtml,rfCost,kill:kill,logRun1:logRun,THAN,twinOn,useText,useOf,useKeys,fbText1:fbText,rngShots:()=>shots,equipItem1:equipItem,drawHero1:drawHero,allC31:()=>allC3(),recBases1:recBases,itemLines1:itemLines,rollMax,phalanx,lungeOn,gripOf,ECHI,PYRR,SETICON,pen,doSwing,thornDmg,bloodThorns,BLOOD,thornsHit,calcDps1:calcDps,mus:()=>({mCur,mFail,mBuf,mBad,mBusy}),mLoad,get PROF(){return PROF},fixSave,save,canTake,sweepLoot,started,get BOOTED(){return BOOTED},get healed(){return healed},nemFix,nemId,get MOIRA(){return MOIRA},set MOIRA(v){MOIRA=v},nemOn,nemTurn,killerBox,NEM,blame,grudgePlan,spawnGrudge,revenge,foeFace,foesTab,die,setPal,redT,hurtPlayer1:hurtPlayer,get PAL(){return PAL},INTRO,soft,REALMS,PROMA,HIPP,DRAK,ERIN,KYKL,EMPU,REM,splitUp,leave,sinkRemains,shieldOff,rockLand,applyHook1:applyHook,IATROS,NEKRO,CURSES,THEME,wavePlan,themeWave,lastStand,foeOn,raiseDead,curseHero,startWave,drawCut,clearCut,killE:kill,GROW,gemK,thornFire,thornsHit,gemBreak,applyHook,c3Info,c3Make,c3Key,c3Val,c3Gain,allC3,MW,mlPick,mlPw,mlOpen,UPD,updCheck,OFFW,handW,affW,WEAP,RNG,RNGD,RMK,RAIM,rngMake,rngOk,rmFree,rmCost,rngAim,isRng,shots:()=>shots,shfx:()=>shfx,weaponsEq,doSwap,colBlock,dmgMulMelee,drawTo(c,fa,wd){const o=ctx;ctx=c;try{drawHero(wd||0,0,fa,false,0,1,1,15)}finally{ctx=o}},setIcon,SETC,SETS,heroLook,iconOf,drops2:()=>drops,LTRK,get mRun(){return mRun},mlInfo,meldForge,c3Groups,c3Info,c3Forge,RANK,MW,gainXp,xpNeed,inqSock,maxSock,BTRK,get cut(){return cut},drawCut,showCut,endCut,bigLoot,pickupDrop,CUTS,tels:()=>tels,startWave,FOEART,useLo,nextLo,loSet,storedGear,doSwap2:doSwap,stoneFind,catchUp,bestIl,MEDU,CERB,cerbMuzzle,get decor(){return decor},drawHero,MINO,BOSSES,get enemies(){return enemies},spawnEnemy,get run(){return run},get pl(){return pl},dropLoot,showVictory,unl,UNL,packSave,unpackSave,fbText,logRun,get dprCap(){return dprCap},get DPR(){return DPR},set adaptOn(v){adaptOn=v},ENDLESS,mult,curM,setTint,setBadge,eliteMods,mkLith,mkSkull,lithIcon,reforge,bestIl,sockFx,hurtPlayer,shieldEq,doRoll,get P(){return P},get S(){return S},get F(){return F},get run(){return run},get pl(){return pl},get hook(){return hook},get enemies(){return enemies},get state(){return state},set state(v){state=v},
  toStash,toBag,stashGroups,setBagV:v=>{bagV=v;renderMenu()},allWeap,bagN,SETDROP,setChance,rollRarity,PREV,deepBoss,deepFoe,deepOver,deepDmg,deepSpd,heroPower,powerCheck,closeMenu,bossHp0,DEEP,affSc,setAff,SETSIG,SETP,SETQ,RAR,setPow,affQ,wpnHit,CBURST,allies:()=>allies,spawnAlly,sellVal,bestIl,reforge,MCOL,REC2BB,REC3,R2,recMake,partIcon,PARTS,RECIPES,weaponSolo,recSpecial,updSp2,rcList,mlList,genItem,genGem,mkGem,compile,spawnEnemy,startRun,throwHook,update,render,equipItem,hurt,drops:()=>drops,orbs:()=>orbs,aimHook,startWave,parts:()=>parts,icon,drawWpn,armoryHtml,pad,padPoll,upgrade,upCost,upgradeSection,snapGear,weaponSolo,gemBreak,eqWith,cmpHtml,gemPanel,renderMenu,zones:()=>zones,applySlow,texts:()=>texts,save,switchProf,addProf,curProf,get PROF(){return PROF},get SAVEKEY(){return SAVEKEY},OPT,gy,gyroEv,gyroTick,gyroCenter,aimHit,sfx,sCount,SFX,get AC(){return AC},RELICS,RELIC,mkRelic,relQ,affQ,relicForge,forgeRelic,relicIcon,relicSection,dropRelic,curBi,TRK,mWant,get mCur(){return mCur},get mBuf(){return mBuf},get mFail(){return mFail},get gTrk(){return gTrk},music,openMenu,setTab(t){tab=t;renderMenu()},setSel(s){sel=s;renderMenu()},RECIPES,PARTS,recInfo,recMake,forgeRecipe,recipeSection,stacks,bagN,partIcon,calcDps,set eyeA(v){weyeA=v},NECTAR,drinkNectar,nectarSection,maxSips,pad,setPrompts,projs:()=>projs,joy,colList,hitCol,colSpr,catchAim,losBlocked,carryGems,COLS_,CATCH,coverR,get hook(){return hook}};
 started();
 if(!trial)requestAnimationFrame(frame);
