@@ -331,6 +331,9 @@ body.gctl #hookBtn,body.gctl #rollBtn{animation:gglow 1s infinite}
     <div class="row" style="margin-bottom:10px"><button class="btn sm alt" id="profBtn">PLAYER: <span id="profName"></span></button></div>
     <div id="profPanel" class="hidden" style="margin-bottom:12px;padding:10px;border:2px solid #7fe8d8;border-radius:10px;background:rgba(127,232,216,.08)">
       <div id="profList" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center"></div>
+      <div class="row" style="margin-top:8px"><button class="btn sm alt" id="profDel">REMOVE A PLAYER</button></div>
+      <div id="profMsg" class="hidden" style="margin-top:8px;font-size:14px;font-weight:700;color:#ffd84a"></div>
+      <div id="profAsk" class="row hidden" style="margin-top:8px"><button class="btn sm" id="profYes" style="background:#ff6a5a;color:#07060c">YES, REMOVE</button><button class="btn sm alt" id="profNo">KEEP</button></div>
       <div style="margin-top:10px;font-size:14px;color:#c8c0e0">New player</div>
       <div style="display:flex;justify-content:center;margin-top:6px"><input id="profNew" maxlength="12" placeholder="Name" style="width:170px;padding:6px;border-radius:8px;border:2px solid #7fe8d8;background:#16122a;color:#fff;font-size:16px"></div>
       <div id="profCols" style="display:flex;gap:8px;justify-content:center;margin-top:8px"></div>
@@ -769,7 +772,7 @@ function defaultProfile(){
  return p;
 }
 const COLS=['#ff7ad8','#ffd84a','#7fe8d8','#ff8a3a','#9a6bff','#8fe86a'];
-let PROF=null;const MAXPROF=4;
+let PROF=null;const MAXPROF=6;
 function loadProfiles(){
  let raw=null;try{raw=localStorage.getItem('uwhook_profiles');PROF=JSON.parse(raw||'null')}catch(e){PROF=null}
  const L=PROF&&Array.isArray(PROF.list)?PROF.list:[],ok=L.filter(q=>q&&typeof q==='object'&&typeof q.key==='string'&&/^uwhook_v1/.test(q.key)),c=L[PROF&&PROF.cur];
@@ -784,6 +787,9 @@ function saveProfiles(){try{localStorage.setItem('uwhook_profiles',JSON.stringif
 function curProf(){return PROF.list[PROF.cur]}
 function switchProf(i){save();PROF.cur=i;saveProfiles();location.reload()}
 function addProf(name,col){save();const key='uwhook_v1_'+Date.now().toString(36);PROF.list.push({name,col,key});PROF.cur=PROF.list.length-1;saveProfiles();location.reload()}
+function profInfo(pr){try{const p=JSON.parse(localStorage.getItem(pr.key)||'null');if(p&&p.lvl)return ' (level '+p.lvl+', depth '+((p.depth||0)+1)+')'}catch(e){}return ''}
+/* only the exact keys of that player: the first player's key is also the start of every other key */
+function removeProf(i){if(i===PROF.cur||!PROF.list[i]||PROF.list.length<2)return;const[pr]=PROF.list.splice(i,1);if(i<PROF.cur)PROF.cur--;saveProfiles();for(const k of['','_ok','_bak','_bakT','_bak2','_bak2T','_broken','_try','_new','_msg'])try{localStorage.removeItem(pr.key+k)}catch(e){}}
 /* ================= the save =================
    Kept in the browser under SAVEKEY, plus:
    _ok     spare copy: the last save that started the game without trouble. Used by itself when the save is damaged
@@ -847,7 +853,7 @@ addEventListener('storage',e=>{if(e.key===SAVEKEY&&document.hidden)stale=true});
 function swapSave(t,kind){
  const cur=JSON.stringify(P),b1=SV.get('_bak');if(b1!=null&&SV.set('_bak2',b1))SV.set('_bak2T',SV.get('_bakT')||'0');if(!SV.set('_bak',cur)||!SV.set('_new',''+kind)||!SV.set('',t)){SV.set('',cur);SV.del('_new');return false}
  SV.set('_bakT',''+Date.now());noSave=true;setTimeout(()=>location.reload(),300);return true}
-const BUILD='v34 alpha - 31 Dec 2026';
+const BUILD='v34.1 alpha - 1 Jan 2027';
 let MOIRA=true; /* Moira's Mark, the returning killers. false = a build without them: the death screen still shows who struck the last blow */
 function logRun(win){useRun(win);const l=P.log||(P.log=[]);l.push({dp:(P.depth||0)-(win?1:0),w:run.wave,win:win?1:0,lv:P.lvl,k:run.kills,t:Math.round(run.time||0),by:!win&&run.killer?run.killer.type:undefined});while(l.length>15)l.shift()}
 /* P.use: w = weapons, s = sets, each [seconds in a fight, kills, runs won, runs lost, deepest win, damage taken in full health bars]; f = how many were found. A run counts for what was used most in it */
@@ -6488,12 +6494,20 @@ function frame(ts){
 let vicMsg='';loadProfiles();P=loadProfile();if(P.vic!=null){if(P.vic===(P.depth||0)){P.depth=(P.depth||0)+1;P.best=Math.max(P.best||0,BOSS_EVERY);vicMsg='You beat the boss before you left. Depth '+(P.depth+1)+' is open'}delete P.vic}
 (function(){
  let pick=COLS[0];const cols=$('#profCols'),list=$('#profList');
+ let del=false,ask=-1;
+ const say=t=>{const m=$('#profMsg');m.textContent=t||'';m.classList.toggle('hidden',!t)};
+ const full=()=>PROF.list.length>=MAXPROF?MAXPROF+' of '+MAXPROF+' players on this device. Remove one to add another.':'';
  const renderP=()=>{$('#profName').textContent=curProf().name;$('#profName').style.color=curProf().col;
-  list.innerHTML='';PROF.list.forEach((pr,i)=>{const b=document.createElement('button');b.className='btn sm'+(i===PROF.cur?'':' alt');if(i===PROF.cur){b.style.background=pr.col;b.style.color='#07060c'}else{b.style.background='#1c1630';b.style.color=pr.col}b.textContent=pr.name+(i===PROF.cur?' (now)':'');b.onclick=()=>{if(i!==PROF.cur)switchProf(i)};list.appendChild(b)})};
+  list.innerHTML='';PROF.list.forEach((pr,i)=>{const b=document.createElement('button'),now=i===PROF.cur,x=del&&!now;b.className='btn sm'+(now?'':' alt');if(now){b.style.background=pr.col;b.style.color='#07060c'}else{b.style.background=x?'#4a1620':'#1c1630';b.style.color=pr.col}if(del&&now)b.style.opacity='.45';b.textContent=(x?'\u2715 ':'')+pr.name+(now?' (now)':'');b.onclick=()=>{if(del){if(now)say('You are playing as '+pr.name+'. Switch to another player first.');else{ask=i;say('Remove '+pr.name+profInfo(pr)+'? Gear and progress are deleted for good.');$('#profAsk').classList.remove('hidden')}return}if(!now)switchProf(i)};list.appendChild(b)});
+  $('#profDel').textContent=del?'CANCEL':'REMOVE A PLAYER';$('#profDel').classList.toggle('hidden',PROF.list.length<2)};
+ const calm=()=>{del=false;ask=-1;$('#profAsk').classList.add('hidden');say(full());renderP()};
+ $('#profDel').onclick=()=>{if(del){calm();return}del=true;say('Tap the player you want to remove.');renderP()};
+ $('#profNo').onclick=calm;
+ $('#profYes').onclick=()=>{const pr=PROF.list[ask];if(!pr)return calm();removeProf(ask);calm();say(pr.name+' was removed.')};
  cols.innerHTML='';COLS.forEach(c=>{const b=document.createElement('button');b.style.cssText='width:30px;height:30px;border-radius:50%;border:3px solid '+(c===pick?'#fff':'transparent')+';background:'+c+';cursor:pointer';b.onclick=()=>{pick=c;[...cols.children].forEach((x,k)=>x.style.borderColor=COLS[k]===pick?'#fff':'transparent')};cols.appendChild(b)});
- $('#profBtn').onclick=()=>$('#profPanel').classList.toggle('hidden');
- $('#profAdd').onclick=()=>{const n=($('#profNew').value||'').trim();if(!n){toast('Type a name first','#ffd84a');return}if(PROF.list.length>=MAXPROF){toast('Max '+MAXPROF+' players on one device','#ffd84a');return}addProf(n,pick)};
- renderP();
+ $('#profBtn').onclick=()=>{$('#profPanel').classList.toggle('hidden');calm()};
+ $('#profAdd').onclick=()=>{const n=($('#profNew').value||'').trim();if(!n){say('Type a name first');return}if(PROF.list.length>=MAXPROF){say(full());return}addProf(n,pick)};
+ calm();
 })();
 P.ulSeen=P.ulSeen||{};for(const k in UNL)if((P.depth||0)>UNL[k])P.ulSeen[k]=1;
 if(!P.gift1){P.gift1=1;for(const wt of[pick(['labrys','cleaver2','broadsword','maul']),pick(['kopis','cleaver','dagger'])])if(bagN()<BAG)P.bag.push(genItem(Math.max(2,P.best||1),{rar:'magic',slot:'weapon',wt}));save()}
