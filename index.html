@@ -48,6 +48,7 @@ input,textarea{user-select:text;-webkit-user-select:text;touch-action:auto}
 #bagBtn i{position:absolute;right:-6px;top:-6px;width:18px;height:18px;border-radius:50%;background:#ff3b3b;border:2px solid #000}
 #bossBar{position:absolute;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 100px);transform:translateX(-50%);width:min(64vw,400px);text-align:center}
 #bossName{font-size:20px;color:#ff7a5a}
+#bossBar.low{top:auto;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 225px)}
 #bossBar .bb{height:14px;border:3px solid #000;background:#2a1018;box-shadow:3px 3px 0 #000;overflow:hidden;margin-top:2px}
 #bossRes{font-size:15px;color:#e8e2ff;margin-top:3px;min-height:0}
 #bossFill{display:block;height:100%;width:100%;background:linear-gradient(#ff9a5a,#d1381e)}
@@ -219,6 +220,7 @@ body.pad #hookBtn{opacity:.28}
 @media (orientation:landscape) and (max-height:560px){
  #bossBar{top:max(8px,env(safe-area-inset-top));width:min(36vw,340px)}
  #bossName{font-size:16px}
+ #bossBar.low{top:auto;bottom:max(8px,env(safe-area-inset-bottom))}
  #toasts{top:calc(max(10px,env(safe-area-inset-top)) + 96px);max-width:40vw}
  #waveTxt{font-size:18px}
  #hookBtn{width:84px;height:84px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 10px)}
@@ -861,7 +863,7 @@ addEventListener('storage',e=>{if(e.key===SAVEKEY&&document.hidden)stale=true});
 function swapSave(t,kind){
  const cur=JSON.stringify(P),b1=SV.get('_bak');if(b1!=null&&SV.set('_bak2',b1))SV.set('_bak2T',SV.get('_bakT')||'0');if(!SV.set('_bak',cur)||!SV.set('_new',''+kind)||!SV.set('',t)){SV.set('',cur);SV.del('_new');return false}
  SV.set('_bakT',''+Date.now());noSave=true;setTimeout(()=>location.reload(),300);return true}
-const BUILD='v35 alpha - 1 Jan 2027';
+const BUILD='v35.1 alpha - 2 Jan 2027';
 let MOIRA=true; /* Moira's Mark, the returning killers. false = a build without them: the death screen still shows who struck the last blow */
 function logRun(win){useRun(win);const l=P.log||(P.log=[]);l.push({dp:(P.depth||0)-(win?1:0),w:run.wave,win:win?1:0,lv:P.lvl,k:run.kills,t:Math.round(run.time||0),by:!win&&run.killer?run.killer.type:undefined});while(l.length>15)l.shift()}
 /* P.use: w = weapons, s = sets, each [seconds in a fight, kills, runs won, runs lost, deepest win, damage taken in full health bars]; f = how many were found. A run counts for what was used most in it */
@@ -1529,10 +1531,17 @@ function bigSpot(q,p,L,R,T0,B){const e=q.e,F=faceBox(e),H={x0:pl.x-24,x1:pl.x+24
  let best=q.spot!=null&&!cost(C[q.spot])?q.spot:-1;if(best<0){let m=1e18;C.forEach((c,i)=>{const v=cost(c);if(v<m){m=v;best=i}})}q.spot=best;return{x:C[best][0],y:C[best][1],cost:cost(C[best])}}
 /* an own layer above the dot pattern and the vignette, so that the bubbles stay bright. Hidden when nobody talks */
 let sayOn=false;
+/* the boss bar sits at the top. When it would lie over the boss's face it moves to a place above the buttons, and back when the face is clear */
+let barHome=null;
+function bossBarPlace(b){const el=$('#bossBar');if(!b){el.classList.remove('low');return}
+ if(!barHome||barHome.W!==W||barHome.H!==H||barHome.n!==el.textContent){el.classList.remove('low');const q=el.getBoundingClientRect();if(!q.height)return;barHome={l:q.left,r:q.right,t:q.top,b:q.bottom,W,H,n:el.textContent}}
+ const F=faceBox(b),low=el.classList.contains('low'),m=low?18:0,X=v=>(v-camX)*Z+W/2,Y=v=>(v-camY)*Z+H/2,
+  on=X(F.x1)>barHome.l-m&&X(F.x0)<barHome.r+m&&Y(F.y1)>barHome.t-m&&Y(F.y0)<barHome.b+m;
+ if(on!==low)el.classList.toggle('low',on)}
 function drawSays(){const C=$('#sayc'),on=state!=='dead'&&state!=='title'&&says.some(q=>q.t>=0);if(on!==sayOn){sayOn=on;C.style.display=on?'block':'none'}if(!on)return;
  const k=Math.min(2,DPR),pw=Math.round(W*k),ph=Math.round(H*k),main=ctx;if(C.width!==pw||C.height!==ph){C.width=pw;C.height=ph}
  try{ctx=C.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,pw,ph);ctx.setTransform(k*Z,0,0,k*Z,k*(W/2-camX*Z),k*(H/2-camY*Z));ctx.lineJoin='round';drawSays1()}finally{ctx=main}}
-function drawSays1(){const vw=W/Z,vh=H/Z,wide=W>H,L=camX-vw/2+8,R=camX+vw/2-8,T0=camY-vh/2+(wide?62:run.boss||run.mini?176:118)/Z,B=camY+vh/2-(wide?20:190)/Z,put=[];
+function drawSays1(){const vw=W/Z,vh=H/Z,wide=W>H,L=camX-vw/2+8,R=camX+vw/2-8,low=$('#bossBar').classList.contains('low'),T0=camY-vh/2+(wide?62:(run.boss||run.mini)&&!low?176:118)/Z,B=camY+vh/2-(wide?low?84:20:low?300:190)/Z,put=[];
  for(const q of says){if(q.t<0)continue;const e=q.e,p=sayPic(q),F=FOE[e.type],big=e.boss||e.def.mini,top=e.y-(big?e.r*2.3:F?F.th*1.1+(e.gr?46:30):e.r*1.2+(e.gr?50:22));
   const a=Math.min(1,q.t/.16),out=Math.min(1,(q.life-q.t)/(q.ooh?.9:.3)),s=a<1?.3+.7*a+.18*Math.sin(a*Math.PI):1;let x=clamp(e.x,L+p.w/2,R-p.w/2),y=clamp(top-p.h-12,T0,B-p.h);if(big){const z=bigSpot(q,p,L,R,T0,B);x=z.x;y=z.y;q.hit=z.cost}
   for(const o of put)if(Math.abs(o.x-x)<(o.w+p.w)/2&&y<o.y+o.h+6&&y+p.h>o.y-6)y=o.y-p.h-8>T0?o.y-p.h-8:o.y+o.h+8;
@@ -5798,7 +5807,7 @@ function updHud(){
  setTxt('waveTxt',run.victoryT>0?'VICTORY!':run.boss?'BOSS FIGHT':run.active?'WAVE '+run.wave+'/'+BOSS_EVERY+' - '+(enemies.length+run.queue.length+stN()+(run.nem?run.nem.l.length:0))+' LEFT':(run.wave?'WAVE '+run.wave+' CLEARED':'GET READY'));
  const cdp=hook.cd>0?Math.min(100,hook.cd/hook.cdMax*100):0;
  {const pv=cdp.toFixed(1);if(hc.hp!==pv){hc.hp=pv;$('#hookBtn').style.setProperty('--p',pv)}const rd=cdp===0&&hook.st==='idle';if(hc.hr!==rd){hc.hr=rd;$('#hookBtn').classList.toggle('ready',rd)}}
- const b=run.boss||run.mini&&!run.mini.dead&&run.mini;$('#bossBar').classList.toggle('hidden',!b);if(b){setTxt('bossName',b.gr?b.def.n.split(',')[0]+' - rank '+NEM.rom[b.gr.r]+', killed you '+nemTimes(b.gr):b.def.n);setTxt('bossRes',resTxt(b).trim());setW('bossFill',Math.max(0,b.hp/b.mhp*100))}
+ const b=run.boss||run.mini&&!run.mini.dead&&run.mini;$('#bossBar').classList.toggle('hidden',!b);if(b){setTxt('bossName',b.gr?b.def.n.split(',')[0]+' - rank '+NEM.rom[b.gr.r]+', killed you '+nemTimes(b.gr):b.def.n);setTxt('bossRes',resTxt(b).trim());setW('bossFill',Math.max(0,b.hp/b.mhp*100))}bossBarPlace(b);
  $('#bagDot').classList.toggle('hidden',P.points<=0&&!P.lootNew);
 }
 function liveDps(){
@@ -6617,7 +6626,7 @@ pl={x:0,y:0,face:0,r:15,hp:1,inv:0,flash:0,swing:0,hand:0,swingSide:1,roll:null,
 run={wave:0,kills:0,souls:0,queue:[],active:false,boss:null,time:0,rest:1,dmg:mkDmg(),deb:[],bolt:[],rem:[],haz:[],hzT:0,mini:null,ring:null};
 try{if(MOIRA&&(P.gr||[]).reduce((n,g)=>n+nemFix(g),0))save()}catch(e){ERRS.push('killers '+e.message)}
 window.__dbg={ctlCard,gdLook,tutOn,gy,OPT1:OPT,getState:()=>state,mPlay,giLook,rollWt1:rollWt,miniGr,nemName1:nemName,TRUE,MINI,TF,miniPick,miniHp,baits,trueOn,holdHero,updHaz,WBLK,drakZone,LITH,LOOTTIP,moveHint,lootBetter,toast,spawnDrop1:spawnDrop,fxText1:fxText,updHud1:updHud,raPlan,reforgeAll,raHtml,rfCost,kill:kill,logRun1:logRun,THAN,twinOn,useText,useOf,useKeys,fbText1:fbText,rngShots:()=>shots,equipItem1:equipItem,drawHero1:drawHero,allC31:()=>allC3(),recBases1:recBases,itemLines1:itemLines,rollMax,phalanx,lungeOn,gripOf,ECHI,PYRR,SETICON,pen,doSwing,thornDmg,bloodThorns,BLOOD,thornsHit,calcDps1:calcDps,mus:()=>({mCur,mFail,mBuf,mBad,mBusy}),mLoad,get PROF(){return PROF},fixSave,save,canTake,sweepLoot,started,get BOOTED(){return BOOTED},get healed(){return healed},nemFix,nemId,get MOIRA(){return MOIRA},set MOIRA(v){MOIRA=v},nemOn,nemTurn,killerBox,NEM,blame,grudgePlan,spawnGrudge,revenge,foeFace,foesTab,die,setPal,redT,hurtPlayer1:hurtPlayer,get PAL(){return PAL},INTRO,soft,REALMS,PROMA,HIPP,DRAK,ERIN,KYKL,EMPU,REM,splitUp,leave,sinkRemains,shieldOff,rockLand,applyHook1:applyHook,IATROS,NEKRO,CURSES,THEME,wavePlan,themeWave,lastStand,foeOn,raiseDead,curseHero,startWave,drawCut,clearCut,killE:kill,GROW,gemK,thornFire,thornsHit,gemBreak,applyHook,c3Info,c3Make,c3Key,c3Val,c3Gain,allC3,MW,mlPick,mlPw,mlOpen,UPD,updCheck,OFFW,handW,affW,WEAP,RNG,RNGD,RMK,RAIM,rngMake,rngOk,rmFree,rmCost,rngAim,isRng,shots:()=>shots,shfx:()=>shfx,weaponsEq,doSwap,colBlock,dmgMulMelee,drawTo(c,fa,wd){const o=ctx;ctx=c;try{drawHero(wd||0,0,fa,false,0,1,1,15)}finally{ctx=o}},setIcon,SETC,SETS,heroLook,iconOf,drops2:()=>drops,LTRK,get mRun(){return mRun},mlInfo,meldForge,c3Groups,c3Info,c3Forge,RANK,MW,gainXp,xpNeed,inqSock,maxSock,BTRK,get cut(){return cut},drawCut,showCut,endCut,bigLoot,pickupDrop,CUTS,tels:()=>tels,startWave,FOEART,useLo,nextLo,loSet,storedGear,doSwap2:doSwap,stoneFind,catchUp,bestIl,MEDU,CERB,cerbMuzzle,get decor(){return decor},drawHero,MINO,BOSSES,get enemies(){return enemies},spawnEnemy,get run(){return run},get pl(){return pl},dropLoot,showVictory,unl,UNL,packSave,unpackSave,fbText,logRun,get dprCap(){return dprCap},get DPR(){return DPR},set adaptOn(v){adaptOn=v},ENDLESS,mult,curM,setTint,setBadge,eliteMods,mkLith,mkSkull,lithIcon,reforge,bestIl,sockFx,hurtPlayer,shieldEq,doRoll,get P(){return P},get S(){return S},get F(){return F},get run(){return run},get pl(){return pl},get hook(){return hook},get enemies(){return enemies},get state(){return state},set state(v){state=v},
- toStash,toBag,stashGroups,setBagV:v=>{bagV=v;renderMenu()},allWeap,bagN,SETDROP,setChance,rollRarity,PREV,deepBoss,deepFoe,deepOver,deepDmg,deepSpd,heroPower,powerCheck,closeMenu,bossHp0,DEEP,affSc,setAff,SETSIG,SETP,SETQ,RAR,setPow,affQ,wpnHit,CBURST,allies:()=>allies,spawnAlly,sellVal,bestIl,reforge,MCOL,REC2BB,REC3,R2,recMake,partIcon,PARTS,RECIPES,weaponSolo,recSpecial,updSp2,rcList,mlList,genItem,genGem,mkGem,compile,spawnEnemy,startRun,throwHook,update,render,equipItem,hurt,drops:()=>drops,orbs:()=>orbs,aimHook,startWave,parts:()=>parts,icon,drawWpn,armoryHtml,pad,padPoll,upgrade,upCost,upgradeSection,snapGear,weaponSolo,gemBreak,eqWith,cmpHtml,gemPanel,renderMenu,zones:()=>zones,applySlow,says:()=>says,say,view:()=>({w:W/Z,h:H/Z}),bigSpot,faceBox,sayPic,BARKS,sayMark,moiraSay,MOIRAS,SAY,SAYC,spawnGrudge,texts:()=>texts,save,switchProf,addProf,curProf,get PROF(){return PROF},get SAVEKEY(){return SAVEKEY},OPT,gy,gyroEv,gyroTick,gyroCenter,aimHit,sfx,sCount,SFX,get AC(){return AC},RELICS,RELIC,mkRelic,relQ,affQ,relicForge,forgeRelic,relicIcon,relicSection,dropRelic,curBi,TRK,mWant,get mCur(){return mCur},get mBuf(){return mBuf},get mFail(){return mFail},get gTrk(){return gTrk},music,openMenu,setTab(t){tab=t;renderMenu()},setSel(s){sel=s;renderMenu()},RECIPES,PARTS,recInfo,recMake,forgeRecipe,recipeSection,stacks,bagN,partIcon,calcDps,set eyeA(v){weyeA=v},NECTAR,drinkNectar,nectarSection,maxSips,pad,setPrompts,projs:()=>projs,joy,colList,hitCol,colSpr,catchAim,losBlocked,carryGems,COLS_,CATCH,coverR,get hook(){return hook}};
+ toStash,toBag,stashGroups,setBagV:v=>{bagV=v;renderMenu()},allWeap,bagN,SETDROP,setChance,rollRarity,PREV,deepBoss,deepFoe,deepOver,deepDmg,deepSpd,heroPower,powerCheck,closeMenu,bossHp0,DEEP,affSc,setAff,SETSIG,SETP,SETQ,RAR,setPow,affQ,wpnHit,CBURST,allies:()=>allies,spawnAlly,sellVal,bestIl,reforge,MCOL,REC2BB,REC3,R2,recMake,partIcon,PARTS,RECIPES,weaponSolo,recSpecial,updSp2,rcList,mlList,genItem,genGem,mkGem,compile,spawnEnemy,startRun,throwHook,update,render,equipItem,hurt,drops:()=>drops,orbs:()=>orbs,aimHook,startWave,parts:()=>parts,icon,drawWpn,armoryHtml,pad,padPoll,upgrade,upCost,upgradeSection,snapGear,weaponSolo,gemBreak,eqWith,cmpHtml,gemPanel,renderMenu,zones:()=>zones,applySlow,says:()=>says,say,bossBarPlace,view:()=>({w:W/Z,h:H/Z}),bigSpot,faceBox,sayPic,BARKS,sayMark,moiraSay,MOIRAS,SAY,SAYC,spawnGrudge,texts:()=>texts,save,switchProf,addProf,curProf,get PROF(){return PROF},get SAVEKEY(){return SAVEKEY},OPT,gy,gyroEv,gyroTick,gyroCenter,aimHit,sfx,sCount,SFX,get AC(){return AC},RELICS,RELIC,mkRelic,relQ,affQ,relicForge,forgeRelic,relicIcon,relicSection,dropRelic,curBi,TRK,mWant,get mCur(){return mCur},get mBuf(){return mBuf},get mFail(){return mFail},get gTrk(){return gTrk},music,openMenu,setTab(t){tab=t;renderMenu()},setSel(s){sel=s;renderMenu()},RECIPES,PARTS,recInfo,recMake,forgeRecipe,recipeSection,stacks,bagN,partIcon,calcDps,set eyeA(v){weyeA=v},NECTAR,drinkNectar,nectarSection,maxSips,pad,setPrompts,projs:()=>projs,joy,colList,hitCol,colSpr,catchAim,losBlocked,carryGems,COLS_,CATCH,coverR,get hook(){return hook}};
 started();
 if(!trial)requestAnimationFrame(frame);
 })();
