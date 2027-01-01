@@ -345,9 +345,9 @@ body.gctl #hookBtn,body.gctl #rollBtn{animation:gglow 1s infinite}
       <div id="profMsg" class="hidden" style="margin-top:8px;font-size:14px;font-weight:700;color:#ffd84a"></div>
       <div id="profAsk" class="row hidden" style="margin-top:8px"><button class="btn sm" id="profYes" style="background:#ff6a5a;color:#07060c">YES, REMOVE</button><button class="btn sm alt" id="profNo">KEEP</button></div>
       <div style="margin-top:10px;font-size:14px;color:#c8c0e0">New player</div>
-      <div style="display:flex;justify-content:center;margin-top:6px"><input id="profNew" maxlength="12" placeholder="Name" style="width:170px;padding:6px;border-radius:8px;border:2px solid #7fe8d8;background:#16122a;color:#fff;font-size:16px"></div>
+      <div style="display:flex;justify-content:center;margin-top:6px"><input id="profNew" maxlength="20" placeholder="Name" style="width:240px;max-width:80vw;padding:6px;border-radius:8px;border:2px solid #7fe8d8;background:#16122a;color:#fff;font-size:16px"></div>
       <div id="profCols" style="display:flex;gap:8px;justify-content:center;margin-top:8px"></div>
-      <div class="row" style="margin-top:8px"><button class="btn sm" id="profAdd">ADD PLAYER</button></div>
+      <div class="row" style="margin-top:8px"><button class="btn sm" id="profAdd">ADD PLAYER</button><button class="btn sm alt" id="profRen">RENAME ME</button></div>
     </div>
     <div class="row"><button class="btn" id="startBtn">DESCEND</button><button class="btn alt" id="titleBag">GEAR &amp; FORGE</button></div>
     <div class="row" style="margin-top:10px"><button class="btn sm alt" id="titleOpts">SETTINGS</button><button class="btn sm alt" id="titleTools">SAVE &amp; FEEDBACK</button><button class="btn sm" id="titleShare">SHARE GAME</button><button class="btn sm alt upd">CHECK FOR UPDATE</button></div>
@@ -367,6 +367,7 @@ body.gctl #hookBtn,body.gctl #rollBtn{animation:gglow 1s infinite}
       <button class="btn sm" data-o="snd"></button><button class="btn sm" data-o="mus"></button>
       <div id="oMus"><div class="ln">MUSIC PLAYS</div><div id="oTrk"></div><button class="btn sm alt" id="oVol"></button><div class="ln" id="oNow"></div></div>
       <button class="btn sm" data-o="aim"></button><button class="btn sm" data-o="gyro"></button><button class="btn sm" id="oTut"></button>
+      <button class="btn sm alt" id="oPad">CONTROLLER BUTTONS</button><div id="oPadPic" class="hidden" style="width:100%;max-width:520px"></div>
       <p style="margin:0;max-width:300px;font-size:13px;color:#a89cc8">Gyro: tilt the phone to point the hook. The way you hold it when the run starts is the middle.</p>
       <button class="btn sm alt" id="oFull">FULL SCREEN</button>
       <button class="btn sm" id="oShare">SHARE GAME</button>
@@ -863,7 +864,7 @@ addEventListener('storage',e=>{if(e.key===SAVEKEY&&document.hidden)stale=true});
 function swapSave(t,kind){
  const cur=JSON.stringify(P),b1=SV.get('_bak');if(b1!=null&&SV.set('_bak2',b1))SV.set('_bak2T',SV.get('_bakT')||'0');if(!SV.set('_bak',cur)||!SV.set('_new',''+kind)||!SV.set('',t)){SV.set('',cur);SV.del('_new');return false}
  SV.set('_bakT',''+Date.now());noSave=true;setTimeout(()=>location.reload(),300);return true}
-const BUILD='v35.1 alpha - 2 Jan 2027';
+const BUILD='v35.3 alpha - 2 Jan 2027';
 let MOIRA=true; /* Moira's Mark, the returning killers. false = a build without them: the death screen still shows who struck the last blow */
 function logRun(win){useRun(win);const l=P.log||(P.log=[]);l.push({dp:(P.depth||0)-(win?1:0),w:run.wave,win:win?1:0,lv:P.lvl,k:run.kills,t:Math.round(run.time||0),by:!win&&run.killer?run.killer.type:undefined});while(l.length>15)l.shift()}
 /* P.use: w = weapons, s = sets, each [seconds in a fight, kills, runs won, runs lost, deepest win, damage taken in full health bars]; f = how many were found. A run counts for what was used most in it */
@@ -2339,7 +2340,7 @@ function padPoll(){
  const gps=navigator.getGamepads?navigator.getGamepads():[];let g=null;
  for(const x of gps)if(x&&x.connected){g=x;break}
  if(!g){pad.ax=pad.ay=pad.rx=pad.ry=0;return}
- if(g.id!==pad.id){pad.id=g.id;pad.ps=/playstation|dualshock|dualsense|054c|sony|wireless controller/i.test(g.id)&&!/xbox|8bitdo|xinput/i.test(g.id);setPrompts()}
+ if(g.id!==pad.id){pad.id=g.id;pad.gdAt=performance.now();pad.ps=/playstation|dualshock|dualsense|054c|sony|wireless controller/i.test(g.id)&&!/xbox|8bitdo|xinput/i.test(g.id);setPrompts()}
  const dz=v=>Math.abs(v)<.2?0:v,b=i=>!!(g.buttons[i]&&(g.buttons[i].pressed||g.buttons[i].value>.5));
  let ax=dz(g.axes[0]||0),ay=dz(g.axes[1]||0);
  if(b(12))ay=-1;if(b(13))ay=1;if(b(14))ax=-1;if(b(15))ax=1;
@@ -2348,12 +2349,13 @@ function padPoll(){
  const cur=[];for(let i=0;i<g.buttons.length;i++)cur.push(b(i));
  const prev=pad.prev,pr=i=>cur[i]&&!prev[i];pad.prev=cur;
  if((l>0||pad.rx||pad.ry||cur.some(x=>x))&&!pad.active){pad.active=true;document.body.classList.add('pad');setPrompts()}
+ if(pad.active&&state==='play'&&run&&!cut&&tutOn()&&P.tut.k.ctl&&!P.tut.k.pad&&padHere()){P.tut.k.ctl=0;pad.gdAt=performance.now();ctlCard();return}
  if(state!==pad.st){pad.st=state;pad.stT=performance.now()}
  const menuOpen=!$('#menu').classList.contains('hidden');
  if(menuOpen){
   if(pr(1)||pr(9))closeMenu();
   else if(pr(4)||pr(5)){const TB=['gear','skills','forge'];disarm();if(MOIRA)TB.push('foes');tab=TB[(TB.indexOf(tab)+(pr(5)?1:TB.length-1))%TB.length];renderMenu();$('#tabBody').scrollTop=0}
- }else if(state==='guide'){if(pr(0)||pr(9))$('#guide [data-g="ok"]').click();else if(pr(1))$('#guide .alt').click();
+ }else if(state==='guide'){if(performance.now()-(pad.gdAt||0)<800){}else if(pr(0)||pr(9))$('#guide [data-g="ok"]').click();else if(pr(1))$('#guide .alt').click();
  }else if(cut){if(cur.some((x,i)=>x&&!prev[i]))skipCut();
  }else if(state==='play'){
   if(pr(0)||pr(5)||pr(7))throwHook();
@@ -6413,14 +6415,15 @@ function ctlCard(){
  const gp=padHere(),touch=!gp&&(navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches),row=(i,c,t,x)=>'<div class="gr"><div class="gi" style="--b:'+c+'">'+i+'</div><div><b class="bang">'+t+'</b>'+x+'</div></div>',key=(k,t)=>touch?t:t+' <span style="color:#ffd84a">['+k+']</span>';
  const hk='Pulls enemies in to you. <span style="color:#ffd84a">Use it all the time.</span>',at='Your weapon swings by itself. Just get close.';
  gdShow('<h2 class="bang">HOW TO PLAY</h2>'+(gp?padPic()+'<div class="grs">'+row(SVGH,'#ffd84a','HOOK',hk)+row('⚔️','#ff9a6a','ATTACK',at)+'</div>':
-  '<div class="grs">'+row('🕹️','#9fb4ff',key('WASD','MOVE'),touch?'Drag anywhere on the left side.':'Or the arrow keys.')+
+  '<div class="grs">'+row('🕹️','#9fb4ff',key('WASD','MOVE'),touch?'Drag on the left side. <span style=\'color:#7fe8d8\'>Controller? Press a button on it.</span>':'Or the arrow keys.')+
   row('⚔️','#ff9a6a','ATTACK',at)+row(SVGH,'#ffd84a',key('SPACE','HOOK'),hk)+
   row('🎯','#c9a8ff','AIM THE HOOK','It takes the closest enemy. Move toward another one to pick him instead.')+
   row(SVGR,'#7fe8d8',key('SHIFT','ROLL'),'Dodges every hit while you roll.')+row('🎒','#ffd84a',key('B','BAG'),'Put on what you find.')+'</div>')+
   '<div class="gy" id="gGy" style="display:none"><b>GYRO AIM IS ON.</b> Tilt the phone to aim the hook. You can turn it off in Settings.</div>'+gdGo('LET’S GO'),'ctl');
  document.body.classList.toggle('gctl',touch);gdGyro()}
+$('#oPad').onclick=()=>{padHere();const d=$('#oPadPic');d.innerHTML=padPic();d.classList.toggle('hidden')};
 function gdGyro(){const e=$('#gGy');if(e)e.style.display=OPT.gyro&&gy.ok&&!padHere()?'':'none'}
-$('#guide').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;const w=$('#guide').dataset.w,g=b.dataset.g;if(P.tut)P.tut.k[w]=1;gdClose();
+$('#guide').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;const w=$('#guide').dataset.w,g=b.dataset.g;if(P.tut){P.tut.k[w]=1;if(w==='ctl'&&padHere())P.tut.k.pad=1}gdClose();
  if(g==='skip')tutOff();else if(g==='ok'&&w==='lo'){tab='gear';bagV='bag';sel=null;openMenu('play');const q=$('#tabBody [data-a="useLo"][data-i="'+(((P.lo||0)+1)%NLO)+'"]');if(q){q.classList.add('gglow');q.scrollIntoView({block:'center'})}}save()});
 /* between two waves: something better of a kind he has not put on yet? The bag opens with it glowing */
 function gdLook(){
@@ -6592,6 +6595,7 @@ let vicMsg='';loadProfiles();P=loadProfile();if(P.vic!=null){if(P.vic===(P.depth
  $('#profYes').onclick=()=>{const pr=PROF.list[ask];if(!pr)return calm();removeProf(ask);calm();say(pr.name+' was removed.')};
  cols.innerHTML='';COLS.forEach(c=>{const b=document.createElement('button');b.style.cssText='width:30px;height:30px;border-radius:50%;border:3px solid '+(c===pick?'#fff':'transparent')+';background:'+c+';cursor:pointer';b.onclick=()=>{pick=c;[...cols.children].forEach((x,k)=>x.style.borderColor=COLS[k]===pick?'#fff':'transparent')};cols.appendChild(b)});
  $('#profBtn').onclick=()=>{$('#profPanel').classList.toggle('hidden');calm()};
+ $('#profRen').onclick=()=>{const n=($('#profNew').value||'').trim();if(!n){say('Type your new name first');return}calm();curProf().name=n;saveProfiles();$('#profNew').value='';renderP();say('You are now '+n+'. Everything else is kept.')};
  $('#profAdd').onclick=()=>{const n=($('#profNew').value||'').trim();if(!n){say('Type a name first');return}if(PROF.list.length>=MAXPROF){say(full());return}addProf(n,pick)};
  calm();
 })();
