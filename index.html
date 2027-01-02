@@ -139,6 +139,9 @@ body.pad #rollBtn{opacity:.28}
 #tabs{display:flex;gap:6px;padding:8px 8px 0;background:#15101f}
 #tabs button{flex:1;white-space:nowrap;min-width:0;font:400 min(19px,4.5vw) Bangers,Impact,sans-serif;letter-spacing:.05em;border:3px solid #000;border-bottom:0;background:#3a2f5a;color:#cfc6ee;padding:6px 4px;border-radius:6px 6px 0 0;touch-action:manipulation}
 #tabs button.on{background:var(--y);color:#000}
+@keyframes spg{0%,100%{box-shadow:0 0 0 2px #000,0 0 4px 2px #8fe86a}50%{box-shadow:0 0 0 2px #000,0 0 14px 6px #8fe86a}}
+.spcall{animation:spg 1.3s ease-in-out infinite}#tabs button.spcall:not(.on){background:#2f7a2a;color:#fff}
+#spBar{display:block;width:calc(100% - 20px);margin:10px auto;padding:9px 8px;font:400 19px Bangers,Impact,sans-serif;letter-spacing:.04em;color:#07060c;background:#8fe86a;border:3px solid #000;border-radius:10px}
 #tabBody{flex:1;overflow-y:auto;overflow-x:hidden;padding:10px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 #dtl{border-top:3px solid #000;background:#1a1429;padding:8px 10px;max-height:44%;overflow-y:auto;touch-action:pan-y}
 .eqgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
@@ -606,6 +609,9 @@ const TREES=[
   {id:'c5',n:'Twin Barbs',d:'Hook hits +1 extra enemy',fx:{extra:1}}]}
 ];
 const MAXRANK=3;
+const spFree=()=>P&&P.points>0&&TREES.some(t=>t.nodes.some(n=>(P.skills[n.id]||0)<MAXRANK))?P.points:0,spWord=n=>n+' skill point'+(n===1?'':'s')+' to use';
+function spCall(){const n=spFree();for(const q of['#titleBag','#deadBag']){const b=$(q);if(!b)continue;b.classList.toggle('spcall',!!n);b.textContent=n?'GEAR & FORGE - '+spWord(n):'GEAR & FORGE'}
+ const tb=document.querySelector('#tabs [data-tab="skills"]');if(tb)tb.classList.toggle('spcall',!!n)}
 const EN={
  shade:{n:'Shade',r:13,hp:26,spd:62,dmg:7,xp:6,souls:[1,2],col:'#9fd4ff',dk:'#4a78b8',mass:1},
  spitter:{n:'Wailing Soul',r:12,hp:20,spd:50,dmg:8,xp:8,souls:[2,3],col:'#d0a8ff',dk:'#6a3fb0',mass:1},
@@ -864,7 +870,7 @@ addEventListener('storage',e=>{if(e.key===SAVEKEY&&document.hidden)stale=true});
 function swapSave(t,kind){
  const cur=JSON.stringify(P),b1=SV.get('_bak');if(b1!=null&&SV.set('_bak2',b1))SV.set('_bak2T',SV.get('_bakT')||'0');if(!SV.set('_bak',cur)||!SV.set('_new',''+kind)||!SV.set('',t)){SV.set('',cur);SV.del('_new');return false}
  SV.set('_bakT',''+Date.now());noSave=true;setTimeout(()=>location.reload(),300);return true}
-const BUILD='v35.3 alpha - 2 Jan 2027';
+const BUILD='v35.4 alpha - 2 Jan 2027';
 let MOIRA=true; /* Moira's Mark, the returning killers. false = a build without them: the death screen still shows who struck the last blow */
 function logRun(win){useRun(win);const l=P.log||(P.log=[]);l.push({dp:(P.depth||0)-(win?1:0),w:run.wave,win:win?1:0,lv:P.lvl,k:run.kills,t:Math.round(run.time||0),by:!win&&run.killer?run.killer.type:undefined});while(l.length>15)l.shift()}
 /* P.use: w = weapons, s = sets, each [seconds in a fight, kills, runs won, runs lost, deepest win, damage taken in full health bars]; f = how many were found. A run counts for what was used most in it */
@@ -1070,6 +1076,7 @@ function hurtPlayer(raw,src,type,by){
  return true;
 }
 function deadHint(){
+ spCall();
  const k=Object.keys(UNL).sort((a,b)=>UNL[a]-UNL[b]).find(k=>!unl(k)),n=k?UNL[k]-(P.depth||0):0;
  return '<div style="margin-top:10px;font-size:14px;color:#a89cc8">Your gear, levels and souls are saved - you start the next run stronger.</div>'+(P.lootNew?'<div style="margin-top:6px;font-size:14px;color:#8fe86a"><b>There is better gear in your bag.</b> Put it on before you go down again.</div>':'')+(bagN()>=BAG?'<div style="margin-top:6px;font-size:14px;color:#ff9a8a"><b>Your bag is full ('+bagN()+'/'+BAG+').</b> Sell or stash something, or rare finds stay on the ground.</div>':'')+(k?'<div style="margin-top:6px;font-size:14px;color:#7fe8d8">Next unlock: <b>'+UNLN[k]+'</b> - beat '+(n<=1?'the next boss':n+' more bosses')+'</div>':'');
 }
@@ -5956,6 +5963,7 @@ const disarm=()=>{raArm=jkArm=false;rcArm='';rfArm=-1};
 function topClose(){for(const id of['#opts','#tools']){const o=$(id);if(o&&!o.classList.contains('hidden')){o.classList.add('hidden');return true}}return false}
 function openMenu(from){disarm();jkPick=false;menuFrom=from;state=from==='play'?'menu':state;$('#menu').classList.remove('hidden');if(from==='play')joy.on=false;renderMenu()}
 function closeMenu(){
+ spCall();
  if(topClose())return;disarm();
  if(menuFrom==='play')powerCheck();
  if(gd&&P.tut){P.tut.k[gd.kind]=1;gd=null}$('#mClose').classList.remove('gglow');{const o=$('#gtip');if(o)o.remove()}
@@ -6254,6 +6262,7 @@ function renderMenu0(){
   h+=armoryHtml();
   if(unl('gem'))h+='<div class="sec"><h3>GEM COMBOS</h3><p>🔥 + ⚡ Fire and Lightning: pulled enemies explode on arrival.</p><p>❄️ + ⚡ Cold and Lightning: chained enemies also get frost stacks.</p><p>Duplicate gems stack. Elemental damage % on gear boosts each gem.</p></div>';
  }
+ spCall();if(tab!=='skills'&&spFree())h='<button id="spBar" data-a="goSkills">You have '+spWord(spFree())+' - tap here</button>'+h;
  body.innerHTML=h;renderDetail();if(tab==='gear')drawPreview();if(tab==='foes')drawFoesTab();
 }
 let allSt=false; /* the whole list of stats is open */
@@ -6341,6 +6350,7 @@ $('#menu').addEventListener('click',e=>{
  else if(a==='hunt'){const r=+t.dataset.k;P.hunt=P.hunt===r?null:r;toast(P.hunt==null?'Hunt stopped':'Next run: '+BOSSES[r].n,RAR.relic.c)}
  else if(a==='relF'){const r=+t.dataset.k;if(rfArm!==r)rfArm=r;else{rfArm=-1;const b=forgeRelic(r);if(b){sfx('flawless');vib([40,40,120]);banner('FLAWLESS',b.name,{c:FLAWC});toast(b.name+' forged!',FLAWC)}}}
  else if(a==='unsock'){const h=P.eq.hook,i=+t.dataset.i;if(h&&h.gems[i]){const g=h.gems.splice(i,1)[0];P.bag.push(g);compile()}}
+ else if(a==='goSkills'){tab='skills';$('#tabBody').scrollTop=0}
  else if(a==='skill'){const n=TREES.flatMap(x=>x.nodes).find(x=>x.id===t.dataset.k),tr=TREES.find(x=>x.nodes.includes(n)),i=tr.nodes.indexOf(n);
   const r=P.skills[n.id]||0,prev=i===0||(P.skills[tr.nodes[i-1].id]||0)>0;if(P.points>0&&r<MAXRANK&&prev){P.skills[n.id]=r+1;P.points--;const oldMax=S.maxHp;compile();pl.hp+=Math.max(0,S.maxHp-oldMax)}}
  else if(a==='addsock'){const hk=P.eq.hook,ns=hk.sockets,cost=SOCKCOST[Math.min(ns,MAXSOCK-1)];
@@ -6444,8 +6454,9 @@ function gdMark(){
  else{P.tut.k[gd.kind]=1;$('#mClose').classList.add('gglow')}}
 function tutUI(){$('#oTut').textContent='TUTORIAL: '+(tutOn()||P&&!P.tut&&!((P.depth||0)>0||P.lvl>1||(P.best||0)>0)?'ON':'OFF');$('#oTut').classList.toggle('alt',$('#oTut').textContent.endsWith('OFF'))}
 $('#oTut').addEventListener('click',()=>{const on=$('#oTut').textContent.endsWith('ON');P.tut={off:on?1:0,k:{}};gd=null;save();tutUI()});
-$('#startBtn').addEventListener('click',()=>{startRun();ctlCard()});
-$('#againBtn').addEventListener('click',()=>{startRun();ctlCard()});
+$('#startBtn').addEventListener('click',()=>{startRun();ctlCard();spSay()});
+function spSay(){if(spFree())toast('You have '+spWord(spFree())+' - open the bag','#8fe86a')}
+$('#againBtn').addEventListener('click',()=>{startRun();ctlCard();spSay()});
 $('#titleBag').addEventListener('click',()=>{menuFrom='title';$('#menu').classList.remove('hidden');renderMenu()});
 $('#deadBag').addEventListener('click',()=>{menuFrom='dead';$('#menu').classList.remove('hidden');renderMenu()});
 
@@ -6580,7 +6591,7 @@ function frame(ts){
  if(cut&&state==='play')drawCut();
  if(state==='play'&&run)updHud();
 }
-let vicMsg='';loadProfiles();P=loadProfile();if(P.vic!=null){if(P.vic===(P.depth||0)){P.depth=(P.depth||0)+1;P.best=Math.max(P.best||0,BOSS_EVERY);vicMsg='You beat the boss before you left. Depth '+(P.depth+1)+' is open'}delete P.vic}
+let vicMsg='';loadProfiles();P=loadProfile();setTimeout(spCall,0);if(P.vic!=null){if(P.vic===(P.depth||0)){P.depth=(P.depth||0)+1;P.best=Math.max(P.best||0,BOSS_EVERY);vicMsg='You beat the boss before you left. Depth '+(P.depth+1)+' is open'}delete P.vic}
 (function(){
  let pick=COLS[0];const cols=$('#profCols'),list=$('#profList');
  let del=false,ask=-1;
