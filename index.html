@@ -893,7 +893,7 @@ addEventListener('storage',e=>{if(e.key===SAVEKEY&&document.hidden)stale=true});
 function swapSave(t,kind){
  const cur=JSON.stringify(P),b1=SV.get('_bak');if(b1!=null&&SV.set('_bak2',b1))SV.set('_bak2T',SV.get('_bakT')||'0');if(!SV.set('_bak',cur)||!SV.set('_new',''+kind)||!SV.set('',t)){SV.set('',cur);SV.del('_new');return false}
  SV.set('_bakT',''+Date.now());noSave=true;setTimeout(()=>location.reload(),300);return true}
-const BUILD='v37 alpha - 2 Jan 2027';
+const BUILD='v38 alpha - 2 Jan 2027';
 let MOIRA=true; /* Moira's Mark, the returning killers. false = a build without them: the death screen still shows who struck the last blow */
 /* rec = the deepest place reached: d = depth, w = wave. bk, kt = bosses and enemies beaten, ever. Old saves start from what they know */
 function recInit(){const d=(P.depth||0)+1,R=P.rec;if(!R||!Number.isFinite(R.d)||!Number.isFinite(R.w)||R.d<d)P.rec={d,w:0};if(!Number.isFinite(P.kt))P.kt=(P.log||[]).reduce((n,q)=>n+(q.k||0),0);P.bk=Math.max(Number.isFinite(P.bk)?P.bk:0,P.depth||0)}
@@ -2567,7 +2567,7 @@ function update(dt){
  for(const b of bolts)b.t+=dt;bolts=bolts.filter(b=>b.t<b.life);
  if(Math.random()<dt*3)parts.push({x:pl.x+rand(-400,400),y:pl.y+rand(-300,300),vx:rand(-8,8),vy:-rand(8,22),life:3,max:3,col:'#7fe8d8',size:2.2,g:0,wisp:1});
  // camera
- camX+=(pl.x-camX)*Math.min(1,dt*8);camY+=(pl.y-camY)*Math.min(1,dt*8);
+ if(run&&run.pan>0){run.pan-=dt;const k=Math.max(0,run.pan/PAN),q=k*k*(3-2*k);camX=pl.x*(1-q);camY=pl.y+(panY()-pl.y)*q}else{camX+=(pl.x-camX)*Math.min(1,dt*8);camY+=(pl.y-camY)*Math.min(1,dt*8)}
  if(shakeT>0){shakeT-=dt;if(shakeT<=0)shakeA=0}
 }
 
@@ -3935,8 +3935,9 @@ function drawTitan(e,kind,fl,sc){
 const REDW={to:18,pow:.62,vig:.5};
 let PAL=null,TREDc='255,60,40',TRED='rgba(255,60,40,';
 const redT=()=>Math.min(1,Math.pow((P&&P.depth||0)/REDW.to,REDW.pow)),mixH=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16)*(1-t)+parseInt(b.substr(i,2),16)*t).toString(16).padStart(2,'0')).join(''),mixR=(a,b,t)=>a.map((v,i)=>Math.round(v*(1-t)+b[i]*t)).join(',');
-function setPal(){const t=redT();if(PAL&&PAL.t===t)return;
+function setPal(){const t=redT();if(PAL&&PAL.t===t&&PAL.dp===(P&&P.depth||0))return;
  PAL={t,bg:mixH('#0b2733','#2a0a12',t),cliff:mixH('#2a2542','#34101a',t),top:mixH('#4b4668','#5a2734',t),top2:mixH('#57517a','#69303c',t),rim:mixH('#8f89b4','#c46a5c',t),ring:mixR([120,225,230],[255,104,64],t),rune:mixR([127,232,216],[255,96,60],t)};
+ PAL.dp=P&&P.depth||0;{const k=dwK(DEEPW.dark)*.5;for(const q of['bg','cliff','top','top2','rim'])PAL[q]=mixH(PAL[q],'#0c0308',k)}
  TREDc=mixR([255,60,40],[255,150,50],t);TRED='rgba('+TREDc+','; /* danger marks go from red to amber, so they still show on red ground */
  gcache=null;runeGrad=null}
 
@@ -5728,10 +5729,170 @@ function buildGround(){
  ctx.fillStyle=runeGrad;ctx.beginPath();ctx.arc(0,0,260,0,TAU);ctx.fill();
  ctx.strokeStyle='rgba(7,6,12,.4)';ctx.lineWidth=3;ctx.setLineDash([16,12]);for(const f of[.25,.55,.88]){ctx.beginPath();ctx.arc(0,0,R_ARENA*f,0,TAU);ctx.stroke()}ctx.setLineDash([]);
  ctx.strokeStyle='rgba(7,6,12,.35)';ctx.lineWidth=2;for(const c of cracks){ctx.beginPath();ctx.moveTo(c[0][0],c[0][1]);for(let i=1;i<c.length;i++)ctx.lineTo(c[i][0],c[i][1]);ctx.stroke()}
+ paintRifts(ctx);
  ctx.strokeStyle=INK;ctx.lineWidth=7;ctx.beginPath();ctx.arc(0,0,R_ARENA,0,TAU);ctx.stroke();
  ctx.strokeStyle=PAL.rim;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,R_ARENA-6,0,TAU);ctx.stroke();
 
  ctx=keep;
+}
+
+/* ================= backdrop, cracks and lava: looks only, nothing here can hurt =================
+   depth shown to the player: cracks grow from .crack, glow from .glow, carry lava from .lava, and the ground is darkest at .dark.
+   Everything is drawn once into a few pictures; per frame they are only copied, and the pulse is their alpha */
+const DEEPW={crack:[8,30],glow:[16,28],lava:[26,45],dark:[19,50],hz:-850};
+const dwK=(a,d=(P&&P.depth||0)+1)=>clamp((d-a[0])/(a[1]-a[0]),0,1);
+/* ================= the Colossus: one head for the backdrop now and for the fight later =================
+   Origin = between the eyes, about 300 wide and 480 high, drawn at any scale. o: C = stone colours {st,sd,sl,dk,ir,il}, hot = colour of his inner fire,
+   eye 0 asleep to 1 wide open, jaw 0 shut to 1 roaring, heat 0 cold stone to 1 burning cracks, band = the iron he is chained by */
+const COLO={eye:[57,6],ring:[146,-104],jaw:74};
+function colossusHead(c,o){const{st,sd,sl,dk,ir,il}=o.C,hot=o.hot,E=o.eye||0,J=(o.jaw||0)*COLO.jaw,H=o.heat||0;c.lineJoin=c.lineCap='round';
+ const path=p=>{c.beginPath();p.forEach((z,i)=>i?c.lineTo(z[0],z[1]):c.moveTo(z[0],z[1]));c.closePath()},
+ poly=(p,f,w=4)=>{path(p);c.fillStyle=f;c.fill();if(w){c.lineWidth=w;c.strokeStyle=INK;c.stroke()}},
+ mir=(p,d)=>p.map(z=>[z[0]*d,z[1]]),both=f=>{f(-1);f(1)},
+ line=(p,w,col)=>{c.beginPath();p.forEach((z,i)=>i?c.lineTo(z[0],z[1]):c.moveTo(z[0],z[1]));c.lineWidth=w;c.strokeStyle=col;c.stroke()},
+ /* a carved lock of hair: from x,y to x2,y2, bent by b, with a hooked tip and one cut line */
+ lock=(x,y,x2,y2,w,b,f,f2)=>{const dx=x2-x,dy=y2-y,l=Math.hypot(dx,dy),nx=-dy/l,ny=dx/l,mx=(x+x2)/2+nx*b,my=(y+y2)/2+ny*b;
+  const S=()=>{c.beginPath();c.moveTo(x-nx*w/2,y-ny*w/2);c.quadraticCurveTo(mx-nx*w*.62,my-ny*w*.62,x2,y2);c.quadraticCurveTo(mx+nx*w*.62,my+ny*w*.62,x+nx*w/2,y+ny*w/2);c.closePath()};
+  S();c.fillStyle=f;c.fill();c.save();S();c.clip();c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(mx,my,x2,y2);c.lineTo(x2+nx*w,y2+ny*w);c.quadraticCurveTo(mx+nx*w*1.6,my+ny*w*1.6,x+nx*w,y+ny*w);c.closePath();c.fillStyle=f2;c.fill();c.restore();
+  S();c.lineWidth=4;c.strokeStyle=INK;c.stroke()};
+ /* hair, behind everything: heavy and swept back like a weathered statue */
+ poly([[-92,-150],[-60,-196],[-8,-212],[48,-204],[96,-160],[140,-70],[150,60],[120,190],[-120,190],[-150,60],[-140,-70]],dk,5);
+ both(d=>{const A=d<0?[st,sd]:[sd,dk];lock(d*96,-120,d*176,196,46,d*-34,...A);lock(d*100,-96,d*150,120,44,d*-40,...A);lock(d*88,-140,d*168,36,40,d*-44,...A);lock(d*72,-160,d*152,-36,36,d*-34,...(d<0?[sl,st]:[st,sd]))});
+ /* crown of the head */
+ for(const[x,y,x2,y2,b,k]of[[-26,-150,-88,-176,-20,0],[22,-152,86,-184,20,1],[-4,-146,-40,-222,-14,0],[6,-146,46,-226,14,1]])lock(x,y,x2,y2,44,b,k?st:sl,k?sd:st);
+ /* jaw and beard: they drop together when he opens his mouth */
+ if(J>2)poly([[-62,96],[62,96],[58,122+J],[-58,122+J]],'#0a0408',4);
+ if(J>2){if(H){c.save();path([[-58,98],[58,98],[54,120+J],[-54,120+J]]);c.clip();const g=c.createRadialGradient(0,120+J,4,0,120+J,90);g.addColorStop(0,hot);g.addColorStop(1,'rgba(0,0,0,0)');c.globalAlpha=H;c.fillStyle=g;c.fillRect(-90,60,180,160);c.restore()}
+  for(let i=-3;i<=3;i++){poly([[i*16-7,98],[i*16+7,98],[i*16+5,114-Math.abs(i)*2],[i*16-5,114-Math.abs(i)*2]],sl,2.5)}}
+ c.save();c.translate(0,J);
+ poly([[-112,40-J*.7],[-104,150],[-66,214],[0,236],[66,214],[104,150],[112,40-J*.7],[60,112],[-60,112]],sd,4);
+ if(J>2)for(let i=-3;i<=3;i++)poly([[i*15-6,116],[i*15+6,116],[i*15+5,104],[i*15-5,104]],st,2.5);
+ for(const[x,y,x2,y2,w,b]of[[0,176,6,300,54,18],[-34,170,-48,288,50,-18],[36,170,58,286,50,20],[-66,150,-92,254,48,-20],[68,150,98,250,48,20],[-92,96,-124,206,46,-20],[92,96,126,204,46,20],[-18,138,-24,238,44,14],[22,138,32,236,44,-14],[-52,126,-68,214,42,-16],[54,126,72,212,42,16],[0,122,3,196,40,10]]){const q=x>10;lock(x,y,x2,y2,w,b,q?sd:x<-40?sl:st,q?dk:x<-40?st:sd)}
+ poly([[-34,112],[0,120],[36,112],[22,132],[-20,132]],st,3.5);poly([[4,119],[36,112],[22,132],[6,132]],sd,0);/* lower lip */
+ c.restore();
+ /* the face: broad, heavy cheekbones, sunken cheeks */
+ const F=[[-100,-130],[-46,-164],[40,-166],[100,-130],[112,-66],[106,-8],[116,34],[98,72],[64,104],[30,112],[-30,112],[-64,104],[-98,72],[-116,34],[-106,-8],[-112,-66]];
+ poly(F,st,5);c.save();path(F);c.clip();
+ poly([[30,-170],[60,-110],[46,-40],[76,8],[54,50],[40,114],[140,114],[140,-170]],sd,0);
+ poly([[86,-170],[96,-60],[98,20],[74,60],[60,114],[140,114],[140,-170]],dk,0);
+ poly([[-98,-128],[-46,-162],[0,-164],[-18,-112],[-74,-96]],sl,0);
+ poly([[-112,20],[-64,34],[-36,58],[-66,66],[-100,54]],sl,0);poly([[60,36],[104,18],[98,50],[66,62]],st,0);
+ poly([[-100,58],[-66,68],[-50,112],[-76,108]],sd,0);
+ c.restore();
+ both(d=>{line([[d*100,-2],[d*86,40],[d*66,64],[d*56,96]],3.5,INK);line([[d*84,-6],[d*62,40],[d*40,44]],2.5,'rgba(7,6,12,.55)')});
+ line([[-70,-82],[-34,-76],[-6,-84],[30,-76],[70,-84]],3.5,'rgba(7,6,12,.65)');line([[-52,-64],[-24,-60]],3,'rgba(7,6,12,.6)');line([[54,-64],[24,-60]],3,'rgba(7,6,12,.6)');
+ /* eyes: deep under the brow. The stone lid rises as he wakes */
+ both(d=>{const[ex,ey]=COLO.eye;poly(mir([[22,-10],[60,-30],[96,-26],[98,8],[72,28],[36,24]],d),'#0a0408',4);
+  if(E>0){const h=3+9*E;c.beginPath();c.ellipse(d*ex,ey,25,h,d*-.1,0,TAU);c.fillStyle=hot;c.fill();c.beginPath();c.ellipse(d*ex,ey,17,h*.66,d*-.1,0,TAU);c.fillStyle='#ffd05a';c.fill();c.beginPath();c.arc(d*(ex-3),ey,Math.min(5,h*.55),0,TAU);c.fillStyle='#fff6d0';c.fill()}
+  const u=ey+(E>0?-3-8*E:10);poly(mir([[22,-14],[60,-32],[98,-28],[96,u-4],[58,u+2],[28,u+3]],d),d<0?sd:dk,3.5);/* upper lid */
+  poly(mir([[30,16+4*E],[58,15+5*E],[92,8+6*E],[92,22],[70,34],[38,30]],d),d<0?st:sd,3.5)});/* bag under the eye */
+ /* one heavy brow over both */
+ poly([[0,-20],[-26,-6],[-66,-22],[-112,-22],[-118,-46],[-84,-66],[-38,-50],[0,-40],[38,-50],[84,-66],[118,-46],[112,-22],[66,-22],[26,-6]],st,4.5);
+ poly([[-116,-45],[-84,-64],[-38,-48],[-4,-38],[-26,-28],[-70,-46]],sl,0);poly([[2,-38],[38,-48],[84,-64],[116,-45],[110,-24],[66,-24],[26,-8],[4,-20]],sd,0);
+ line([[-10,-52],[-5,-30]],3,INK);line([[10,-52],[6,-30]],3,INK);
+ /* the nose, broken long ago: the tip is gone */
+ poly([[-16,-26],[14,-26],[22,20],[40,66],[30,82],[8,76],[-10,84],[-34,78],[-40,62],[-24,20]],st,4.5);
+ poly([[-14,-24],[2,-24],[6,24],[-2,52],[-22,46],[-20,18]],sl,0);poly([[4,-24],[13,-24],[21,20],[38,66],[29,80],[10,72],[14,44]],sd,0);
+ poly([[-20,48],[-2,54],[14,44],[18,62],[4,74],[-12,68]],dk,3);poly([[-16,52],[-2,57],[6,70],[-10,66]],sd,0);
+ /* moustache */
+ both(d=>{const A=d<0?[sl,st]:[st,sd];lock(d*4,88,d*112,150,34,d*20,...A);lock(d*10,82,d*88,122,26,d*12,...A)});
+ /* the iron band, forged shut around his head, and the rings the chains hold him by */
+ if(o.band!==0){both(d=>{const[x,y]=COLO.ring;c.beginPath();c.arc(d*x,y,19,0,TAU);c.lineWidth=15;c.strokeStyle=INK;c.stroke();c.lineWidth=7;c.strokeStyle=il;c.stroke()});
+  poly([[-126,-84],[-130,-124],[-64,-146],[0,-152],[64,-146],[130,-124],[126,-84],[64,-106],[0,-112],[-64,-106]],ir,5);poly([[-127,-112],[-128,-122],[-64,-143],[0,-149],[40,-146],[38,-138],[0,-140],[-64,-134]],il,0);
+  for(const[x,y]of[[-108,-108],[-72,-122],[-36,-129],[36,-129],[72,-122],[108,-108]]){c.beginPath();c.arc(x,y,6.5,0,TAU);c.fillStyle=il;c.fill();c.lineWidth=3;c.strokeStyle=INK;c.stroke()}
+  poly([[-18,-160],[18,-160],[24,-132],[0,-100],[-24,-132]],ir,4.5);poly([[-14,-156],[2,-156],[2,-108],[-19,-132]],il,0);/* seal of Hades: a two-pronged fork */
+  line([[0,-114],[0,-134]],4,INK);line([[-9,-150],[-9,-138],[0,-133],[9,-138],[9,-150]],4,INK)}
+ /* cracks: black in cold stone, then filled by the fire inside him */
+ const V=[[[72,-166],[58,-120],[74,-92],[60,-58],[74,-30]],[[70,30],[78,52],[62,74],[72,100]],[[60,-58],[40,-72]],[[-96,-60],[-82,-78],[-88,-100]],[[-98,40],[-82,52],[-86,76],[-72,92]],[[-36,64],[-50,78]]];
+ for(const v of V)line(v,7,INK);if(H)for(const v of V){c.globalAlpha=.3*H;line(v,13,hot);c.globalAlpha=H;line(v,3.6,hot);c.globalAlpha=1}
+}
+let bdC=null;
+const rifts=(()=>{let q=77123;const R=()=>{q=(q*16807)%2147483647;return q/2147483647},L=[];
+ const walk=(x,y,a,n,w,g,o)=>{const p=[[x,y,w]];for(let i=0;i<n;i++){a+=(R()-.5)*1.15;const l=20+R()*26;x+=Math.cos(a)*l;y+=Math.sin(a)*l;if(Math.hypot(x,y)>R_ARENA-10)break;p.push([x,y,w*(1-(i+1)/n*.85)]);if(o<2&&R()<.2)walk(x,y,a+(R()<.5?-1:1)*(.6+R()*.6),3+Math.floor(R()*4),w*.55,g,o+1)}if(p.length>2)L.push({p,g,o,k:R()})};
+ for(let i=0;i<20;i++){const a=i/20*TAU+R()*.2,rim=i%2===0,r=rim?R_ARENA-12:170+R()*400;walk(Math.cos(a)*r,Math.sin(a)*r,rim?a+Math.PI+(R()-.5)*.7:R()*TAU,7+Math.floor(R()*7),rim?13:9,i%2,0)}
+ return L})();
+/* one rift as a shape: wide where it starts, thin at the end */
+function riftPath(c,p,m){c.beginPath();const A=[],B=[];for(let i=0;i<p.length;i++){const a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,w=p[i][2]*m*(i%2?.72:1)*(i===0&&Math.hypot(b[0],b[1])<R_ARENA-60?.1:1)/2;A.push([p[i][0]-dy/l*w,p[i][1]+dx/l*w]);B.push([p[i][0]+dy/l*w,p[i][1]-dx/l*w])}[...A,...B.reverse()].forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.closePath()}
+function paintRifts(c){const k=dwK(DEEPW.crack),g=dwK(DEEPW.glow),l=dwK(DEEPW.lava);if(!k)return;const L=rifts.filter(f=>f.o===0||f.k<k);
+ const on=f=>f.k<.25+k*.9,m=.3+.7*k+.35*l;c.lineJoin='round';
+ for(const f of L)if(on(f)){riftPath(c,f.p,m);c.fillStyle='rgba(7,4,10,.92)';c.fill();c.lineWidth=2;c.strokeStyle='rgba(7,4,10,.55)';c.stroke()}
+ if(g)for(const f of L)if(on(f)){riftPath(c,f.p,m*(.28+.34*l));c.fillStyle=mixH('#5a1a14',l>.5?'#ff6a1c':'#d2381a',g);c.fill();if(l){riftPath(c,f.p,m*.3*l);c.fillStyle='#ffc23a';c.globalAlpha=l*.85;c.fill();c.globalAlpha=1}}
+ if(g){c.globalCompositeOperation='lighter';c.globalAlpha=.3*(.4+.6*g);for(const cv of buildGlow())c.drawImage(cv,-R_ARENA,-R_ARENA,2*R_ARENA,2*R_ARENA);c.globalCompositeOperation='source-over';c.globalAlpha=1}}
+/* the light of the cracks: its steady part is baked into the ground, this picture is the pulse on top */
+function buildGlow(){const g=dwK(DEEPW.glow),l=dwK(DEEPW.lava),s=.25,n=Math.ceil(2*R_ARENA*s),o=[];if(!g)return o;
+ const k=dwK(DEEPW.crack);for(let i=0;i<1;i++){const cv=document.createElement('canvas');cv.width=cv.height=n;const c=cv.getContext('2d');c.setTransform(s,0,0,s,R_ARENA*s,R_ARENA*s);c.beginPath();c.arc(0,0,R_ARENA-4,0,TAU);c.clip();c.lineCap=c.lineJoin='round';
+  for(const f of rifts){if(!(f.o===0||f.k<k)||!(f.k<.25+k*.9))continue;for(const[w,a]of[[5.5,.05],[3.6,.08],[2.1,.14]]){c.strokeStyle='rgba(255,'+Math.round(60+50*l)+',20,'+(a*(.55+.45*l))+')';for(let j=1;j<f.p.length;j++){c.lineWidth=(f.p[j][2]+5)*w*(.6+.5*l);c.beginPath();c.moveTo(f.p[j-1][0],f.p[j-1][1]);c.lineTo(f.p[j][0],f.p[j][1]);c.stroke()}}}
+  o.push(cv)}return o}
+/* copies only what is on the screen of a picture that lies at ox,oy and is w x h big in the world */
+function blit(cv,ox,oy,w,h){const vw=W/Z/2+14,vh=H/Z/2+14,kx=cv.width/w,ky=cv.height/h,x0=Math.max(ox,camX-vw),y0=Math.max(oy,camY-vh),x1=Math.min(ox+w,camX+vw),y1=Math.min(oy+h,camY+vh);if(x1>x0&&y1>y0)ctx.drawImage(cv,(x0-ox)*kx,(y0-oy)*ky,(x1-x0)*kx,(y1-y0)*ky,x0,y0,x1-x0,y1-y0)}
+let pulseOn=true; /* a slow phone first loses the pulse (the steady glow stays), and only then sharpness */
+function drawGlow(){if(!bdC||!pulseOn)return;const G=bdC.glow;if(!G.length)return;const g=dwK(DEEPW.glow);ctx.globalCompositeOperation='lighter';G.forEach((cv,i)=>{const b=.5+.5*Math.sin(T*1.7);ctx.globalAlpha=.62*b*(.4+.6*g);blit(cv,-R_ARENA,-R_ARENA,2*R_ARENA,2*R_ARENA)});ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1}
+/* the world behind the arena, to the north: sky, far cliffs and ruins (they move a little slower than you), then the near ruins on the edge */
+const BDX=1240,BDT=-1340;
+function buildBack(){const t=PAL.t,dk=dwK(DEEPW.dark),l=dwK(DEEPW.lava),hz=DEEPW.hz,mk=(w,h,s)=>{const cv=document.createElement('canvas');cv.width=Math.ceil(w*s);cv.height=Math.ceil(h*s);const c=cv.getContext('2d');c.scale(s,s);c.lineJoin=c.lineCap='round';return[cv,c]};
+ let q=4711;const R=()=>{q=(q*16807)%2147483647;return q/2147483647},M=(a,b)=>mixH(mixH(a,b,t),'#0a0306',dk*.45);
+ const[fc,f]=mk(2*BDX,hz-BDT+4,.75);f.translate(BDX,-BDT);
+ let g=f.createLinearGradient(0,BDT,0,hz);g.addColorStop(0,M('#061019','#16040c'));g.addColorStop(.45,M('#0e2c3a','#4a0a18'));g.addColorStop(.8,M('#1f5c66','#a81c22'));g.addColorStop(1,M('#4fb0aa','#ff5a2a'));f.fillStyle=g;f.fillRect(-BDX,BDT,2*BDX,hz-BDT+4);
+ /* drifting smoke bands */
+ for(let i=0;i<26;i++){const x=(R()*2-1)*BDX,y=BDT+80+R()*330,w=120+R()*260;f.fillStyle=i%2?'rgba(0,0,0,.13)':'rgba('+mixR([120,220,220],[255,90,50],t)+',.05)';f.beginPath();f.ellipse(x,y,w,9+R()*16,0,0,TAU);f.fill()}
+ const ridge=(y,h,st,col,f0)=>{f.fillStyle=col;f.beginPath();f.moveTo(-BDX,hz+4);let x=-BDX,v=y;f.lineTo(x,v);while(x<BDX){const d=st*(.5+R());x+=d;v=y-h*(f0?f0(x):1)*(.35+R()*.65);f.lineTo(x-d*.35,v);f.lineTo(x,v+R()*14)}f.lineTo(BDX,hz+4);f.closePath();f.fill()};
+ const up=x=>.25+.75*Math.pow(Math.abs(x)/BDX,1.3)*1.6;
+ ridge(hz-34,250,60,M('#1a4a56','#7a141e'),up);
+ /* aqueduct and broken towers, far away */
+ const c1=M('#143a46','#560e1a');
+ const arch=(x,y,w,h,n,col,b)=>{f.fillStyle=col;f.beginPath();f.rect(x,y-h,w*n,h);for(let i=0;i<n;i++){const a=x+w*i+w*.17,z=w*.66;f.moveTo(a,y);f.lineTo(a,y-h*.5);f.arc(a+z/2,y-h*.5,z/2,Math.PI,0);f.lineTo(a+z,y);f.closePath()}f.fill('evenodd');f.fillRect(x-5,y-h-8,w*n*(b||1),10)};
+ arch(-330,hz+2,62,118,6,c1,.8);arch(-300,hz-116,46,52,3,c1,.9);arch(330,hz+2,50,86,4,c1,.7);
+ for(const[x,w,h]of[[-420,34,190],[-372,20,120],[170,26,160],[205,16,96],[560,38,210],[-700,40,230]]){f.fillStyle=c1;f.beginPath();f.moveTo(x,hz+2);f.lineTo(x+3,hz-h);f.lineTo(x+w*.35,hz-h-12);f.lineTo(x+w*.5,hz-h+10);f.lineTo(x+w*.8,hz-h-4);f.lineTo(x+w,hz);f.fill()}
+ ridge(hz-4,66,44,M('#0c2632','#33080f'),x=>.5+.5*Math.abs(Math.sin(x*.004)));
+ g=f.createLinearGradient(0,hz-90,0,hz);g.addColorStop(0,'rgba('+mixR([110,230,220],[255,110,40],t)+',0)');g.addColorStop(1,'rgba('+mixR([110,230,220],[255,110,40],t)+',.5)');f.fillStyle=g;f.fillRect(-BDX,hz-90,2*BDX,94);
+ /* near ruins: ink lines like everything else in the game */
+ const H0=-400,ns=clamp(gcS,.8,1.15),[nc,n]=mk(2*BDX,H0-BDT,ns);n.translate(BDX,-BDT);
+ const ST=M('#575276','#6b4052'),SD=M('#332e4c','#36162a'),SL=M('#8f89b4','#a87078'),RK=M('#2a2542','#2c0e1a'),RL=M('#463f63','#54202c'),hot='rgb('+mixR([127,232,216],[255,80,30],t)+')';
+ const poly=(p,col,w=4)=>{n.beginPath();p.forEach((z,i)=>i?n.lineTo(z[0],z[1]):n.moveTo(z[0],z[1]));n.closePath();n.fillStyle=col;n.fill();if(w){n.lineWidth=w;n.strokeStyle=INK;n.stroke()}};
+ const both2=f=>{f(-1);f(1)};
+ const rock=(x,y,w,h)=>{const p=[[x-w/2,y],[x-w*.46,y-h*.5],[x-w*.2,y-h*(.8+R()*.2)],[x+w*.12,y-h],[x+w*.4,y-h*.62],[x+w/2,y]];poly(p,RK);poly([p[2],p[3],[x+w*.05,y-h*.5],[x-w*.25,y-h*.45]],RL,0)};
+ const vein=(P,w=3)=>{n.lineWidth=w+4;n.strokeStyle='rgba('+mixR([127,232,216],[255,80,30],t)+',.25)';for(let i=0;i<2;i++){n.beginPath();P.forEach((z,j)=>j?n.lineTo(z[0],z[1]):n.moveTo(z[0],z[1]));n.stroke();n.lineWidth=w;n.strokeStyle=hot}};
+ const col=(x,y,w,h,br)=>{const cw=w*1.3;poly([[x-cw/2-6,y],[x-cw/2-6,y-14],[x+cw/2+6,y-14],[x+cw/2+6,y]],SD);poly([[x-cw/2,y-14],[x-cw/2,y-26],[x+cw/2,y-26],[x+cw/2,y-14]],ST);
+  poly(br?[[x-w/2,y-26],[x-w/2,y-h],[x-w*.15,y-h+20],[x+w*.15,y-h-8],[x+w/2,y-h+30],[x+w/2,y-26]]:[[x-w/2,y-26],[x-w/2,y-h],[x+w/2,y-h],[x+w/2,y-26]],ST);n.fillStyle=SD;n.fillRect(x+w*.18,y-h+(br?32:4),w*.27,h-62+(br?0:28));n.fillStyle=SL;n.fillRect(x-w*.4,y-h+(br?24:4),w*.13,h-56+(br?0:24));
+  n.lineWidth=2;n.strokeStyle='rgba(7,6,12,.5)';for(const k of[-.14,.1]){n.beginPath();n.moveTo(x+w*k,y-28);n.lineTo(x+w*k,y-h+(br?26:4));n.stroke()}
+  if(!br)poly([[x-cw/2-4,y-h],[x-cw/2-4,y-h-16],[x+cw/2+4,y-h-16],[x+cw/2+4,y-h]],ST)};
+ /* chain along a hanging curve */
+ const chain=(x0,y0,x1,y1,sag)=>{const N=Math.round(Math.hypot(x1-x0,y1-y0)/19);for(let i=0;i<=N;i++){const k=i/N,x=x0+(x1-x0)*k,y=y0+(y1-y0)*k+Math.sin(k*Math.PI)*sag,a=Math.atan2(y1-y0+Math.cos(k*Math.PI)*Math.PI*sag,x1-x0);n.save();n.translate(x,y);n.rotate(a);n.beginPath();n.ellipse(0,0,13,i%2?8:3.4,0,0,TAU);n.lineWidth=9;n.strokeStyle=INK;n.stroke();n.lineWidth=4.5;n.strokeStyle=M('#77738f','#6e4650');n.stroke();n.restore()}};
+ /* the ring of rocks the ruins stand on */
+ const edge=x=>-Math.sqrt(Math.max(0,R_ARENA*R_ARENA-x*x));
+ for(let i=0;i<15;i++){const x=-720+i*103,y=Math.min(edge(x)+10,H0-10);rock(x+R()*30,y-16,120+R()*60,40+R()*44)}
+ /* left: two broken arches */
+ const grp=(x,y,k,f)=>{n.save();n.translate(x,y);n.scale(k,k);n.translate(-x,-y);f();n.restore()};
+ grp(-300,-655,.68,()=>{const ay=-690;col(-430,ay+40,46,342);col(-300,ay,46,330);col(-170,ay-44,42,210,1);
+ const arc=(x0,x1,y)=>{const rr=(x1-x0)/2-22,cx=(x0+x1)/2;n.beginPath();n.moveTo(x0-26,y);n.lineTo(x0-26,y-rr-46);n.lineTo(x1+26,y-rr-46);n.lineTo(x1+26,y);n.lineTo(x1-22,y);n.arc(cx,y,rr,0,Math.PI,true);n.closePath();n.fillStyle=ST;n.fill();n.lineWidth=4;n.strokeStyle=INK;n.stroke();n.lineWidth=2;n.strokeStyle='rgba(7,6,12,.55)';for(let i=1;i<7;i++){const a=Math.PI+i/7*Math.PI;n.beginPath();n.moveTo(cx+Math.cos(a)*rr,y+Math.sin(a)*rr);n.lineTo(cx+Math.cos(a)*(rr+30),y+Math.sin(a)*(rr+30));n.stroke()}poly([[x0-36,y-rr-46],[x0-36,y-rr-64],[x1+14,y-rr-64],[x1+36,y-rr-46]],SL)};
+ arc(-430,-300,ay-318);vein([[-300,ay-250],[-312,ay-205],[-292,ay-170],[-306,ay-120]],4);vein([[-430,ay-130],[-418,ay-90],[-436,ay-50]],3);rock(-360,ay+30,90,40)});
+ /* in the middle: the Colossus, asleep and chained, sunk to the chin behind the edge. His shoulders are the hills beside him */
+ const d1=(P&&P.depth||0)+1,wake=dwK([10,30],d1),heat=clamp(.12+.88*dwK([8,40],d1),0,1),hx=0,hy=-872,hk=.84;
+ both2(d=>{poly([[d*60,-700],[d*92,-800],[d*190,-842],[d*300,-806],[d*372,-700],[d*380,-600],[d*60,-600]],SD,5);poly([[d*100,-796],[d*190,-838],[d*292,-802],[d*236,-772],[d*150,-770]],d<0?ST:M('#453f60','#4c2236'),0);n.lineWidth=3;n.strokeStyle='rgba(7,6,12,.6)';for(const q of[[130,-792,150,-730],[214,-822,236,-748],[296,-790,306,-716]]){n.beginPath();n.moveTo(d*q[0],q[1]);n.lineTo(d*(q[0]+18),(q[1]+q[3])/2);n.lineTo(d*q[2],q[3]);n.stroke()}});
+ for(const d of[-1,1])chain(d*430,BDT-60,d*COLO.ring[0]*hk,hy+COLO.ring[1]*hk,46);
+ n.save();n.translate(hx,hy);n.scale(hk,hk);colossusHead(n,{C:{st:ST,sd:SD,sl:SL,dk:M('#231f38','#220c1a'),ir:M('#3a3a4c','#3a2a34'),il:M('#77738f','#7a525c')},hot:t>.4?hot:mixH('#7fe8d8','#ff501e',clamp(t*2.5,0,1)),eye:wake,heat});n.restore();
+ for(const[x,w,h]of[[-250,150,74],[-168,110,50],[176,120,56],[262,150,80],[350,130,90]])rock(x,edge(x)+14,w,h);
+ grp(470,-575,.7,()=>col(470,-575,44,260,1));grp(560,-500,.7,()=>{col(560,-500,46,330);vein([[560,-700],[548,-660],[566,-620]],4)});grp(-590,-460,.7,()=>col(-590,-460,46,280,1));
+ const bra=(x,y)=>{poly([[x-9,y],[x-5,y-34],[x+5,y-34],[x+9,y]],SD);poly([[x-30,y-54],[x-20,y-34],[x+20,y-34],[x+30,y-54]],ST);poly([[x-34,y-54],[x-34,y-62],[x+34,y-62],[x+34,y-54]],SL)};const B=[[-176,-752],[176,-752],[395,-662],[-500,-588]];B.forEach(b=>grp(b[0],b[1],.72,()=>bra(b[0],b[1])));
+ /* islands in the river, the rest of the way around */
+ const is=[];for(let i=0;i<9;i++){const a=.02+i/8*Math.PI*.99,d=R_ARENA+105+R()*60;is.push([Math.cos(a)*d,Math.sin(a)*d,i])}
+ const[ic,nn]=mk(220,200,ns),[ic2,n3]=mk(220,200,ns);
+ const isl=(c,br)=>{const k=n;const P2=(p,cl,w=4)=>{c.beginPath();p.forEach((z,i)=>i?c.lineTo(z[0],z[1]):c.moveTo(z[0],z[1]));c.closePath();c.fillStyle=cl;c.fill();if(w){c.lineWidth=w;c.strokeStyle=INK;c.stroke()}};P2([[20,160],[40,138],[96,126],[168,134],[200,158],[160,184],[70,188]],RK);P2([[20,160],[40,138],[96,126],[168,134],[200,158],[110,166]],RL,0);
+  if(br){P2([[76,148],[76,50],[90,62],[102,42],[114,58],[114,148]],ST);P2([[100,148],[100,48],[102,42],[114,58],[114,148]],SD,0);P2([[66,156],[66,144],[124,144],[124,156]],SL);P2([[140,160],[146,142],[172,148],[176,164]],ST)}else{P2([[58,158],[70,104],[96,88],[126,112],[140,158]],RK);P2([[70,104],[96,88],[100,130],[78,140]],RL,0);P2([[128,164],[196,140],[200,152],[136,178]],ST);P2([[128,164],[136,178],[124,180],[118,168]],SL)}};isl(nn,1);isl(n3,0);
+ /* light from below, on top of the far picture */
+ return{t,dk:dk+l,fc,nc,ic,ic2,is,B,eye:[hx,hy+COLO.eye[1]*hk,COLO.eye[0]*hk],wake,glow:buildGlow(),H0}}
+function drawBack(vw,vh){if(!PAL)return;const x0=camX-vw/2,y0=camY-vh/2,x1=camX+vw/2,y1=camY+vh/2,d=(P&&P.depth||0);
+ if(!bdC||bdC.d!==d||bdC.s!==gcS){bdC=buildBack();bdC.d=d;bdC.s=gcS}
+ const C=bdC,hz=DEEPW.hz,t=PAL.t;
+ for(const[x,y,i]of C.is)if(x+110>x0&&x-110<x1&&y+110>y0&&y-110<y1)ctx.drawImage(i%2?C.ic2:C.ic,x-110,y-120+Math.sin(T*.7+i)*3,220,200);
+ if(y0<DEEPW.hz+4){const px=camX*.18;blit(C.fc,-BDX+px,BDT,2*BDX,hz-BDT+4);
+  ctx.globalAlpha=.16+.12*Math.sin(T*.9);ctx.globalCompositeOperation='lighter';const g=glowSpr(t>.4?'#ff5a2aee':'#4fd0c8ee',.1);ctx.drawImage(g,camX-700,hz-190,1400,380);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1}
+ if(y0<C.H0){blit(C.nc,-BDX,BDT,2*BDX,C.H0-BDT);
+  const col=t>.4?'#ff8a2a':'#5fe0ff';
+  /* his eyes: asleep at first, and wider open the deeper you go. The glow breathes */
+  if(C.wake){ctx.globalAlpha=Math.max(0,C.wake*(.5+.4*Math.sin(T*1.1)));for(const s of[-1,1])ctx.drawImage(glowSpr('#ff4a1aee',.2),C.eye[0]+s*C.eye[2]-42,C.eye[1]-42,84,84);ctx.globalAlpha=1}
+  C.B.forEach((b,i)=>{ctx.save();ctx.translate(b[0],b[1]);ctx.scale(.72,.72);const x=0,y=0,f=Math.sin(T*9+i*2)*3,h=Math.sin(T*6.3+i)*5;ctx.globalAlpha=.75+.2*Math.sin(T*7+i);ctx.drawImage(glowSpr(col+'cc',.1),x-70,y-150,140,140);ctx.globalAlpha=1;
+   for(const[k,cl]of[[1,t>.4?'#ff6a1a':'#2fb8d8'],[.55,t>.4?'#ffd84a':'#d8fbff']]){ctx.beginPath();ctx.moveTo(x-22*k,y-61);ctx.quadraticCurveTo(x-26*k,y-61-30*k,x-7*k+f,y-61-(44+h)*k);ctx.quadraticCurveTo(x-5*k+f,y-61-26*k,x+2*k,y-61-22*k);ctx.quadraticCurveTo(x+4*k,y-61-44*k,x+12*k-f,y-61-(56-h)*k);ctx.quadraticCurveTo(x+30*k,y-61-24*k,x+20*k,y-61);ctx.closePath();ctx.fillStyle=cl;ctx.fill();if(k===1){ctx.lineWidth=3;ctx.strokeStyle=INK;ctx.stroke()}}ctx.restore()})}
 }
 function drawGround(){
  const vw=W/Z,vh=H/Z;
@@ -5741,8 +5902,10 @@ function drawGround(){
  for(let i=1;i<=16;i++){const r=R_ARENA+i*30+Math.sin(T*.8+i)*4;if(r-vr>10)continue;ctx.setLineDash([26+i*3,20+i]);ctx.lineDashOffset=-T*(i%2?22:-18)-i*13;ctx.strokeStyle='rgba('+PAL.ring+','+(.28-i*.014)+')';ctx.beginPath();ctx.arc(0,0,r,0,TAU);ctx.stroke()}
  ctx.setLineDash([]);
  if(!gcache){buildGround();paintRemains()}
+ drawBack(vw,vh);
  {const ox=-R_ARENA-8,oy=-R_ARENA-8,x0=Math.max(ox,camX-vw/2-4),y0=Math.max(oy,camY-vh/2-4),x1=Math.min(ox+gcache.width/gcS,camX+vw/2+4),y1=Math.min(oy+gcache.height/gcS,camY+vh/2+4);
   if(x1>x0&&y1>y0)ctx.drawImage(gcache,(x0-ox)*gcS,(y0-oy)*gcS,(x1-x0)*gcS,(y1-y0)*gcS,x0,y0,x1-x0,y1-y0)}
+ drawGlow();
  ctx.lineWidth=2.5;ctx.strokeStyle='rgba('+PAL.rune+',.55)';ctx.beginPath();for(let i=0;i<8;i++){const a=i/8*TAU+T*.05;ctx.moveTo(Math.cos(a)*R_ARENA*.25,Math.sin(a)*R_ARENA*.25);ctx.lineTo(Math.cos(a)*R_ARENA*.55,Math.sin(a)*R_ARENA*.55)}ctx.stroke();
 }
 function drawSlash(s){
@@ -6413,6 +6576,8 @@ document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',
 $('#mClose').addEventListener('click',closeMenu);
 
 /* ================= flow ================= */
+const PAN=2,panY=()=>-1075+Math.min(470,H/Z/2);
+function panIn(){const d=P.depth||0;if(run.hunt!=null||P.panD===d)return;P.panD=d;run.pan=PAN;run.rest=Math.max(run.rest,PAN+.5);camX=0;camY=panY()}
 function startRun(){says=[];
  mRunStart();
  gyroCenter();
@@ -6421,6 +6586,7 @@ function startRun(){says=[];
  clearCut();bigQ.length=0;bigT=0;newRun();updPips();state='play';
  {const g=heroGrow();if(P.gSeen!=null&&g>P.gSeen+1e-6){pl.popT=T;toast('YOU GROW. SO DO THEY','#ffd24a')}P.gSeen=g}
  {const M=run.M;setTint(M);setBadge(M);if(M>=2&&((P.depth||0)%BCYC===0||DEEPR.some(q=>q[0]===P.depth+1))){const t=Math.min(1,(M-2)/8);if(ENDMSG[M])toast(ENDMSG[M],'#ff8a5a');banner('x'+M,realmN(M),{c:'rgb('+Math.round(255-60*t)+','+Math.round(120-100*t)+','+Math.round(40-20*t)+')',fs:'min(30vw,150px)'});run.rest=3.4}}
+ panIn();
  {const k=Object.keys(UNL).find(k=>UNL[k]===(P.depth||0));P.ulSeen=P.ulSeen||{};
   if(k&&!P.ulSeen[k]){P.ulSeen[k]=1;save();if(run.rest>1e8||run.rest>3)toast('NEW: '+UNLN[k]+' now drop from '+(k==='relic'?'bosses':'enemies'),'#7fe8d8');else{banner('NEW: '+UNLN[k].toUpperCase(),k==='relic'?'Bosses can drop them now':k==='recipe'?'Collect them for recipes in the Forge':'They drop from enemies now',{c:'#7fe8d8'});run.rest=3.4}}}
  if(rngOk()&&!P.rngMsg){P.rngMsg=1;toast('NEW: bows and guns. The first one of each kind is free in the Forge','#7fe8d8')}
@@ -6626,7 +6792,7 @@ function frame(ts){
  padPoll();
  const rdt=(ts-last)/1000||0,dt=Math.min(.05,rdt);last=ts;gyroTick(dt);music();
  /* adaptive resolution: if play stays under ~38 fps for a while, drop render scale one step (never below 1x) */
- if(adaptOn&&state==='play'&&DPR>1){if(rdt>.026&&rdt<.25)slowT+=rdt;else if(rdt<=.026)slowT=Math.max(0,slowT-rdt*2);if(slowT>2.5){slowT=0;dprCap=Math.max(1,DPR-.25);resize()}}else slowT=0;
+ const plsd=pulseOn&&!!(bdC&&bdC.glow.length);if(adaptOn&&state==='play'&&(DPR>1||plsd)){if(rdt>.026&&rdt<.25)slowT+=rdt;else if(rdt<=.026)slowT=Math.max(0,slowT-rdt*2);if(slowT>2.5&&plsd){slowT=0;pulseOn=false}else if(slowT>2.5){slowT=0;dprCap=Math.max(1,DPR-.25);resize()}}else slowT=0;
  if(state==='play'&&run)update(dt);
  else if(run&&state!=='title'){T+=dt}else T+=dt;
  if(!run){camX=0;camY=0;pl=pl||{x:0,y:0,face:0,r:15,hp:1,inv:0,flash:0,swing:0,hand:0,swingSide:1};if(!hook)hook={st:'idle',pulled:[],cd:0}}
@@ -6686,7 +6852,7 @@ enemies=[];texts=[];parts=[];slashes=[];bolts=[];drops=[];orbs=[];projs=[];allie
 pl={x:0,y:0,face:0,r:15,hp:1,inv:0,flash:0,swing:0,hand:0,swingSide:1,roll:null,rc:ROLL.CH,blk:0,trail:[]};hook={st:'idle',pulled:[],cd:0,cdMax:3};
 run={wave:0,kills:0,souls:0,queue:[],active:false,boss:null,time:0,rest:1,dmg:mkDmg(),deb:[],bolt:[],rem:[],haz:[],hzT:0,mini:null,ring:null};
 try{if(MOIRA&&(P.gr||[]).reduce((n,g)=>n+nemFix(g),0))save()}catch(e){ERRS.push('killers '+e.message)}
-window.__dbg={ctlCard,gdLook,tutOn,gy,OPT1:OPT,getState:()=>state,mPlay,giLook,rollWt1:rollWt,miniGr,nemName1:nemName,TRUE,MINI,TF,miniPick,miniHp,baits,trueOn,holdHero,updHaz,WBLK,drakZone,LITH,LOOTTIP,moveHint,lootBetter,toast,spawnDrop1:spawnDrop,fxText1:fxText,updHud1:updHud,raPlan,reforgeAll,raHtml,rfCost,kill:kill,logRun1:logRun,THAN,twinOn,useText,useOf,useKeys,fbText1:fbText,rngShots:()=>shots,equipItem1:equipItem,drawHero1:drawHero,allC31:()=>allC3(),recBases1:recBases,itemLines1:itemLines,rollMax,phalanx,lungeOn,gripOf,ECHI,PYRR,SETICON,pen,doSwing,thornDmg,bloodThorns,BLOOD,thornsHit,calcDps1:calcDps,mus:()=>({mCur,mFail,mBuf,mBad,mBusy}),mLoad,get PROF(){return PROF},fixSave,save,canTake,sweepLoot,started,get BOOTED(){return BOOTED},get healed(){return healed},nemFix,nemId,get MOIRA(){return MOIRA},set MOIRA(v){MOIRA=v},nemOn,nemTurn,killerBox,NEM,blame,grudgePlan,spawnGrudge,revenge,foeFace,foesTab,die,setPal,redT,hurtPlayer1:hurtPlayer,get PAL(){return PAL},INTRO,soft,REALMS,PROMA,HIPP,DRAK,ERIN,KYKL,EMPU,REM,splitUp,leave,sinkRemains,shieldOff,rockLand,applyHook1:applyHook,IATROS,NEKRO,CURSES,THEME,wavePlan,themeWave,lastStand,foeOn,raiseDead,curseHero,startWave,drawCut,clearCut,killE:kill,GROW,gemK,thornFire,thornsHit,gemBreak,applyHook,c3Info,c3Make,c3Key,c3Val,c3Gain,allC3,MW,mlPick,mlPw,mlOpen,UPD,updCheck,OFFW,handW,affW,WEAP,RNG,RNGD,RMK,RAIM,rngMake,rngOk,rmFree,rmCost,rngAim,isRng,shots:()=>shots,shfx:()=>shfx,weaponsEq,doSwap,colBlock,dmgMulMelee,drawTo(c,fa,wd){const o=ctx;ctx=c;try{drawHero(wd||0,0,fa,false,0,1,1,15)}finally{ctx=o}},setIcon,SETC,SETS,heroLook,iconOf,drops2:()=>drops,LTRK,get mRun(){return mRun},mlInfo,meldForge,c3Groups,c3Info,c3Forge,RANK,MW,gainXp,xpNeed,inqSock,maxSock,BTRK,get cut(){return cut},drawCut,showCut,endCut,bigLoot,pickupDrop,CUTS,tels:()=>tels,startWave,FOEART,useLo,nextLo,loSet,storedGear,doSwap2:doSwap,stoneFind,catchUp,bestIl,MEDU,CERB,cerbMuzzle,get decor(){return decor},drawHero,MINO,BOSSES,get enemies(){return enemies},spawnEnemy,get run(){return run},get pl(){return pl},dropLoot,showVictory,unl,UNL,packSave,unpackSave,fbText,logRun,get dprCap(){return dprCap},get DPR(){return DPR},set adaptOn(v){adaptOn=v},ENDLESS,mult,curM,setTint,setBadge,eliteMods,mkLith,mkSkull,lithIcon,reforge,bestIl,sockFx,hurtPlayer,shieldEq,doRoll,get P(){return P},get S(){return S},get F(){return F},get run(){return run},get pl(){return pl},get hook(){return hook},get enemies(){return enemies},get state(){return state},set state(v){state=v},
+window.__dbg={get pulseOn(){return pulseOn},set pulseOn(v){pulseOn=v},colossusHead,COLO,DEEPW,dwK,back:()=>bdC,panY,cam:()=>[camX,camY],rdr1:()=>render(),ctlCard,gdLook,tutOn,gy,OPT1:OPT,getState:()=>state,mPlay,giLook,rollWt1:rollWt,miniGr,nemName1:nemName,TRUE,MINI,TF,miniPick,miniHp,baits,trueOn,holdHero,updHaz,WBLK,drakZone,LITH,LOOTTIP,moveHint,lootBetter,toast,spawnDrop1:spawnDrop,fxText1:fxText,updHud1:updHud,raPlan,reforgeAll,raHtml,rfCost,kill:kill,logRun1:logRun,THAN,twinOn,useText,useOf,useKeys,fbText1:fbText,rngShots:()=>shots,equipItem1:equipItem,drawHero1:drawHero,allC31:()=>allC3(),recBases1:recBases,itemLines1:itemLines,rollMax,phalanx,lungeOn,gripOf,ECHI,PYRR,SETICON,pen,doSwing,thornDmg,bloodThorns,BLOOD,thornsHit,calcDps1:calcDps,mus:()=>({mCur,mFail,mBuf,mBad,mBusy}),mLoad,get PROF(){return PROF},fixSave,save,canTake,sweepLoot,started,get BOOTED(){return BOOTED},get healed(){return healed},nemFix,nemId,get MOIRA(){return MOIRA},set MOIRA(v){MOIRA=v},nemOn,nemTurn,killerBox,NEM,blame,grudgePlan,spawnGrudge,revenge,foeFace,foesTab,die,setPal,redT,hurtPlayer1:hurtPlayer,get PAL(){return PAL},INTRO,soft,REALMS,PROMA,HIPP,DRAK,ERIN,KYKL,EMPU,REM,splitUp,leave,sinkRemains,shieldOff,rockLand,applyHook1:applyHook,IATROS,NEKRO,CURSES,THEME,wavePlan,themeWave,lastStand,foeOn,raiseDead,curseHero,startWave,drawCut,clearCut,killE:kill,GROW,gemK,thornFire,thornsHit,gemBreak,applyHook,c3Info,c3Make,c3Key,c3Val,c3Gain,allC3,MW,mlPick,mlPw,mlOpen,UPD,updCheck,OFFW,handW,affW,WEAP,RNG,RNGD,RMK,RAIM,rngMake,rngOk,rmFree,rmCost,rngAim,isRng,shots:()=>shots,shfx:()=>shfx,weaponsEq,doSwap,colBlock,dmgMulMelee,drawTo(c,fa,wd){const o=ctx;ctx=c;try{drawHero(wd||0,0,fa,false,0,1,1,15)}finally{ctx=o}},setIcon,SETC,SETS,heroLook,iconOf,drops2:()=>drops,LTRK,get mRun(){return mRun},mlInfo,meldForge,c3Groups,c3Info,c3Forge,RANK,MW,gainXp,xpNeed,inqSock,maxSock,BTRK,get cut(){return cut},drawCut,showCut,endCut,bigLoot,pickupDrop,CUTS,tels:()=>tels,startWave,FOEART,useLo,nextLo,loSet,storedGear,doSwap2:doSwap,stoneFind,catchUp,bestIl,MEDU,CERB,cerbMuzzle,get decor(){return decor},drawHero,MINO,BOSSES,get enemies(){return enemies},spawnEnemy,get run(){return run},get pl(){return pl},dropLoot,showVictory,unl,UNL,packSave,unpackSave,fbText,logRun,get dprCap(){return dprCap},get DPR(){return DPR},set adaptOn(v){adaptOn=v},ENDLESS,mult,curM,setTint,setBadge,eliteMods,mkLith,mkSkull,lithIcon,reforge,bestIl,sockFx,hurtPlayer,shieldEq,doRoll,get P(){return P},get S(){return S},get F(){return F},get run(){return run},get pl(){return pl},get hook(){return hook},get enemies(){return enemies},get state(){return state},set state(v){state=v},
  toStash,toBag,stashGroups,setBagV:v=>{bagV=v;renderMenu()},allWeap,bagN,SETDROP,setChance,rollRarity,PREV,deepBoss,deepFoe,deepOver,deepDmg,deepSpd,heroPower,powerCheck,DSK,skCan,skFull,BOTTOM,hurt,kill,doSwing,hookHitEnemy,applyHook,closeMenu,bossHp0,DEEP,affSc,setAff,SETSIG,SETP,SETQ,RAR,setPow,affQ,wpnHit,CBURST,allies:()=>allies,spawnAlly,sellVal,bestIl,reforge,MCOL,REC2BB,REC3,R2,recMake,partIcon,PARTS,RECIPES,weaponSolo,recSpecial,updSp2,rcList,mlList,genItem,genGem,mkGem,compile,spawnEnemy,startRun,throwHook,update,render,equipItem,hurt,drops:()=>drops,orbs:()=>orbs,aimHook,startWave,parts:()=>parts,icon,drawWpn,armoryHtml,pad,padPoll,upgrade,upCost,upgradeSection,snapGear,weaponSolo,gemBreak,eqWith,cmpHtml,gemPanel,renderMenu,zones:()=>zones,applySlow,says:()=>says,say,recInit,recRun,realmN1:realmN,rR,rSpd,doShot1:doShot,rngHit1:rngHit,die1:die,updShots1:updShots,time:()=>T,bossBarPlace,view:()=>({w:W/Z,h:H/Z}),bigSpot,faceBox,sayPic,BARKS,sayMark,moiraSay,MOIRAS,SAY,SAYC,spawnGrudge,texts:()=>texts,save,switchProf,addProf,curProf,get PROF(){return PROF},get SAVEKEY(){return SAVEKEY},OPT,gy,gyroEv,gyroTick,gyroCenter,aimHit,sfx,sCount,SFX,get AC(){return AC},RELICS,RELIC,mkRelic,relQ,affQ,relicForge,forgeRelic,relicIcon,relicSection,dropRelic,curBi,TRK,mWant,get mCur(){return mCur},get mBuf(){return mBuf},get mFail(){return mFail},get gTrk(){return gTrk},music,openMenu,setTab(t){tab=t;renderMenu()},setSel(s){sel=s;renderMenu()},RECIPES,PARTS,recInfo,recMake,forgeRecipe,recipeSection,stacks,bagN,partIcon,calcDps,set eyeA(v){weyeA=v},NECTAR,drinkNectar,nectarSection,maxSips,pad,setPrompts,projs:()=>projs,joy,colList,hitCol,colSpr,catchAim,losBlocked,carryGems,COLS_,CATCH,coverR,get hook(){return hook}};
 started();
 if(!trial)requestAnimationFrame(frame);
